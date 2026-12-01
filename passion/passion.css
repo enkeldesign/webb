@@ -1,0 +1,119 @@
+/* Replace the home page's multi-column layout with a single reading measure. */
+body {
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    width: auto;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding: 0 clamp(1.25rem, 5vw, var(--gap-7)) clamp(3rem, 8vw, 6rem);
+    color: var(--text-clr);
+}
+
+header {
+    display: block;
+    height: auto;
+    padding-block: clamp(1rem, 3vw, 2rem);
+    border-block-end: 1px solid var(--ul-border-clr);
+}
+
+.wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-3);
+    min-height: 2.75rem;
+    color: var(--heading-clr);
+    font: 700 var(--font-md)/1.2 var(--title-font);
+    letter-spacing: -.02em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.wordmark:visited {
+    color: var(--heading-clr);
+}
+
+.wordmark:is(:hover, :focus-visible) {
+    color: var(--link-clr);
+    background-color: transparent;
+    text-decoration: underline;
+}
+
+.wordmark svg {
+    height: var(--gap-6);
+}
+
+a:focus-visible {
+    outline: 3px solid var(--link-clr);
+    outline-offset: 4px;
+}
+
+main {
+    display: block;
+    padding-block-start: clamp(2.5rem, 6vw, 5rem);
+}
+
+h1 {
+    display: block;
+    max-inline-size: 15ch;
+    font: 700 clamp(2.75rem, 1.75rem + 4vw, 4.75rem)/1.03 var(--heading-font);
+    letter-spacing: -.035em;
+}
+
+article p {
+    margin: 0 0 1.1em;
+    font: 400 clamp(1.125rem, 1rem + .35vw, 1.25rem)/1.65 var(--serif-font);
+}
+
+.byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--gap-2);
+    margin-block: var(--gap-5) clamp(2rem, 4.5vw, 3.25rem);
+    font: 400 var(--font-sm)/1.6 var(--body-font);
+}
+
+.byline span:first-child {
+    font-weight: 700;
+}
+
+.lead {
+    font-size: clamp(1.3rem, 1.15rem + .6vw, 1.55rem);
+    line-height: 1.55;
+}
+
+article h2 {
+    margin-block: clamp(2.5rem, 6vw, 4rem) var(--gap-4);
+}
+
+blockquote p {
+    color: inherit;
+}
+
+aside {
+    margin-block-start: clamp(2.5rem, 6vw, 4rem);
+    padding-block-start: var(--gap-5);
+    border-block-start: 1px solid var(--ul-border-clr);
+}
+
+aside h2 {
+    margin: 0;
+    font-size: var(--font-lg);
+}
+
+aside ul {
+    margin: var(--gap-3) 0 0 1.25em;
+    font-size: var(--font-sm);
+    color: var(--text-clr);
+}
+
+aside li + li {
+    margin-block-start: var(--gap-2);
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+    blockquote {
+        color: var(--text-clr);
+    }
+}
