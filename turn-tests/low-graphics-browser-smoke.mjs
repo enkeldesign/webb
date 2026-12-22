@@ -627,7 +627,7 @@ async function inspectRaceContours(page, outputDir, browser, expectClean = true)
       }
       return { parent: effects?.parent?.name || null, shown, inScene: root === scene };
     }
-    for (const trackId of ['countryside', 'airport', 'cliffside', 'harbor', 'midnight-city', 'mountain']) {
+    for (const trackId of ['countryside', 'airport', 'cliffside', 'harbor', 'midnight-city', 'mountain', 'polaris']) {
       await activateTrack(trackId, runtime);
       await new Promise((resolve) => globalThis.setTimeout(resolve, 4000));
       state.running = false;

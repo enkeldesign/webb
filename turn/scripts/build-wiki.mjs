@@ -271,7 +271,7 @@ export async function renderWiki() {
   const MECHANICS = ['drift', 'boost', 'overcharge', 'lock', 'shift', 'flow', 'drift-attack'];
   const sections = [
     ['start', 'Start', 'flag', 'Your first laps, the controls and the ways to play.', ['start/getting-started', 'start/controls', 'start/drive-by-ear', 'start/tutorials', 'start/rivals', 'start/spectate', 'start/your-turn']],
-    ['tracks', 'Tracks', 'map', 'Eight places to learn a line, chase a record and find your rhythm.', tracks.map((t) => `tracks/${t.id}`)],
+    ['tracks', 'Tracks', 'map', 'Learn a line, chase a record and find your rhythm on each circuit.', tracks.map((t) => `tracks/${t.id}`)],
     ['cars', 'Cars', 'wheel', 'Find a car by its personality, then inspect the facts.', [...pages.keys()].filter((p) => p.startsWith('cars/') && p !== 'cars/stats')],
     ['perks', 'Perks', 'perk', 'Read the effect, find its original car and build around it.', [['Builds', ['perks/builds', 'perks/perkulator', 'perks/build-ideas']], ['Perks', perks.map((p) => `perks/${p.id}`)]]],
     ['skills', 'Skills', 'drift', 'Learn the action. Understand the timing. Make it work in a lap.', [['Mechanics', MECHANICS.map((id) => `skills/${id}`)], ['Techniques', TECHNIQUES.filter((t) => !MECHANICS.includes(t.id)).map((t) => `skills/${t.id}`)]]],

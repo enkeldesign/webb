@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { TRACK_IDS } from '../turn/tracks/definitions.js';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -126,8 +127,8 @@ try {
   // rarity and difficulty chips, and the corner marks drawn from the game's icons.
   await page.setViewportSize({ width: 390, height: 844 });
   await visit('tracks/');
-  assert.equal(await page.locator('.wiki-track-card.turn-pr-card').count(), 8, 'One ROADBOOK card per track');
-  assert.equal(await page.locator('.wiki-track-card .turn-pr-route-line').count(), 8, 'Every track card draws its route');
+  assert.equal(await page.locator('.wiki-track-card.turn-pr-card').count(), TRACK_IDS.length, 'One ROADBOOK card per track');
+  assert.equal(await page.locator('.wiki-track-card .turn-pr-route-line').count(), TRACK_IDS.length, 'Every track card draws its route');
   assert.equal(await page.locator('.wiki-track-card .turn-pr-chip').first().textContent(), 'EASY');
   await visit('cars/');
   const firstCar = page.locator('.car-grid .car-card').first();

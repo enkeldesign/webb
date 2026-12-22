@@ -21,7 +21,8 @@ const expectedDescriptions = new Map([
   ['harbor', 'Switchbacks. Container canyons. Quayside speed.'],
   ['dead-canyon', 'Canyon road. Dust haze. One chicane. Long desert speed.'],
   ['midnight-city', 'District avenues. Neon corners. A full-city endurance lap.'],
-  ['mountain', 'Summit climb. Waterfall descent. Lake bridge. Valley lights.']
+  ['mountain', 'Summit climb. Waterfall descent. Lake bridge. Valley lights.'],
+  ['polaris', 'Icebreaker quay. Glacier S-bends. A polar station under the northern lights.']
 ]);
 
 assert.equal(TRACK_DEFINITIONS.length, expectedDescriptions.size,

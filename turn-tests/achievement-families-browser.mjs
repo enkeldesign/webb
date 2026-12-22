@@ -58,8 +58,8 @@ try {
   // #984: a quiet text line on the master card, not a second card. The visible line says
   // what is there and whether it shows; the name keeps the family and the full count.
   const disclosureText = () => toggle.evaluate((node) => node.innerText.replace(/\s+/g, ' ').trim());
-  assert.equal(await disclosureText(), '✓ 8 SPRINT SHOW');
-  assert.equal(await toggle.getAttribute('aria-label'), 'FASTER THAN THE DEV: Show 8 completed achievements');
+  assert.equal(await disclosureText(), '✓ 9 SPRINT SHOW');
+  assert.equal(await toggle.getAttribute('aria-label'), 'FASTER THAN THE DEV: Show 9 completed achievements');
   assert.equal(await toggle.getAttribute('aria-controls'), await children.getAttribute('id'));
   const quiet = await toggle.evaluate((node) => {
     const style = globalThis.getComputedStyle(node);
@@ -70,8 +70,8 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await children.isVisible(), true);
   assert.equal(await toggle.evaluate((node) => document.activeElement === node), true, 'Expansion keeps focus');
-  assert.equal(await disclosureText(), '✓ 8 SPRINT HIDE');
-  assert.equal(await toggle.getAttribute('aria-label'), 'FASTER THAN THE DEV: Hide 8 completed achievements');
+  assert.equal(await disclosureText(), '✓ 9 SPRINT HIDE');
+  assert.equal(await toggle.getAttribute('aria-label'), 'FASTER THAN THE DEV: Hide 9 completed achievements');
   await page.keyboard.press('Space');
   assert.equal(await children.isVisible(), false);
   await page.locator('[data-achievement-filter="new"]').click();

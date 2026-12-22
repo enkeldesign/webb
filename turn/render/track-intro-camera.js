@@ -6,6 +6,11 @@ const INTRO_CAMERA_PRESETS = Object.freeze({
     target: Object.freeze([275, 3, 40]),
     fov: 52
   }),
+  polaris: Object.freeze({
+    position: Object.freeze([-203, 40, -341]),
+    target: Object.freeze([20, 22, -473]),
+    fov: 51
+  }),
   mountain: Object.freeze({
     // Use a lower alpine establishing angle now that the moon lives higher in
     // the real race sky. This preserves the mockup composition — moon tucked by

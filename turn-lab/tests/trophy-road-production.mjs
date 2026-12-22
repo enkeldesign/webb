@@ -190,7 +190,7 @@ for (const [trackId, rewardId] of [
   ['countryside', null], ['cliffside', null],
   ['airport', 'medium-tracks'], ['beachfront', 'medium-tracks'],
   ['harbor', 'advanced-tracks'], ['dead-canyon', 'advanced-tracks'],
-  ['midnight-city', 'expert-tracks'], ['mountain', 'expert-tracks']
+  ['midnight-city', 'expert-tracks'], ['mountain', 'expert-tracks'], ['polaris', 'expert-tracks']
 ]) {
   assert.equal(rewardForTrack(trackId)?.id ?? null, rewardId, `${trackId} unlocks with its difficulty tier`);
 }
@@ -223,7 +223,7 @@ assert.equal(getTrophyRoadReward('invented'), null);
 for (const [rewardId, title, trackIds, pattern] of [
   ['medium-tracks', 'MEDIUM TRACKS', ['beachfront', 'airport'], /BEACHFRONT[\s\S]*AIRPORT/],
   ['advanced-tracks', 'ADVANCED TRACKS', ['harbor', 'dead-canyon'], /HARBOR[\s\S]*DEAD CANYON/],
-  ['expert-tracks', 'EXPERT TRACKS', ['midnight-city', 'mountain'], /MIDNIGHT CITY[\s\S]*≈4\.7 km[\s\S]*MOUNTAIN[\s\S]*≈3\.8 km/]
+  ['expert-tracks', 'EXPERT TRACKS', ['midnight-city', 'mountain', 'polaris'], /MIDNIGHT CITY[\s\S]*≈4\.7 km[\s\S]*MOUNTAIN[\s\S]*≈3\.8 km[\s\S]*POLARIS[\s\S]*≈5 km/]
 ]) {
   const tier = getProductionTrophyRoadReward(rewardId);
   assert.equal(tier?.title, title);
@@ -445,7 +445,7 @@ assert.deepEqual(readTrophyRoadSnapshot(freshStorage).unlockedRewardIds, []);
 for (const trackId of ['countryside', 'cliffside']) {
   assert.equal(isTrackUnlocked(trackId, freshStorage), true, `EASY ${trackId} is open from the start`);
 }
-for (const trackId of ['airport', 'beachfront', 'harbor', 'dead-canyon', 'midnight-city', 'mountain']) {
+for (const trackId of ['airport', 'beachfront', 'harbor', 'dead-canyon', 'midnight-city', 'mountain', 'polaris']) {
   assert.equal(isTrackUnlocked(trackId, freshStorage), false, `A fresh profile earns ${trackId} with its tier`);
 }
 assert.equal(isVehicleUnlocked('classic', freshStorage), true);
@@ -673,6 +673,7 @@ assert.deepEqual(
 assert.deepEqual(store.syncRewards(), []);
 assert.equal(isTrackUnlocked('midnight-city', progressionStorage), true);
 assert.equal(isTrackUnlocked('mountain', progressionStorage), true);
+assert.equal(isTrackUnlocked('polaris', progressionStorage), true);
 assert.equal(isVehicleUnlocked('firetruck', progressionStorage), true);
 assert.equal(isVehicleUnlocked('race', progressionStorage), true);
 assert.equal(isVehicleUnlocked('monster-truck', progressionStorage), false);

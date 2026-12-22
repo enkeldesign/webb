@@ -160,11 +160,11 @@ assert.equal(getPresentationAchievement('catch-the-charge')?.icon, 'safety',
 assert.equal(PRESENTATION_ICONS.drift, AUTHORED_DRIFT_ICON);
 assert.equal(PRESENTATION_ICONS.safety, AUTHORED_SAFETY_ICON);
 
-// A difficulty-tier reward shows the authored pictograms of both tracks it unlocks.
+// A difficulty-tier reward shows the authored pictograms of every track it unlocks.
 for (const rewardId of ['medium-tracks', 'advanced-tracks', 'expert-tracks']) {
   const reward = getPresentationTrophyRoadReward(rewardId);
   const markup = PRESENTATION_TROPHY_ROAD_REWARD_ICONS[reward.icon];
-  assert.equal(reward.trackIds.length, 2);
+  assert.equal(reward.trackIds.length, rewardId === 'expert-tracks' ? 3 : 2);
   let position = -1;
   for (const trackId of reward.trackIds) {
     const next = markup.indexOf(TRACK_ICON_MARKUP[trackId]);

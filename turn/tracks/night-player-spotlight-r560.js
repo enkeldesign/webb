@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const NIGHT_TRACK_IDS = new Set(['midnight-city', 'mountain']);
+const NIGHT_TRACK_IDS = new Set(['midnight-city', 'mountain', 'polaris']);
 const RIG_NAME = 'TURN shared night spotlight r560';
 const TARGET_NAME = 'TURN shared night spotlight target r560';
 const LIGHT_NAME = 'TURN shared warm spotlight headlight r560';
@@ -10,7 +10,7 @@ const LEGACY_MIDNIGHT_FILL_NAME = 'Midnight City player visibility fill';
 const HEADLIGHT_COLOR = 0xffe3b3;
 const HEADLIGHT_REVISION = 'r175-reconcile';
 
-// One configuration for both night tracks. Keep the performance contract tiny:
+// One configuration for all night tracks. Keep the performance contract tiny:
 // one real shadowless light, no beam geometry, raycasts or extra loop. The r174
 // tune adds a little more racing-speed reach and intensity, while moving the
 // emitter closer to the car so the beam reads as originating at the bumper.

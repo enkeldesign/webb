@@ -21,6 +21,7 @@ const {
   LAP_CHECKPOINTS,
   LAP_VOID_DISABLED_TRACKS,
   MOUNTAIN_LONG_CHECKPOINTS,
+  POLARIS_CHECKPOINTS,
   updateLapProgressState
 } = await import('../turn/race/lap-system-r86.js');
 const { TRACK_SHADOW_ROAD_HEIGHT } = await import('../turn/render/car-shadows.js');
@@ -29,7 +30,7 @@ const { TRACK_COLOR_CUES } = await import('../turn/accessibility/color-cues.js')
 const { TRACK_SONGS } = await import('../turn/audio/music/songbook.js');
 
 // #983: BEACHFRONT and DEAD CANYON are first-class production tracks, and the
-// catalog is ordered by difficulty with two tracks per tier.
+// catalog is ordered by difficulty. POLARIS is the third EXPERT circuit.
 const EXPECTED = [
   ['countryside', 'EASY'],
   ['cliffside', 'EASY'],
@@ -38,21 +39,22 @@ const EXPECTED = [
   ['harbor', 'ADVANCED'],
   ['dead-canyon', 'ADVANCED'],
   ['midnight-city', 'EXPERT'],
-  ['mountain', 'EXPERT']
+  ['mountain', 'EXPERT'],
+  ['polaris', 'EXPERT']
 ];
 assert.deepEqual(TRACK_DEFINITIONS.map((track) => [track.id, track.difficulty]), EXPECTED);
 assert.deepEqual(TRACK_IDS, EXPECTED.map(([id]) => id));
 // #1271: players meet the tracks round the colour wheel, so BEACHFRONT is TRACK 3 and
 // AIRPORT TRACK 4. That is presentation only: TRACK_IDS above stays the data order.
-const PRESENTED = ['countryside', 'cliffside', 'beachfront', 'airport', 'harbor', 'dead-canyon', 'midnight-city', 'mountain'];
+const PRESENTED = ['countryside', 'cliffside', 'beachfront', 'airport', 'harbor', 'dead-canyon', 'midnight-city', 'mountain', 'polaris'];
 assert.deepEqual(TRACK_PRESENTATION_ORDER, PRESENTED);
 assert.deepEqual(TRACK_PRESENTATION_CATALOG.map((track) => track.id), PRESENTED, 'ROADBOOK lists the tracks in presentation order');
 assert.deepEqual(PRESENTED.map((id) => TRACK_COLOR_CUES[id]),
-  ['pink', 'cyan', 'green', 'yellow', 'orange', 'red', 'violet', 'blue'], 'The visible sequence runs round the colour wheel');
+  ['pink', 'cyan', 'green', 'yellow', 'orange', 'red', 'violet', 'blue', 'mint'], 'The visible sequence runs round the colour wheel');
 for (const track of TRACK_DEFINITIONS) {
   assert.equal(track.eyebrow, `TRACK ${trackNumber(track.id)}`, `${track.id}'s intro number agrees with ROADBOOK`);
 }
-assert.equal(TRACK_RUNTIME_REGISTRY.length, 8);
+assert.equal(TRACK_RUNTIME_REGISTRY.length, EXPECTED.length);
 
 const storageRevisions = TRACK_DEFINITIONS.map((track) => track.storageRevision);
 assert.equal(new Set(storageRevisions).size, storageRevisions.length, 'Every track keeps its own records and rivals');
@@ -92,7 +94,7 @@ for (const [label, map] of Object.entries({
 }
 assert.equal(TRACK_ICON_ASSETS.beachfront, '/turn/assets/trophy-road/beachfront.svg');
 assert.equal(TRACK_ICON_ASSETS['dead-canyon'], '/turn/assets/trophy-road/dead-canyon.svg');
-for (const id of ['beachfront', 'dead-canyon']) {
+for (const id of ['beachfront', 'dead-canyon', 'polaris']) {
   const svg = await fs.readFile(new URL(`../turn/assets/trophy-road/${id}.svg`, import.meta.url), 'utf8');
   assert.match(svg, /viewBox="0 0 1254 1254"/, `${id} pictogram uses the shared track-icon canvas`);
   assert.match(svg, /fill="currentColor" fill-rule="evenodd"/, `${id} pictogram is a single-colour mask source`);
@@ -117,7 +119,7 @@ assert.deepEqual(directions('dead-canyon'), [
 ]);
 assert.equal(getTrackPaceNotes('beachfront')[8].groups[0].severity, 4, 'The backyard hairpin stays a 4');
 assert.deepEqual(getTrackPaceNotes('dead-canyon')[0].groups.map((group) => group.length), [SHORT, SHORT, SHORT]);
-for (const id of ['beachfront', 'dead-canyon']) {
+for (const id of ['beachfront', 'dead-canyon', 'polaris']) {
   const notes = getTrackPaceNotes(id);
   assert.ok(notes.every((note) => note.id.startsWith(`${id}-`)), `${id} notes carry their own ids`);
   assert.ok(notes.every((note, index) => note.triggerStart < note.triggerEnd
@@ -169,7 +171,7 @@ function driveLap(trackId, { skip = null, lateralOffset = 0 } = {}) {
   return { state, completed };
 }
 
-for (const [trackId, checkpoints] of [['beachfront', BEACHFRONT_CHECKPOINTS], ['dead-canyon', DEAD_CANYON_CHECKPOINTS]]) {
+for (const [trackId, checkpoints] of [['beachfront', BEACHFRONT_CHECKPOINTS], ['dead-canyon', DEAD_CANYON_CHECKPOINTS], ['polaris', POLARIS_CHECKPOINTS]]) {
   const full = driveLap(trackId);
   assert.equal(full.state.lapInvalid, false, `${trackId}: a full lap stays valid`);
   assert.equal(full.completed, 1, `${trackId}: a full lap completes at the start gate`);
@@ -183,6 +185,22 @@ assert.equal(deadCanyonInsideHairpin.state.lapInvalid, false,
   'DEAD CANYON: the legal inside road edge through the hairpin must not become LAP VOID');
 assert.equal(deadCanyonInsideHairpin.completed, 1,
   'DEAD CANYON: the inside hairpin line still completes the ordered checkpoint chain');
+
+// Keep the authored calls in step with what a driver hears from the live route.
+const { computeRouteGeometry } = await import('../turn/audio/route-geometry.js');
+const polar = TRACK_RUNTIME_REGISTRY.find((track) => track.id === 'polaris').createRuntime();
+assert.ok(polar.trackLength > 4900 && polar.trackLength < 5050);
+const { segments } = computeRouteGeometry(polar.samples);
+const calls = getTrackPaceNotes('polaris').flatMap((note) => note.groups);
+assert.equal(segments.length, 19);
+assert.deepEqual(calls.map((call) => call.direction), segments.map((segment) => segment.direction));
+assert.equal(TRACK_SONGS.polaris.id, 'polaris');
+assert.equal(TRACK_SHADOW_ROAD_HEIGHT.polaris, 0.16);
+for (const lateralOffset of [-13.5, 13.5]) {
+  const edgeLap = driveLap('polaris', { lateralOffset });
+  assert.equal(edgeLap.completed, 1, 'POLARIS: both legal road edges must complete the checkpoint chain');
+  assert.equal(edgeLap.state.lapInvalid, false);
+}
 
 // World sources: production modules with production assets, no LAB paths.
 const [registrySource, beachfrontWorld, deadCanyonWorld] = await Promise.all([
@@ -201,4 +219,4 @@ for (const file of ['wall-a-garage.obj', 'wall-broken-type-a.obj', 'scaffolding-
   await fs.access(new URL(`../turn/assets/scenery/retro-urban/${file}`, import.meta.url));
 }
 
-console.log('TURN eight-track catalog, BEACHFRONT and DEAD CANYON runtime contracts passed.');
+console.log('TURN catalog, BEACHFRONT, DEAD CANYON and POLARIS runtime contracts passed.');

@@ -40,6 +40,34 @@
 
   --turn-teal-200: #7dd;
 
+  /* POLARIS. Keep the snow, road edges and warning boards distinct at dusk. */
+  --turn-polaris-aurora: #64f6bd;
+  --turn-polaris-frost: #ccffed;
+  --turn-polaris-sky: #090e30;
+  --turn-polaris-night: #141d41;
+  --turn-polaris-fog: #646e9a;
+  --turn-polaris-skylight: #c3ebff;
+  --turn-polaris-bounce: #455489;
+  --turn-polaris-key-light: #ffe6dc;
+  --turn-polaris-twilight: #263d80;
+  --turn-polaris-horizon: #ac87b6;
+  --turn-polaris-violet: #8667ef;
+  --turn-polaris-water: #183361;
+  --turn-polaris-wake: #307095;
+  --turn-polaris-shadow: #273a64;
+  --turn-polaris-rock: #495888;
+  --turn-polaris-ice: #54b5e3;
+  --turn-polaris-blue: #2874ba;
+  --turn-polaris-snow: #d3ecff;
+  --turn-polaris-signal: #fa493e;
+  --turn-polaris-shelter: #ff703a;
+  --turn-polaris-lamp: #ffdc88;
+  --turn-polaris-deck: #333949;
+  --turn-polaris-verge: #60718b;
+  --turn-polaris-line: var(--turn-white);
+  --turn-polaris-board: var(--turn-yellow-600);
+  --turn-polaris-ink: var(--turn-ink);
+
   /* Theme roles (#1067). Neutral surfaces and the ink on them change with the theme;
      anything on a semantic colour keeps --turn-ink. Hard shadows have their own colour,
      so they stay an elevation cue in both themes. */

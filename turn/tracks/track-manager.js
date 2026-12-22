@@ -164,26 +164,33 @@ function replaceSamples(target, source) {
   target.splice(0, target.length, ...source);
 }
 
+// Resolve semantic colour tokens only at track activation. Older tracks use numeric RGB.
+function atmosphereColor(value) {
+  if (typeof value !== 'string' || !value.startsWith('--')) return value;
+  const color = window.getComputedStyle(document.documentElement).getPropertyValue(value).trim();
+  return new THREE.Color(color).getHex();
+}
+
 function applyTrackAtmosphere(currentRuntime, track) {
   const lighting = track.lighting || {};
-  currentRuntime.scene.background = new THREE.Color(track.sky);
+  currentRuntime.scene.background = new THREE.Color(atmosphereColor(track.sky));
 
   if (currentRuntime.scene.fog?.color) {
-    currentRuntime.scene.fog.color.setHex(track.fog);
+    currentRuntime.scene.fog.color.setHex(atmosphereColor(track.fog));
     currentRuntime.scene.fog.near = Number.isFinite(track.fogNear) ? track.fogNear : 180;
     currentRuntime.scene.fog.far = Number.isFinite(track.fogFar) ? track.fogFar : 700;
   }
 
   const hemisphere = currentRuntime.scene.children.find((node) => node.isHemisphereLight);
   if (hemisphere) {
-    hemisphere.color.setHex(lighting.hemisphereSky ?? 0xffffff);
-    hemisphere.groundColor.setHex(lighting.hemisphereGround ?? 0x5b3a29);
+    hemisphere.color.setHex(atmosphereColor(lighting.hemisphereSky) ?? 0xffffff);
+    hemisphere.groundColor.setHex(atmosphereColor(lighting.hemisphereGround) ?? 0x5b3a29);
     hemisphere.intensity = lighting.hemisphereIntensity ?? 2.7;
   }
 
   const directional = currentRuntime.scene.children.find((node) => node.isDirectionalLight);
   if (directional) {
-    directional.color.setHex(lighting.directionalColor ?? 0xfff1c1);
+    directional.color.setHex(atmosphereColor(lighting.directionalColor) ?? 0xfff1c1);
     directional.intensity = lighting.directionalIntensity ?? 4.3;
   }
 }
