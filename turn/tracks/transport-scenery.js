@@ -1,6 +1,6 @@
 import { scenery } from './classic-scenery.js';
 import { point, ring } from './scenery-batch.js';
-import { boulder } from './landscape.js';
+import { ellipse } from './landscape.js';
 
 // Fuselage sections are measured from the wing root. Keep the nose glazing,
 // nacelles and tail legible at the scale of the long runway approach.
@@ -60,7 +60,11 @@ export function departureHall(world, samples) {
   const { b, p, random } = airport;
   for (let i = 0; i < 19; i++) {
     const a = i * 2 * Math.PI / 19;
-    boulder(b, Math.cos(a) * 584, -8, Math.sin(a) * 500, 140, 44 + 65 * random(), 124, i % 2 ? p.hill : p.ridge);
+    const x = Math.cos(a) * 584, z = Math.sin(a) * 500;
+    const h = 26 + 56 * random(), stone = i % 2 ? p.hill : p.ridge;
+    const shoulder = ellipse(x, h * 0.63, z, 90, 72, 7);
+    b.band(ellipse(x, -6, z, 148, 129, 7), shoulder, stone);
+    b.cap(shoulder, point(x - 24, h, z + 18), stone);
   }
   // Opposite the existing terminal, beyond both the apron and MAYDAY.
   b.box(0, -0.63, 250, 560, 1.5, 143, p.hull);

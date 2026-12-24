@@ -15,8 +15,13 @@ function whitecaps({ b, p, random }, y, rx, rz, cx, cz) {
 }
 
 function sail({ b, p }, x, z, y, angle, scale, stripe, cloth, hull) {
-  const pos = (u, h) => point(x + Math.cos(angle) * u * scale, y + h * scale, z + Math.sin(angle) * u * scale);
-  b.beam(pos(-10, 1), pos(10, 1), 5 * scale, 2.4 * scale, hull);
+  const co = Math.cos(angle), si = Math.sin(angle);
+  const pos = (u, h, d = 0) => point(x + (co * u - si * d) * scale, y + h * scale, z + (si * u + co * d) * scale);
+  const deck = [[-11, -2.2], [3, -2.8], [12, 0], [3, 2.8], [-11, 2.2]];
+  const rim = (h, f) => deck.map(([u, d]) => pos(u * f, h, d * f));
+  b.band(rim(-0.3, 0.77), rim(2, 1), hull);
+  b.band(rim(2, 1), rim(2.42, 1.02), stripe);
+  b.cap(rim(2.42, 1.02), pos(0, 2.42), cloth);
   b.beam(pos(0, 1), pos(0, 28), 0.38, 0.38, cloth);
   b.face(pos(-11, 4), pos(-1, 4), pos(-1, 28), null, cloth);
   b.face(pos(1, 5), pos(10, 5), pos(7, 11), pos(1, 11), stripe);
