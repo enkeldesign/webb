@@ -1,3 +1,4 @@
+import { departureHall } from './transport-scenery.js';
 import { installAirportWorld as installAirportWorldR53 } from './airport-world-r53.js?build=20260814-r57';
 import { installAirportEmergency } from './airport-emergency-presentation-r523.js?revision=r523-standard-toast-longer-guidance';
 
@@ -44,6 +45,7 @@ export function installAirportWorld(options = {}) {
     maydayLargerCrashFire: true,
     maydaySingleWreckCalibration: true
   });
+  departureHall(world, options.samples);
   return world;
 }
 

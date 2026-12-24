@@ -1,3 +1,4 @@
+import { headlands } from './coastal-scenery.js';
 import * as THREE from 'three';
 import { trackPitch } from './elevation.js';
 
@@ -17,7 +18,6 @@ const ROCK_LIGHT = 0xa98c70;
 const DRY_GRASS = 0xb9b66f;
 const PINE_DARK = 0x234f3b;
 const PINE_LIGHT = 0x3f7d51;
-const OCEAN = 0x3e9fca;
 const GUARDRAIL = 0xe7edf1;
 const ROAD_HEIGHT = 0.12;
 const CURB_HEIGHT = 0.17;
@@ -29,7 +29,7 @@ function installCliffsideWorld({ scene, samples, trackWidth = 27 }) {
   world.name = 'TURN Cliffside r72';
   scene.add(world);
 
-  makeOcean(world);
+  makeOcean(world, samples);
   makeTerrainRibbon(world, samples, trackWidth);
   makeRoad(world, samples, trackWidth);
   makeShoulders(world, samples, trackWidth);
@@ -38,7 +38,6 @@ function installCliffsideWorld({ scene, samples, trackWidth = 27 }) {
   makeCliffRocks(world, samples, trackWidth);
   makeStoneGate(world, samples, trackWidth);
   makeStartArch(world, samples, trackWidth);
-  makeDistantIslands(world);
 
   world.userData.turnCliffsideArtDirection = Object.freeze({
     version: 'r72',
@@ -52,21 +51,15 @@ function installCliffsideWorld({ scene, samples, trackWidth = 27 }) {
   return world;
 }
 
-function makeOcean(world) {
+function makeOcean(world, samples) {
+  const sea = headlands(world, samples, SEA_LEVEL);
   const ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(1100, 900),
-    material(OCEAN, 0.72, 0.02)
+    new THREE.PlaneGeometry(1850, 1700, 28, 26),
+    new THREE.MeshBasicMaterial({ color: sea })
   );
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.set(-45, SEA_LEVEL, 30);
   world.add(ocean);
-
-  const horizon = new THREE.Mesh(
-    new THREE.PlaneGeometry(1250, 420),
-    new THREE.MeshBasicMaterial({ color: 0x77cfe9, side: THREE.DoubleSide })
-  );
-  horizon.position.set(0, 72, -430);
-  world.add(horizon);
 }
 
 function makeTerrainRibbon(world, samples, trackWidth) {
@@ -483,23 +476,6 @@ function makeStartArch(world, samples, trackWidth) {
   banner.rotation.y = yaw;
   arch.add(banner);
   world.add(arch);
-}
-
-function makeDistantIslands(world) {
-  const rockMaterial = material(0x687465, 1);
-  const positions = [
-    [-390, -5, -270, 38],
-    [330, -7, -330, 48],
-    [405, -8, 150, 34],
-    [-430, -9, 210, 42]
-  ];
-  for (const [x, y, z, scale] of positions) {
-    const island = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), rockMaterial);
-    island.position.set(x, y, z);
-    island.scale.set(scale * 1.5, scale * 0.58, scale);
-    island.rotation.set(0.2, x * 0.001, 0.08);
-    world.add(island);
-  }
 }
 
 function boxGroup(width, height, depth, material) {

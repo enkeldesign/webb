@@ -1,3 +1,4 @@
+import { beachfrontPier } from './coastal-scenery.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCarVisual } from '/turn/vehicle/emergency-livery-models.js';
@@ -12,7 +13,6 @@ const GRASS_LIGHT = 0x82da6f;
 const GRASS_DARK = 0x4eab50;
 const GRASS_WARM = 0x93d86b;
 const GRASS_COOL = 0x59bd63;
-const WATER = 0x41b8e7;
 const WOOD = 0xb57845;
 const WOOD_DARK = 0x765039;
 const START_TEAL = 0x13a7a0;
@@ -93,7 +93,7 @@ export function installBeachfrontWorld({ scene, samples, trackWidth = 27, runtim
   world.name = 'TURN Beachfront';
   scene.add(world);
 
-  makeSummerGround(world);
+  makeSummerGround(world, beachfrontPier(world, samples, WATER_LEVEL));
   makeRoad(world, samples, trackWidth);
   makeSidewalks(world, samples, trackWidth);
   makeRoadEdgeLines(world, samples, trackWidth);
@@ -162,15 +162,10 @@ export function installBeachfrontWorld({ scene, samples, trackWidth = 27, runtim
   return world;
 }
 
-function makeSummerGround(world) {
+function makeSummerGround(world, sea) {
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(1800, 1450),
-    new THREE.MeshStandardMaterial({
-      color: WATER,
-      roughness: 0.36,
-      metalness: 0,
-      flatShading: true
-    })
+    new THREE.PlaneGeometry(2000, 1800, 30, 28),
+    new THREE.MeshBasicMaterial({ color: sea })
   );
   water.rotation.x = -Math.PI / 2;
   water.position.set(ISLAND_CENTER_X, WATER_LEVEL, ISLAND_CENTER_Z);

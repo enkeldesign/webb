@@ -65,7 +65,7 @@ function makeGround(world) {
   world.add(harborApron);
 
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(760, 190, 18, 4),
+    new THREE.PlaneGeometry(1480, 570, 32, 13),
     new THREE.MeshStandardMaterial({
       color: WATER,
       roughness: 0.62,
@@ -74,7 +74,7 @@ function makeGround(world) {
     })
   );
   water.rotation.x = -Math.PI / 2;
-  water.position.set(0, -0.16, -235);
+  water.position.set(0, -0.16, -425);
   world.add(water);
 
   const waterGlintGeometry = new THREE.BoxGeometry(18, 0.025, 0.45);

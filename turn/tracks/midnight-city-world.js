@@ -1,3 +1,4 @@
+import { midnightExpress } from './night-scenery.js';
 import * as THREE from 'three';
 import { graphicsProfile } from '/turn/graphics-profile.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -3188,6 +3189,7 @@ function installMidnightCityWorld(options) {
   const playerSpotlight = installNightPlayerSpotlight(options.runtime?.playerCar, options.runtime);
 
   world.name = 'TURN Midnight City r11';
+  midnightExpress(world, options.samples);
   world.userData.turnPlayerLightRig = playerSpotlight;
   world.userData.turnMidnightCityArtDirection = Object.freeze({
     ...(world.userData.turnMidnightCityArtDirection || {}),
