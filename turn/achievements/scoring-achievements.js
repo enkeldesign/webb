@@ -20,6 +20,9 @@ export const SCORING_ACHIEVEMENT_TARGETS = Object.freeze({
     'dead-canyon': 20000,
     'midnight-city': 20000,
     mountain: 20000,
+    lowlands: 12000,
+    savanna: 16000,
+    caldera: 20000,
     polaris: 20000
   }),
   flow: Object.freeze({
@@ -31,6 +34,9 @@ export const SCORING_ACHIEVEMENT_TARGETS = Object.freeze({
     'dead-canyon': 20000,
     'midnight-city': 25000,
     mountain: 20000,
+    lowlands: 10000,
+    savanna: 16000,
+    caldera: 22000,
     polaris: 25000
   })
 });

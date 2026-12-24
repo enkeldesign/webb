@@ -40,7 +40,87 @@
 
   --turn-teal-200: #7dd;
 
-  /* POLARIS. Keep the snow, road edges and warning boards distinct at dusk. */
+  /* LOWLANDS */
+  --turn-lowlands-accent: #b2dc38;
+  --turn-lowlands-soft: #e7f6bd;
+  --turn-lowlands-sky: #2d9fe6;
+  --turn-lowlands-horizon: #89dbff;
+  --turn-lowlands-haze: #fff2ca;
+  --turn-lowlands-cloud: #fffff2;
+  --turn-lowlands-sun: #fffed5;
+  --turn-lowlands-pavement: #504e58;
+  --turn-lowlands-bank: #cbe464;
+  --turn-lowlands-verge: #a2c839;
+  --turn-lowlands-grass: #8cc344;
+  --turn-lowlands-leaf: #438a43;
+  --turn-lowlands-hedge: #316347;
+  --turn-lowlands-gold: #ffc719;
+  --turn-lowlands-red: #f44546;
+  --turn-lowlands-rose: #f774aa;
+  --turn-lowlands-lilac: #ae60dc;
+  --turn-lowlands-brick: #b24b33;
+  --turn-lowlands-roof: #963631;
+  --turn-lowlands-wood: #493431;
+  --turn-lowlands-water: #249cc3;
+  --turn-lowlands-spray: #9fe6ed;
+  --turn-lowlands-skylight: #ffffff;
+  --turn-lowlands-bounce: #abb8ac;
+  --turn-lowlands-key: #fff1d3;
+
+  /* SAVANNA */
+  --turn-savanna-accent: #d79314;
+  --turn-savanna-soft: #ffe6ac;
+  --turn-savanna-sky: #763e79;
+  --turn-savanna-horizon: #f17c43;
+  --turn-savanna-haze: #ffde8c;
+  --turn-savanna-cloud: #944553;
+  --turn-savanna-sun: #ffffba;
+  --turn-savanna-pavement: #60433e;
+  --turn-savanna-bank: #f5c46e;
+  --turn-savanna-verge: #e6a04a;
+  --turn-savanna-grass: #cd843d;
+  --turn-savanna-gold: #fbc655;
+  --turn-savanna-earth: #a96139;
+  --turn-savanna-bluff: #8f4740;
+  --turn-savanna-rock: #b35332;
+  --turn-savanna-bark: #43252c;
+  --turn-savanna-leaf: #5d5c2f;
+  --turn-savanna-canopy: #424229;
+  --turn-savanna-shadow: #996038;
+  --turn-savanna-water: #659ca2;
+  --turn-savanna-ripple: #8fbcac;
+  --turn-savanna-hide: #756474;
+  --turn-savanna-ear: #544351;
+  --turn-savanna-coat: #e59839;
+  --turn-savanna-spot: #8c3f20;
+  --turn-savanna-skylight: #ffc997;
+  --turn-savanna-bounce: #cf8084;
+  --turn-savanna-key: #fff1cd;
+
+  /* CALDERA */
+  --turn-caldera-accent: #f2419c;
+  --turn-caldera-soft: #ffb6d8;
+  --turn-caldera-sky: #352858;
+  --turn-caldera-horizon: #ab486c;
+  --turn-caldera-haze: #ff945d;
+  --turn-caldera-cloud: #562d49;
+  --turn-caldera-sun: #ffdca0;
+  --turn-caldera-pavement: #393746;
+  --turn-caldera-bank: #c7b4bd;
+  --turn-caldera-verge: #978895;
+  --turn-caldera-rock: #674557;
+  --turn-caldera-ash: #907589;
+  --turn-caldera-basalt: #40364b;
+  --turn-caldera-cinder: #542f3b;
+  --turn-caldera-lava: #ff5016;
+  --turn-caldera-ember: #df3824;
+  --turn-caldera-flame: #ffd65a;
+  --turn-caldera-crust: #9e372d;
+  --turn-caldera-skylight: #ebc2e8;
+  --turn-caldera-bounce: #fc7050;
+  --turn-caldera-key: #ffdbb8;
+
+  /* POLARIS */
   --turn-polaris-aurora: #64f6bd;
   --turn-polaris-frost: #ccffed;
   --turn-polaris-sky: #090e30;
