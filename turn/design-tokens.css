@@ -40,6 +40,131 @@
 
   --turn-teal-200: #7dd;
 
+  /* COUNTRYSIDE */
+  --turn-countryside-sky: #188cce;
+  --turn-countryside-horizon: #8fe4fd;
+  --turn-countryside-haze: #fff2c7;
+  --turn-countryside-sun: #fffade;
+  --turn-countryside-cloud: #fffdf6;
+  --turn-countryside-meadow: #b1dd70;
+  --turn-countryside-hill: #73b659;
+  --turn-countryside-ridge: #438c85;
+  --turn-countryside-grove: #2d775c;
+  --turn-countryside-leaf: #72b53d;
+  --turn-countryside-wheat: #ffd25d;
+  --turn-countryside-honey: #d28230;
+  --turn-countryside-cream: #fff0bf;
+  --turn-countryside-red: #e63944;
+  --turn-countryside-slate: #384061;
+  --turn-countryside-wood: #82483b;
+
+  /* CLIFFSIDE */
+  --turn-cliffside-sky: #125299;
+  --turn-cliffside-horizon: #51bbeb;
+  --turn-cliffside-haze: #ffe8c7;
+  --turn-cliffside-sun: #fffad5;
+  --turn-cliffside-cloud: #fffdf3;
+  --turn-cliffside-sea: #1988b2;
+  --turn-cliffside-surf: #9ce8de;
+  --turn-cliffside-foam: #e4fff4;
+  --turn-cliffside-stone: #565765;
+  --turn-cliffside-ledge: #977b72;
+  --turn-cliffside-grass: #9bbf52;
+  --turn-cliffside-vermilion: #fa4938;
+  --turn-cliffside-tower: #fff6dc;
+  --turn-cliffside-glass: #294467;
+  --turn-cliffside-lamp: #ffdb59;
+
+  /* AIRPORT */
+  --turn-airport-sky: #544cb0;
+  --turn-airport-horizon: #ffa790;
+  --turn-airport-haze: #fff0bb;
+  --turn-airport-sun: #fff7cf;
+  --turn-airport-cloud: #ffe0c5;
+  --turn-airport-hill: #988da7;
+  --turn-airport-ridge: #827fa0;
+  --turn-airport-shell: #fff3df;
+  --turn-airport-hull: #acafc5;
+  --turn-airport-steel: #576782;
+  --turn-airport-glass: #17335a;
+  --turn-airport-jet: #ed3550;
+  --turn-airport-blue: #12afd5;
+  --turn-airport-amber: #ffaf21;
+
+  /* BEACHFRONT */
+  --turn-beachfront-sky: #237ad1;
+  --turn-beachfront-horizon: #68dcf7;
+  --turn-beachfront-haze: #ffefbe;
+  --turn-beachfront-sun: #fffbd4;
+  --turn-beachfront-cloud: #fffbee;
+  --turn-beachfront-sea: #00b6c0;
+  --turn-beachfront-surf: #41dfcf;
+  --turn-beachfront-foam: #dcfff4;
+  --turn-beachfront-jungle: #128971;
+  --turn-beachfront-leaf: #69c445;
+  --turn-beachfront-frond: #27b073;
+  --turn-beachfront-bark: #a85c45;
+  --turn-beachfront-dune: #efb669;
+  --turn-beachfront-coral: #ff425b;
+  --turn-beachfront-lemon: #ffca24;
+  --turn-beachfront-cream: #fff8de;
+  --turn-beachfront-steel: #25648b;
+
+  /* HARBOR */
+  --turn-harbor-sky: #245984;
+  --turn-harbor-horizon: #f39b71;
+  --turn-harbor-haze: #ffe0a2;
+  --turn-harbor-sun: #fff0bd;
+  --turn-harbor-cloud: #ffcf9c;
+  --turn-harbor-steel: #36435b;
+  --turn-harbor-shade: #24304a;
+  --turn-harbor-siding: #826379;
+  --turn-harbor-glow: #ffda72;
+  --turn-harbor-iron: #df4f32;
+  --turn-harbor-tank: #dbc8b2;
+  --turn-harbor-pipe: #9296ac;
+  --turn-harbor-water: #277e97;
+  --turn-harbor-foam: #ffcb80;
+
+  /* DEAD CANYON */
+  --turn-dead-canyon-sky: #542458;
+  --turn-dead-canyon-horizon: #ff6b45;
+  --turn-dead-canyon-haze: #ffc05b;
+  --turn-dead-canyon-sun: #fff290;
+  --turn-dead-canyon-cloud: #ffd290;
+  --turn-dead-canyon-wall: #983e3c;
+  --turn-dead-canyon-layer: #dd5530;
+  --turn-dead-canyon-rim: #ff9b43;
+  --turn-dead-canyon-shadow: #662d40;
+  --turn-dead-canyon-dust: #d97741;
+  --turn-dead-canyon-cactus: #297261;
+  --turn-dead-canyon-tip: #9ab349;
+
+  /* MIDNIGHT CITY */
+  --turn-midnight-city-tower: #211f45;
+  --turn-midnight-city-shade: #131931;
+  --turn-midnight-city-glass: #375699;
+  --turn-midnight-city-steel: #4d5284;
+  --turn-midnight-city-cyan: #44edff;
+  --turn-midnight-city-pink: #ff3694;
+  --turn-midnight-city-violet: #886bff;
+  --turn-midnight-city-gold: #ffbc59;
+  --turn-midnight-city-light: #ffe9b2;
+
+  /* MOUNTAIN */
+  --turn-mountain-rock: #293959;
+  --turn-mountain-ridge: #435882;
+  --turn-mountain-snow: #9bbdef;
+  --turn-mountain-ice: #daeaff;
+  --turn-mountain-fir: #123852;
+  --turn-mountain-bark: #462f42;
+  --turn-mountain-cabin: #904442;
+  --turn-mountain-ember: #ff9840;
+  --turn-mountain-light: #ffe593;
+  --turn-mountain-gondola: #ff3548;
+  --turn-mountain-glass: #214264;
+  --turn-mountain-steel: #19253d;
+
   /* LOWLANDS */
   --turn-lowlands-accent: #b2dc38;
   --turn-lowlands-soft: #e7f6bd;

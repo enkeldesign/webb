@@ -57,13 +57,18 @@ export function boulder(b, x, y, z, w, h, d, color, sides = 7) {
   b.cap(base, point(x, y - 0.13 * h, z), color, 0.53);
 }
 
-export function sky({ world, p, random }, sun, altitude, radius, cloudOpacity) {
+export function sky({ world, p, random }, sun, altitude, radius, cloudOpacity, compact = false) {
   const canvas = document.createElement('canvas');
   const w = 2048, h = 1024;
-  canvas.width = w * 0.75;
-  canvas.height = h * 0.75;
+  // The six daylight classics share a smaller texture budget. Keep just
+  // the band containing the clouds and sun, clamping the solid colours above
+  // and below it. The original full panoramas retain their resolution.
+  const scale = compact ? 0.5 : 0.75;
+  canvas.width = w * scale;
+  canvas.height = (compact ? 512 : h) * scale;
   const ctx = canvas.getContext('2d');
-  ctx.scale(0.75, 0.75);
+  ctx.scale(scale, scale);
+  if (compact) ctx.translate(0, -96);
   const g = ctx.createLinearGradient(0, 115, 0, h * 0.51);
   g.addColorStop(0, p.sky.getStyle());
   g.addColorStop(0.82, p.horizon.getStyle());
@@ -103,6 +108,10 @@ export function sky({ world, p, random }, sun, altitude, radius, cloudOpacity) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
+  if (compact) {
+    map.repeat.y = 2;
+    map.offset.y = -416 / 512;
+  }
   const dome = new THREE.Mesh(new THREE.SphereGeometry(640, 48, 24).scale(-1, 1, 1),
     new THREE.MeshBasicMaterial({ map, fog: false, depthWrite: false, toneMapped: false }));
   dome.name = world.name + ' sky';

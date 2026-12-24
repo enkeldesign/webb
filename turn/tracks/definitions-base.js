@@ -24,8 +24,8 @@ const TRACKS = [
       freeRoamDistance: 170,
       colliders: []
     },
-    sky: 0x38d9ff,
-    fog: 0x74c0fc
+    sky: '--turn-countryside-sky',
+    fog: '--turn-countryside-haze'
   },
   {
     id: 'cliffside',
@@ -46,8 +46,8 @@ const TRACKS = [
       boundaryMinimumRecoverySpeed: 5.5,
       colliders: []
     },
-    sky: 0x63c7ef,
-    fog: 0xb5dded
+    sky: '--turn-cliffside-sky',
+    fog: '--turn-cliffside-haze'
   },
   {
     id: 'lowlands',
@@ -95,8 +95,8 @@ const TRACKS = [
       freeRoamDistance: 95,
       colliders: []
     },
-    sky: 0x55c9ed,
-    fog: 0x9bdcf2
+    sky: '--turn-airport-sky',
+    fog: '--turn-airport-haze'
   },
   {
     id: 'beachfront',
@@ -118,8 +118,8 @@ const TRACKS = [
       boundaryMinimumRecoverySpeed: 5,
       colliders: []
     },
-    sky: 0x74ccf4,
-    fog: 0x9edff4,
+    sky: '--turn-beachfront-sky',
+    fog: '--turn-beachfront-haze',
     fogNear: 480,
     fogFar: 880,
     lighting: {
@@ -176,8 +176,8 @@ const TRACKS = [
       freeRoamDistance: HARBOR_COLLISION_RULES.freeRoamDistance,
       colliders: HARBOR_COLLIDERS
     },
-    sky: 0x79c3d3,
-    fog: 0xb6d6d4
+    sky: '--turn-harbor-sky',
+    fog: '--turn-harbor-haze'
   },
   {
     id: 'dead-canyon',
@@ -200,8 +200,8 @@ const TRACKS = [
       boundaryMinimumRecoverySpeed: 6,
       colliders: []
     },
-    sky: 0xe4ad8b,
-    fog: 0xe4ad8b,
+    sky: '--turn-dead-canyon-sky',
+    fog: '--turn-dead-canyon-haze',
     fogNear: 260,
     fogFar: 900,
     lighting: {

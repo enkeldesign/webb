@@ -330,14 +330,6 @@ function addRoadWear(world, samples) {
   }
 }
 
-function addSun(world) {
-  const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(31, 18, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffef9a })
-  );
-  sun.position.set(-390, 225, -470);
-  world.add(sun);
-}
 
 async function addAssetDressing(world, samples, trackWidth) {
   const results = await Promise.allSettled([
@@ -409,7 +401,6 @@ export async function installWorldBeauty({ world, scene, samples, trackWidth, su
   addShoulders(world, samples, trackWidth);
   addStartFinish(world, samples, trackWidth);
   addRoadWear(world, samples);
-  addSun(world);
 
   await addAssetDressing(world, samples, trackWidth);
   console.info('TURN: world beauty pass loaded.');
