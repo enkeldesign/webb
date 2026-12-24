@@ -1,4 +1,4 @@
-import { landscape, point, ring, boulder, sky, gate, road } from './landscape.js';
+import { landscape, ground, point, ring, boulder, sky, gate, road } from './landscape.js';
 
 // A brick smock mill. All four sails lie in the same inclined rotor plane.
 function mill(b, p, x, z, s, yaw, rotation) {
@@ -94,7 +94,7 @@ export function installLowlandsWorld({ scene, samples, trackWidth }) {
   road(land, samples, trackWidth, 28, 0);
   gate(land, samples[0], 'LOWLANDS', 29, p.wood);
   const meadow = batch('meadows');
-  meadow.box(0, -2, 0, 2000, 4, 2000, p.grass);
+  ground(meadow, 0, p.grass);
   for (let i = 0; i < 44; i++) {
     const a = i * Math.PI / 22;
     boulder(meadow, 590 * Math.sin(a), -4, 485 * Math.cos(a), 128, 18 + random() * 44, 99, p.hedge);

@@ -1,4 +1,4 @@
-import { landscape, point, ring, boulder, sky, gate, road } from './landscape.js';
+import { landscape, ground, point, ring, boulder, sky, gate, road } from './landscape.js';
 
 // Lava channels share the cone's vertices. The hot centre and progressively
 // colder crust occupy separate faces, including along the lip of the crater.
@@ -71,7 +71,7 @@ export function installCalderaWorld({ scene, samples, trackWidth }) {
   crater.finish();
 
   const lake = batch('magma and cooling rock');
-  lake.box(0, -6, 0, 2500, 4, 2450, p.lava);
+  ground(lake, -4, p.lava);
   for (let i = 0; i < 1600; i++) {
     const x = random() * 1400 - 700, z = random() * 1160 - 580;
     const r = 3 + random() * 16;

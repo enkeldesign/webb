@@ -1,4 +1,4 @@
-import { landscape, point, ring, ellipse, boulder, sky, gate, road } from './landscape.js';
+import { landscape, ground, point, ring, ellipse, boulder, sky, gate, road } from './landscape.js';
 
 function acacia(b, p, x, z, h, baobab) {
   const size = h * (baobab ? 0.19 : 0.059);
@@ -79,7 +79,7 @@ export function installSavannaWorld({ scene, samples, trackWidth }) {
   road(land, samples, trackWidth, 26.5, 0);
   gate(land, samples[0], 'SAVANNA', 27.5, p.bark);
   const hills = batch('escarpment');
-  hills.box(0, -3, 0, 2200, 6, 2170, p.grass);
+  ground(hills, 0, p.grass);
   for (let i = 0; i < 54; i++) {
     const a = i * Math.PI / 27;
     const x = Math.sin(a) * 653, z = Math.cos(a) * 582;

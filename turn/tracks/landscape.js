@@ -32,6 +32,19 @@ export function landscape(id, scene, samples, palette, seed) {
   return { world, p: colors, random, clear, batch };
 }
 
+// Very large triangles clipped near the camera can lose depth precision and
+// draw over the road. Keep tiles local and bake them into the scenery mesh.
+export function ground(batch, y, color) {
+  const size = 64;
+  const extent = 1280;
+  for (let x = -extent; x < extent; x += size) {
+    for (let z = -extent; z < extent; z += size) {
+      batch.face(point(x, y, z), point(x, y, z + size),
+        point(x + size, y, z + size), point(x + size, y, z), color);
+    }
+  }
+}
+
 export function ellipse(x, y, z, rx, rz, count = 10) {
   return ring(x, y, z, rx, count).map((v) => v.setZ(z + (v.z - z) * rz / rx));
 }
