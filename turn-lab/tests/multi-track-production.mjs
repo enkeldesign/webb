@@ -42,7 +42,8 @@ assert.deepEqual(
     { id: 'harbor', difficulty: 'ADVANCED', storageRevision: 'harbor-r80', freeRoamDistance: 170 },
     { id: 'dead-canyon', difficulty: 'ADVANCED', storageRevision: 'dead-canyon', freeRoamDistance: 23.5 },
     { id: 'midnight-city', difficulty: 'EXPERT', storageRevision: 'midnight-city-r2', freeRoamDistance: 34 },
-    { id: 'mountain', difficulty: 'EXPERT', storageRevision: 'mountain-r3-start-seam', freeRoamDistance: 18.2 }
+    { id: 'mountain', difficulty: 'EXPERT', storageRevision: 'mountain-r3-start-seam', freeRoamDistance: 18.2 },
+    { id: 'polaris', difficulty: 'EXPERT', storageRevision: 'polaris', freeRoamDistance: 20 }
   ],
   'Every playable track must own identity, difficulty, record namespace and containment in one source of truth'
 );
@@ -119,7 +120,8 @@ try {
     { trackId: 'airport', time: 22.42, key: 'turn-personal-rivals-v1:airport-r50' },
     { trackId: 'harbor', time: 38.61, key: 'turn-personal-rivals-v1:harbor-r80' },
     { trackId: 'midnight-city', time: 104.82, key: 'turn-personal-rivals-v1:midnight-city-r2' },
-    { trackId: 'mountain', time: 98.14, key: 'turn-personal-rivals-v1:mountain-r3-start-seam' }
+    { trackId: 'mountain', time: 98.14, key: 'turn-personal-rivals-v1:mountain-r3-start-seam' },
+    { trackId: 'polaris', time: 74.23, key: 'turn-personal-rivals-v1:polaris' }
   ];
   for (const entry of states) {
     const state = { trackId: entry.trackId, competitorLaps: [{ time: entry.time, carId: 'hatchback-sports', frames: Array.from({ length: 25 }, (_, index) => ({ t: index / 10, p: index / 24 })) }] };
@@ -249,7 +251,7 @@ assert.match(home, /const tracks = TRACK_PRESENTATION_CATALOG;/);
 assert.match(home, /tracks\.map\(renderCard\)/);
 assert.match(home, /placeholders\.map\(/);
 
-console.log(`TURN six-track runtime passed: Midnight City ${midnightLength.toFixed(0)} units, long Mountain ${mountainLength.toFixed(0)} units.`);
+console.log(`TURN multi-track runtime passed: Midnight City ${midnightLength.toFixed(0)} units, long Mountain ${mountainLength.toFixed(0)} units.`);
 
 function closedPolylineLength(points) {
   let length = 0;

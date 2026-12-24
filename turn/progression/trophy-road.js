@@ -19,16 +19,15 @@ function authoredRewardIcon(name) {
   return `<span class="turn-trophy-road-authored-icon is-${name}" aria-hidden="true"></span>`;
 }
 
-// A difficulty tier unlocks two tracks, so its reward shows both pictograms.
-function trackPairIcon(firstTrackId, secondTrackId) {
-  const half = (trackId) => `<span style="display:block;flex:1 1 0;min-width:0;height:100%">${TRACK_ICON_MARKUP[trackId]}</span>`;
-  return `<span class="turn-track-pair" aria-hidden="true" style="display:flex;align-items:center;gap:6%;width:100%;height:100%">${half(firstTrackId)}${half(secondTrackId)}</span>`;
+function trackTierIcon(...trackIds) {
+  const icon = (trackId) => `<span style="display:block;flex:1 1 0;min-width:0;height:100%">${TRACK_ICON_MARKUP[trackId]}</span>`;
+  return `<span class="turn-track-pair" aria-hidden="true" style="display:flex;align-items:center;gap:6%;width:100%;height:100%">${trackIds.map(icon).join('')}</span>`;
 }
 
 export const TROPHY_ROAD_REWARD_ICONS = Object.freeze({
-  'medium-tracks': trackPairIcon('beachfront', 'airport'),
-  'advanced-tracks': trackPairIcon('harbor', 'dead-canyon'),
-  'expert-tracks': trackPairIcon('midnight-city', 'mountain'),
+  'medium-tracks': trackTierIcon('beachfront', 'airport'),
+  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon'),
+  'expert-tracks': trackTierIcon('midnight-city', 'mountain', 'polaris'),
   race: authoredRewardIcon('race-car'),
   future: authoredRewardIcon('future-racer'),
   paint: AUTHORED_PAINT_ICON,
@@ -113,9 +112,9 @@ const TROPHY_ROAD_REWARD_DEFINITIONS = Object.freeze([
     title: 'EXPERT TRACKS',
     shortTitle: 'Expert Tracks',
     type: 'track',
-    trackIds: Object.freeze(['midnight-city', 'mountain']),
+    trackIds: Object.freeze(['midnight-city', 'mountain', 'polaris']),
     icon: 'expert-tracks',
-    description: 'Unlock the EXPERT tracks: MIDNIGHT CITY’s ≈4.7 km night-time endurance lap through neon avenues, and MOUNTAIN’s ≈3.8 km alpine route over the summit, waterfall and lake bridge.'
+    description: 'Unlock the EXPERT tracks: MIDNIGHT CITY’s ≈4.7 km of neon avenues, MOUNTAIN’s ≈3.8 km alpine route and POLARIS’s ≈5 km Arctic circuit under the northern lights.'
   }),
   Object.freeze({
     id: 'monster',

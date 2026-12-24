@@ -19,7 +19,8 @@ export const SCORING_ACHIEVEMENT_TARGETS = Object.freeze({
     harbor: 18000,
     'dead-canyon': 20000,
     'midnight-city': 20000,
-    mountain: 20000
+    mountain: 20000,
+    polaris: 20000
   }),
   flow: Object.freeze({
     countryside: 7000,
@@ -29,7 +30,8 @@ export const SCORING_ACHIEVEMENT_TARGETS = Object.freeze({
     harbor: 23000,
     'dead-canyon': 20000,
     'midnight-city': 25000,
-    mountain: 20000
+    mountain: 20000,
+    polaris: 25000
   })
 });
 

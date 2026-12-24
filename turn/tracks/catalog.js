@@ -5,6 +5,7 @@ import { DEAD_CANYON_CONTROL_POINTS } from './dead-canyon-layout.js';
 import { HARBOR_CONTROL_POINTS } from './harbor-layout.js';
 import { MIDNIGHT_CITY_CONTROL_POINTS } from './midnight-city-layout.js';
 import { MOUNTAIN_CONTROL_POINTS } from './mountain-layout.js';
+import { POLARIS_CONTROL_POINTS } from './polaris-layout.js';
 import {
   DEFAULT_TRACK_ID,
   TRACK_DEFINITIONS,
@@ -82,6 +83,9 @@ const CONTROL_POINT_FACTORIES = Object.freeze({
   },
   'midnight-city'() {
     return MIDNIGHT_CITY_CONTROL_POINTS.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  },
+  polaris() {
+    return POLARIS_CONTROL_POINTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
   },
   mountain() {
     return MOUNTAIN_CONTROL_POINTS.map(([x, y, z]) => new THREE.Vector3(x, y, z));

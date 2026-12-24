@@ -27,7 +27,7 @@ const AIRPORT_CONTROL_POINTS = [
   [-229, 0, -45], [-215, 0, -88]
 ];
 
-assert.equal(TRACK_DEFINITIONS.length, 8, 'TURN exposes eight playable tracks');
+assert.equal(TRACK_DEFINITIONS.length, 9, 'TURN exposes nine playable tracks');
 assert.deepEqual(
   TRACK_DEFINITIONS.map(({ id, difficulty }) => ({ id, difficulty })),
   [
@@ -38,7 +38,8 @@ assert.deepEqual(
     { id: 'harbor', difficulty: 'ADVANCED' },
     { id: 'dead-canyon', difficulty: 'ADVANCED' },
     { id: 'midnight-city', difficulty: 'EXPERT' },
-    { id: 'mountain', difficulty: 'EXPERT' }
+    { id: 'mountain', difficulty: 'EXPERT' },
+    { id: 'polaris', difficulty: 'EXPERT' }
   ]
 );
 assert.deepEqual(TRACK_PLACEHOLDERS, [], 'Every catalog entry is a playable track, never a locked teaser');
@@ -122,7 +123,7 @@ assert.match(selectorSource, /tracks\.map\(renderCard\)/);
 assert.match(selectorSource, /placeholders\.map\(/);
 
 console.log(
-  `TURN Cliffside passed within the eight-track lineup: radius ${cliffsideRadius.toFixed(2)}, elevation ${minimumElevation.toFixed(1)} to ${maximumElevation.toFixed(1)}.`
+  `TURN Cliffside passed within the production lineup: radius ${cliffsideRadius.toFixed(2)}, elevation ${minimumElevation.toFixed(1)} to ${maximumElevation.toFixed(1)}.`
 );
 
 function sampleCentripetalClosed(controlPoints, subdivisions) {

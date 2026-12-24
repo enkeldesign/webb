@@ -84,26 +84,26 @@ const [
 
 assert.equal(ACHIEVEMENT_STORAGE_KEY, 'turn-achievements-v1');
 assert.equal(CHALLENGE_PROGRESS_STORAGE_KEY, 'turn-achievement-challenges-v1');
-assert.equal(BASE_ACHIEVEMENTS.length, 31,
-  'The internal base catalog is the 25-achievement foundation plus one SPRINT per track');
+assert.equal(BASE_ACHIEVEMENTS.length, 32,
+  'The internal base catalog is the 23-achievement foundation plus one SPRINT per track');
 assert.equal(
   BASE_ACHIEVEMENTS.reduce((total, achievement) => total + achievement.trophies, 0),
-  1825,
+  1850,
   'The base catalog must stay separate from production progression balancing'
 );
-assert.equal(ACHIEVEMENTS.length, 73,
+assert.equal(ACHIEVEMENTS.length, 78,
   'Production TURN must expose separate scoring masters and the emergency master');
-assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 73,
+assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 78,
   'Production achievement ids must remain unique');
 assert.equal(ONBOARDING_ACHIEVEMENT_IDS.length, 10,
   'GOT STARTED must remain the master of the ten prerequisite Getting Started achievements, not recursively require itself; CATCH THE CHARGE and HEAD START need OVERCHARGE, which comes with DRIFT ATTACK (#1150)');
-assert.equal(totalAvailableTrophies(), 4400,
-  'Eight tracks expose the complete 4,400-trophy supply plus six mastery perks');
+assert.equal(totalAvailableTrophies(), 4750,
+  'Nine tracks expose the complete 4,750-trophy supply plus six mastery perks');
 assert.equal(TROPHY_ROAD_MAX_THRESHOLD, 2300,
   'Trophy Road uses the first 2300 trophies while the full catalog retains headroom');
 assert.equal(
   ACHIEVEMENTS.reduce((total, achievement) => total + achievement.trophies, 0),
-  4400
+  4750
 );
 assert.ok(ACHIEVEMENTS.every((achievement) => Number.isFinite(achievement.trophies)));
 assert.ok(ACHIEVEMENTS.every((achievement) => !Object.hasOwn(achievement, 'points')));
@@ -169,7 +169,8 @@ const scoringTargets = Object.freeze({
   harbor: Object.freeze({ drift: 18000, flow: 23000 }),
   'dead-canyon': Object.freeze({ drift: 20000, flow: 20000 }),
   'midnight-city': Object.freeze({ drift: 20000, flow: 25000 }),
-  mountain: Object.freeze({ drift: 20000, flow: 20000 })
+  mountain: Object.freeze({ drift: 20000, flow: 20000 }),
+  polaris: Object.freeze({ drift: 20000, flow: 25000 })
 });
 
 for (const trackId of TRACK_IDS) {
@@ -271,7 +272,8 @@ assert.deepEqual(
     ['harbor', 22],
     ['dead-canyon', 32],
     ['midnight-city', 48],
-    ['mountain', 46]
+    ['mountain', 46],
+    ['polaris', 54]
   ]
 );
 assert.equal(byId('midnight-sprint')?.description, 'Finish Midnight City in under 48 seconds.');
@@ -298,7 +300,8 @@ assert.deepEqual(CLEAN_LAP_TARGETS, {
   harbor: 30,
   'dead-canyon': 45,
   'midnight-city': 70,
-  mountain: 70
+  mountain: 70,
+  polaris: 80
 });
 assert.equal(qualifiesForArmyLap({ rivalCountAtStart: 4 }, { position: 1, total: 5 }), true);
 assert.equal(qualifiesForArmyLap({ rivalCountAtStart: 3 }, { position: 1, total: 4 }), false);

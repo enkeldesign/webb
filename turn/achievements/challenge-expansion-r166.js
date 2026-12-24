@@ -14,7 +14,8 @@ export const CLEAN_LAP_TARGETS = Object.freeze({
   harbor: 30,
   'dead-canyon': 45,
   'midnight-city': 70,
-  mountain: 70
+  mountain: 70,
+  polaris: 80
 });
 assertTrackConfigCoverage(CLEAN_LAP_TARGETS, 'clean-lap targets');
 export const CATCH_GAS_MIN_OVERCHARGE = 0.001;

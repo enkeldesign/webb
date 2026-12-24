@@ -43,9 +43,13 @@ const WORLD_INSTALLER_LOADERS = Object.freeze({
   },
   async 'midnight-city'({ scene, samples, trackWidth, runtime }) {
     const { installMidnightCityWorld } = await import(
-      './midnight-city-world.js?build=20261031-r521'
+      './midnight-city-world.js?build=20261224-r522'
     );
     return installMidnightCityWorld({ scene, samples, trackWidth, runtime });
+  },
+  async polaris({ scene, samples, trackWidth, runtime }) {
+    const { installPolarisWorld } = await import('./polaris-world.js');
+    return installPolarisWorld({ scene, samples, trackWidth, runtime });
   },
   async mountain({ scene, samples, trackWidth, runtime }) {
     const { installMountainWorld } = await import(
@@ -75,6 +79,9 @@ const FORGIVING_SURFACES = Object.freeze({
     return false;
   },
   'midnight-city'() {
+    return false;
+  },
+  polaris() {
     return false;
   },
   mountain() {

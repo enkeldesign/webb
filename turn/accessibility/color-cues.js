@@ -10,7 +10,8 @@ export const TRACK_COLOR_CUES = Object.freeze({
   beachfront: 'green',
   'dead-canyon': 'red',
   'midnight-city': 'violet',
-  mountain: 'blue'
+  mountain: 'blue',
+  polaris: 'mint'
 });
 assertTrackConfigCoverage(TRACK_COLOR_CUES, 'track color cues');
 

@@ -47,7 +47,8 @@ assert.deepEqual(TRACK_COLOR_CUES, {
   beachfront: 'green',
   'dead-canyon': 'red',
   'midnight-city': 'violet',
-  mountain: 'blue'
+  mountain: 'blue',
+  polaris: 'mint'
 });
 assert.equal(trackColorCue('countryside'), 'pink');
 assert.equal(trackColorCue('mountain'), 'blue');
@@ -157,4 +158,4 @@ assert.match(historySource, /optional Color Cues/i,
 assert.doesNotMatch(historySource, /native paint activation bridge|assistive-technology bridge/i,
   'Current release history must not claim an activation bridge that no longer exists');
 
-console.log(`TURN ${release.version} ${release.id} HTML-first native color input, pre-Paintjob car cue and eight-track color-cue regression passed.`);
+console.log(`TURN ${release.version} ${release.id} HTML-first native color input, pre-Paintjob car cue and track color-cue regression passed.`);

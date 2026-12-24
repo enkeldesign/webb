@@ -89,7 +89,7 @@ export const DEVELOPMENT_HISTORY = Object.freeze([
     "period": "1–3 October",
     "title": "Hearing the shape of a bend",
     "paragraphs": [
-      "SWOOSH replaced the old beeps with a ringing chime that travels toward the bend’s side. Pitch conveys tightness; duration conveys length. Track geometry supplies the cues.",
+      "SWOOSH replaced the old beeps with a chime that moves toward each bend. Pitch conveys tightness and duration conveys length. Reading the road geometry gives new circuits such as POLARIS their own rhythm from the first lap.",
       "Listening tests and driving tests explored how clearly direction, length and linked bends could be distinguished. They led to the sustained chime, then a lighter sound without an echo effect to avoid stutters on older devices."
     ],
     "milestones": []
@@ -360,7 +360,7 @@ export const CHANGELOG = Object.freeze([
     "entries": [
       [
         "PATROL and EXCURSION reward previews",
-        "Try MIDNIGHT CITY in the POLICE CAR and MOUNTAIN in the MONSTER TRUCK before unlocking them. Complete one valid lap to clear each challenge, with up to two completed laps per preview and retries for unfinished attempts."
+        "Preview MIDNIGHT CITY in the POLICE CAR and MOUNTAIN in the MONSTER TRUCK. Finish one valid lap, take an optional second or retry unfinished attempts."
       ],
       [
         "TURN TUTORIAL",
@@ -368,7 +368,7 @@ export const CHANGELOG = Object.freeze([
       ],
       [
         "Tutorial steering help",
-        "A setting for players who cannot steer on their own: TURN steers the TURN TUTORIAL lap through the bends while you keep GAS, BOOST and DRIFT. Switch it in SETTINGS, also from PAUSED mid-lap."
+        "Let TURN steer the tutorial lap while you control GAS, BOOST and DRIFT. Toggle steering help in SETTINGS or while paused."
       ],
       [
         "DRIFT ATTACK TUTORIAL",
@@ -432,5 +432,9 @@ export const CHANGELOG = Object.freeze([
   {
     "date": "23 October 2026",
     "entries": [["Achievement collections", "Collections fold under masters and unlock TURBO, ROAD RAGE, HUNTER, PRECISION, LOCKED IN and RESPONSE TIME for PERKULATOR."]]
+  },
+  {
+    "date": "24 December 2026",
+    "entries": [["POLARIS", "Race 5 km under the northern lights. Unlock with EXPERT TRACKS at 1300 trophies."]]
   }
 ]);

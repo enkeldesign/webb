@@ -15,8 +15,12 @@ export const BEACHFRONT_CHECKPOINTS = Object.freeze(
 export const DEAD_CANYON_CHECKPOINTS = Object.freeze(
   Array.from({ length: 24 }, (_, index) => (index === 14 ? 0.59 : (index + 1) / 25))
 );
+export const POLARIS_CHECKPOINTS = Object.freeze(
+  Array.from({ length: 31 }, (_, index) => (index + 1) / 32)
+);
 // Track-specific checkpoint sets; every other track uses LAP_CHECKPOINTS.
 const TRACK_CHECKPOINTS = Object.freeze({
+  polaris: POLARIS_CHECKPOINTS,
   mountain: MOUNTAIN_LONG_CHECKPOINTS,
   beachfront: BEACHFRONT_CHECKPOINTS,
   'dead-canyon': DEAD_CANYON_CHECKPOINTS

@@ -8,7 +8,7 @@ export const TRACK_SAMPLE_COUNT = 720;
 export const TRACK_SELECTION_KEY = 'turn-selected-track-v1';
 
 // Canonical production order: difficulty first (EASY, MEDIUM, ADVANCED, EXPERT),
-// two tracks per tier. Every track-derived surface follows this order.
+// with track numbering set by presentation order.
 const TRACKS = [
   {
     id: 'countryside',
@@ -210,6 +210,38 @@ const TRACKS = [
       hemisphereIntensity: 0.56,
       directionalColor: 0xb8d7ff,
       directionalIntensity: 0.92
+    }
+  },
+  {
+    id: 'polaris',
+    name: 'Polaris',
+    difficulty: 'EXPERT',
+    eyebrow: 'TRACK 9',
+    description: 'Icebreaker quay. Glacier S-bends. A polar station under the northern lights.',
+    accent: 'var(--turn-polaris-aurora)',
+    accentSoft: 'var(--turn-polaris-frost)',
+    storageRevision: 'polaris',
+    sampleCount: 2160,
+    freeRoamDistance: 20,
+    collisionProfile: {
+      freeRoamDistance: 20,
+      shoulderStartDistance: 15,
+      shoulderDrag: 1.65,
+      boundaryBounce: 0.035,
+      boundaryTangentRetention: 0.95,
+      boundaryMinimumRecoverySpeed: 5.5,
+      colliders: []
+    },
+    sky: '--turn-polaris-night',
+    fog: '--turn-polaris-fog',
+    fogNear: 130,
+    fogFar: 710,
+    lighting: {
+      hemisphereSky: '--turn-polaris-skylight',
+      hemisphereGround: '--turn-polaris-bounce',
+      hemisphereIntensity: 1.05,
+      directionalColor: '--turn-polaris-key-light',
+      directionalIntensity: 1.45
     }
   }
 ];

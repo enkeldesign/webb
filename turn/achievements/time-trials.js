@@ -54,6 +54,13 @@ export const TIME_TRIALS = Object.freeze([
     targetSeconds: 46,
     title: 'MOUNTAIN SPRINT',
     description: 'Finish Mountain in under 46 seconds.'
+  }),
+  Object.freeze({
+    id: 'polaris-sprint',
+    trackId: 'polaris',
+    targetSeconds: 54,
+    title: 'POLARIS SPRINT',
+    description: 'Finish Polaris in under 54 seconds.'
   })
 ]);
 

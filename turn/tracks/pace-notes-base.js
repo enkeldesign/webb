@@ -135,6 +135,46 @@ const DEAD_CANYON_PACE_NOTES = Object.freeze([
   createPaceNote('dead-canyon-12', 0.948, 0.982, [{ direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG }])
 ]);
 
+// Same order and lengths as the 19 driver-perspective SWOOSH segments. Keep
+// the two halves of each close combination in one speed-adjusted phrase.
+const POLARIS_PACE_NOTES = Object.freeze([
+  createPaceNote('polaris-quay', 0.038, 0.065, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('polaris-headland', 0.110, 0.138, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('polaris-shelf', 0.229, 0.260, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 3, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('polaris-sound', 0.308, 0.336, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('polaris-causeway', 0.408, 0.436, [{ direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }]),
+  createPaceNote('polaris-array', 0.460, 0.490, [{ direction: PACE_NOTE_DIRECTION.LEFT, severity: 3, length: PACE_NOTE_LENGTH.MEDIUM }]),
+  createPaceNote('polaris-array-exit', 0.508, 0.535, [{ direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }]),
+  createPaceNote('polaris-glacier', 0.562, 0.590, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('polaris-cut', 0.651, 0.680, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 3, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('polaris-fjord', 0.732, 0.760, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('polaris-station', 0.832, 0.860, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ])
+]);
+
 export const TRACK_PACE_NOTE_MAPS = Object.freeze({
   countryside: COUNTRYSIDE_PACE_NOTES,
   airport: AIRPORT_PACE_NOTES,
@@ -143,7 +183,8 @@ export const TRACK_PACE_NOTE_MAPS = Object.freeze({
   harbor: HARBOR_PACE_NOTES,
   'dead-canyon': DEAD_CANYON_PACE_NOTES,
   'midnight-city': MIDNIGHT_CITY_PACE_NOTES,
-  mountain: MOUNTAIN_PACE_NOTES
+  mountain: MOUNTAIN_PACE_NOTES,
+  polaris: POLARIS_PACE_NOTES
 });
 assertTrackConfigCoverage(TRACK_PACE_NOTE_MAPS, 'track pace-note maps');
 

@@ -12,7 +12,8 @@ export const TRACK_ICON_ASSETS = Object.freeze({
   harbor: '/turn/assets/trophy-road/harbor.svg',
   'dead-canyon': '/turn/assets/trophy-road/dead-canyon.svg',
   'midnight-city': '/turn/assets/trophy-road/midnight-city.svg',
-  mountain: '/turn/assets/trophy-road/mountain.svg'
+  mountain: '/turn/assets/trophy-road/mountain.svg',
+  polaris: '/turn/assets/trophy-road/polaris.svg'
 });
 assertTrackConfigCoverage(TRACK_ICON_ASSETS, 'track icon assets');
 
