@@ -12,7 +12,7 @@ function readPalette() {
   const styles = window.getComputedStyle(document.documentElement);
   const names = [
     'aurora', 'frost', 'sky', 'twilight', 'horizon', 'violet', 'water', 'wake', 'shadow',
-    'rock', 'ice', 'blue', 'snow', 'signal', 'shelter', 'lamp', 'deck', 'verge', 'line', 'board', 'ink'
+    'rock', 'ice', 'blue', 'snow', 'signal', 'shelter', 'lamp', 'deck', 'line', 'board', 'ink'
   ];
   return Object.fromEntries(names.map((name) => [
     name, new THREE.Color(styles.getPropertyValue('--turn-polaris-' + name).trim())
@@ -24,77 +24,64 @@ function offset(sample, distance, y) {
 }
 
 function road(world, samples, half, p) {
-  const { face, box, finish } = makeBatch(world, 'causeway');
+  const { face, finish } = makeBatch(world, 'snow and pressure ice');
   const asphalt = makeBatch(world, 'asphalt');
-  const route = computeRouteGeometry(samples);
   const count = samples.length;
-  const outer = 21;
-  const kerbs = new Int8Array(count);
 
-  for (const turn of route.segments) {
-    for (let i = turn.startIndex; i <= turn.endIndex; i++) kerbs[i] = turn.direction;
-    // Boards on the outside of every turn. Their silhouettes still read
-    // without colour and the arrows face the approaching car.
-    for (const fraction of [0.23, 0.49, 0.75]) {
-      const index = Math.round(turn.startIndex + fraction * (turn.endIndex - turn.startIndex));
-      const sample = samples[index];
-      const at = offset(sample, -turn.direction * 25, 4.7);
-      const toward = samples[index - 17].point;
-      const heading = Math.atan2(at.z - toward.z, at.x - toward.x);
-      const right = point(-Math.sin(heading), 0, Math.cos(heading));
-      const front = point(-Math.cos(heading), 0, -Math.sin(heading));
-      const corner = (x, y) => at.clone().addScaledVector(right, x * turn.direction)
-        .addScaledVector(front, 0.36).setY(at.y + y);
-      box(at.x, -1.2, at.z, 1, 6, 0.85, p.rock);
-      box(at.x, at.y, at.z, 0.62, 6, 7.5, p.ink, heading);
-      for (const sign of [-1, 1]) {
-        face(corner(-2.8, sign * 2.45), corner(0.1, sign * 2.45),
-          corner(3, 0), corner(0.1, 0), p.board);
-      }
+  // Low snow on the inside preserves the view through a bend. A broken
+  // ridge builds along the far bank, following the same bends as Drive By Ear.
+  const drift = new Float32Array(count);
+  for (const turn of computeRouteGeometry(samples).segments) {
+    const span = turn.endIndex - turn.startIndex;
+    for (let j = 0; j < span; j++) {
+      drift[turn.startIndex + j] = -turn.direction * Math.sin(Math.PI * j / span);
     }
   }
 
-  // Adjacent strips share their exact boundaries. No intersecting asphalt,
-  // paint or shoulder surfaces, even at the tightest inside radius.
-  for (let i = 0; i < count; i += 3) {
-    const a = samples[i], b = samples[(i + 3) % count];
-    function strip(lo, hi, color, shade = 1, y1 = ROAD_Y, y2 = ROAD_Y) {
-      const surface = color === p.deck ? asphalt.face : face;
-      surface(offset(a, lo, y1), offset(b, lo, y1), offset(b, hi, y2), offset(a, hi, y2), color, shade);
+  function bank(i, side) {
+    const sample = samples[i];
+    const v = (width, height) => offset(sample, side * width, height);
+    const t = i * 2 * Math.PI / count;
+    const swell = Math.sin(61 * t + side) + 0.6 * Math.sin(153 * t - side);
+    const broken = Math.sin(277 * t + side);
+    const rise = 0.5 + 0.22 * swell + Math.max(0, side * drift[i]) * (4.7 + 1.3 * swell + broken);
+    // Keep the entire shoulder flat to the physical boundary at 20 m.
+    return [
+      v(half, ROAD_Y),
+      v(16.1 + swell, ROAD_Y),
+      v(20.6, ROAD_Y),
+      v(21.6 + 0.5 * broken, ROAD_Y + rise * 0.73),
+      v(22.8 + 0.4 * swell, ROAD_Y + rise),
+      v(24.8 + swell, ROAD_Y + rise * 0.58),
+      v(24.8 + swell, WATER_Y - 1)
+    ];
+  }
+
+  // Shared cross sections keep the ice flush with the edge used by SAFETY.
+  let left = bank(0, -1), right = bank(0, 1);
+  for (let i = 3; i <= count; i += 3) {
+    const nextLeft = bank(i % count, -1), nextRight = bank(i % count, 1);
+    asphalt.face(left[0], nextLeft[0], nextRight[0], right[0], p.deck);
+    for (const [a, b] of [[left, nextLeft], [right, nextRight]]) {
+      const shade = 0.84 + 0.13 * Math.sin(i * 7.1);
+      face(a[0], b[0], b[1], a[1], p.snow, 0.76);
+      face(a[1], b[1], b[2], a[2], p.snow, shade);
+      face(a[2], b[2], a[3], null, p.ice, shade);
+      face(b[2], b[3], a[3], null, p.ice, shade * 0.68);
+      face(a[3], b[3], b[4], a[4], p.snow, shade);
+      face(a[4], b[4], b[5], a[5], p.snow);
+      face(a[5], b[5], b[6], a[6], p.blue, shade);
     }
-    const dash = i % 9 === 0 && i > 2 && i < count - 2;
-    strip(-0.2, 0.2, dash ? p.snow : p.deck, dash ? 0.76 : 1);
-    for (const side of [-1, 1]) {
-      const curb = side === kerbs[i];
-      strip(side * 0.2, side * 8.6, p.deck);
-      strip(side * 8.6, side * (half - 0.63), p.deck, 1.12);
-      strip(side * (half - 0.63), side * half, p.line);
-      strip(side * half, side * (half + 1.6), curb ? (i % 6 ? p.signal : p.line) : p.shadow);
-      strip(side * (half + 1.6), side * (outer - 0.7), p.verge, 0.93);
-      strip(side * (outer - 0.7), side * outer, p.snow);
-      strip(side * outer, side * outer, p.rock, 0.7, ROAD_Y, WATER_Y - 1);
-      if (i % 12 === 0 && i !== 0) {
-        const post = offset(a, side * 20.8, 0);
-        const heading = Math.atan2(a.tangent.z, a.tangent.x);
-        box(post.x, 1.14, post.z, 0.54, 2, 0.72, p.shadow, heading);
-        box(post.x, 2.24, post.z, 0.66, 0.86, 0.88, curb ? p.board : p.aurora, heading);
-      }
-    }
+    left = nextLeft;
+    right = nextRight;
   }
   finish();
   asphalt.finish({ lit: true });
 }
 
-function grid(world, samples, half, p) {
-  const { box, face, beam, finish } = makeBatch(world, 'start gate');
+function grid(world, samples, p) {
+  const { box, beam, finish } = makeBatch(world, 'start gate');
   const x = samples[0].point.x;
-  const cell = half / 9;
-  for (let i = -9; i < 9; i++) {
-    for (const j of [-1, 0]) {
-      const corner = (a, b) => point(x + (j + a) * cell, ROAD_Y + 0.027, QUAY_Z + (i + b) * cell);
-      face(corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1), (i + j) % 2 ? p.ink : p.line);
-    }
-  }
   for (const side of [-1, 1]) {
     const z = QUAY_Z + side * 23.5;
     box(x, 5.5, z, 3.2, 19, 2.6, p.shadow);
@@ -320,7 +307,7 @@ export function installPolarisWorld({ scene, samples, trackWidth = 27, runtime }
   world.add(makePolarSky(p, random));
   sea(world, samples, p, random);
   road(world, samples, trackWidth / 2, p);
-  grid(world, samples, trackWidth / 2, p);
+  grid(world, samples, p);
   landmarks(world, samples, p, random);
   installNightPlayerSpotlight(runtime?.playerCar, runtime);
   scene.add(world);

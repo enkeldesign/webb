@@ -434,7 +434,7 @@ export const CHANGELOG = Object.freeze([
     "entries": [["Achievement collections", "Collections fold under masters and unlock TURBO, ROAD RAGE, HUNTER, PRECISION, LOCKED IN and RESPONSE TIME for PERKULATOR."]]
   },
   {
-    "date": "22 December 2026",
+    "date": "24 December 2026",
     "entries": [["POLARIS", "Race 5 km under the northern lights. Unlock with EXPERT TRACKS at 1300 trophies."]]
   }
 ]);
