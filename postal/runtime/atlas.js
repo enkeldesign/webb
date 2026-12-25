@@ -40,10 +40,10 @@ export const overseas = [
 ];
 
 export const modes = [
-  { title:'Local', fleet:'Van', day:1, seats:2, rate:1, verb:'From the depot to six local towns.' },
-  { title:'Regional', fleet:'Truck', day:2, seats:3, rate:1.2, verb:'Link all seven depots in one district.' },
-  { title:'National', fleet:'Plane', day:3, seats:3, rate:1.3, verb:'Cross Sweden between districts.' },
-  { title:'Global', fleet:'Jet', day:4, seats:3, rate:1.5, verb:'Take on six overseas destinations at a time.' },
+  { title:'Local', fleet:'Van', seats:2, rate:1, verb:'Collect and deliver around one depot.' },
+  { title:'Regional', fleet:'Truck', seats:3, rate:1.2, verb:'Link all seven depots in one district.' },
+  { title:'National', fleet:'Lorry', seats:3, rate:1.3, verb:'Cross Sweden between districts.' },
+  { title:'Global', fleet:'Jet', seats:3, rate:1.5, verb:'Fly to six overseas destinations at a time.' },
 ];
 
 // Names and logos in this universe are fictional.
@@ -63,7 +63,10 @@ export function points(s, hub, mode) {
   if (mode === 3) return overseas[s.world].slice(1);
   const local = district(hub);
   if (mode === 1) return counties.slice(local*7, local*7+7).filter(c => c !== counties[hub]).map(c => c.hub);
-  const others = [1,2].flatMap(d => [0,1,2].map(i => ((local+d)%3)*7 + (s.day-3 + 3*i+7)%7));
+  // The first linehaul serves Stockholm via Gävle. Saved routes in the
+  // original day-one game were all local.
+  const rotation=s.day===1 ? 0 : s.day-3;
+  const others = [1,2].flatMap(d => [0,1,2].map(i => ((local+d)%3)*7 + (rotation + 3*i+7)%7));
   return others.map(id => counties[id].hub);
 }
 

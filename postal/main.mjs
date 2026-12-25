@@ -1,6 +1,7 @@
 import { carriers, counties, modes, points } from './runtime/atlas.js';
-import { accelerate, advance, assist, buy, capacity, current, dueIn, finalStop, frameKey, free, load, newGame, nextShift, plan, quote, ready, send, slotCount, suggested, toggle, trace, workers } from './runtime/game.js';
+import { activate, arrange, belt, focused, restore, sortParcel, staged, through, routeName, accelerate, advance, assist, buy, capacity, current, dueIn, finalStop, frameKey, free, load, newGame, nextShift, plan, quote, ready, send, slotCount, suggested, trace, workers } from './runtime/game.js';
 import { cargo, icon, logo, logoTag } from './runtime/icons.js';
+import { lesson, coachHTML, teamHTML, scannerHTML, intakeHTML, bayHTML, vehicle } from './runtime/depot.js';
 import { MapView } from './runtime/map.js';
 import { renderPage } from './runtime/pages.js';
 
@@ -8,14 +9,14 @@ const $=id=>document.getElementById(id);
 const storageKey='postal.routebook.1';
 const prefersStill=matchMedia('(prefers-reduced-motion: reduce)');
 let prefs={sound:true,still:prefersStill.matches,speed:1};
-let s,stored=true;
+let s,stored=true,career=null;
 try {
   const snapshot=JSON.parse(localStorage.getItem(storageKey));
-  if(snapshot?.s?.version===1) {s=snapshot.s; Object.assign(prefs,snapshot.prefs);}
+  if(snapshot?.s) {s=restore(snapshot.s); Object.assign(prefs,snapshot.prefs);}
 } catch {stored=false;}
 s??=newGame();
 function save() {
-  try {localStorage.setItem(storageKey,JSON.stringify({s,prefs}));}
+  try {localStorage.setItem(storageKey,JSON.stringify({s:career?.s??s,prefs}));}
   catch { if(stored) say('Storage unavailable. Keep this tab open.');stored=false; }
 }
 const sound=Object.fromEntries(['stamp','horn','ding'].map(key=>[key,new Audio('./assets/'+key+'.mp3')]));
@@ -26,7 +27,7 @@ function play(name) {
 }
 const scene=new MapView($('back'),$('front'),$('field'));
 const dialog=$('sheet');
-let frame={hub:s.home,mode:0},modal='',param=0,toastTimer,summaryTimer;
+let frame={hub:s.home,mode:-1},modal='',param=0,toastTimer,summaryTimer;
 let draft={home:s.home,world:s.world,partner:s.partner,rush:Number(s.rush)};
 const base=()=>({hub:s.home,mode:0});
 if(s.selected.length) frame=current(load(s)[0]);
@@ -50,7 +51,7 @@ function hud() {
   content($('hud'), `${logo()}
     <div id="time">
       <button id="shift" class="lozenge night" data-do="brief" data-focus="day" aria-label="Day ${s.day}, ${s.served} of ${s.jobs.length} delivered. Shift goals">
-        ${s.rush?icon('bolt'):icon('sun')}<b>Day ${s.day}</b><span class="track"><i style="width:${100*s.served/s.jobs.length}%"></i></span>
+        ${s.rush?icon('bolt'):icon('sun')}<b>${career?'Practice':'Day '+s.day}</b><span class="track"><i style="width:${100*s.served/s.jobs.length}%"></i></span>
         ${icon('package')}<strong>${s.served}/${s.jobs.length}</strong>
       </button>
       <button id="layer" class="lozenge" data-do="layers" data-focus="layer" aria-label="Change map, now ${layer}">${icon(frame.mode===-1?'depot':frame.mode<2?'pin':'globe')}${layer}${icon('down')}</button>
@@ -60,10 +61,10 @@ function hud() {
       ${btn('speed',0,'Change speed. Currently '+prefs.speed+' times',prefs.speed+'×','square')}
       ${btn('pause',0,'Pause and settings',icon('pause'),'square')}
     </div>`);
-  const count=s.jobs.filter(j=>j.status==='waiting').length;
+  const count=belt(s).length;
   content($('tools'),[
-    ['atlas','map','Network'],[frame.mode<0?'backMap':'floor',frame.mode<0?'map':'depot',frame.mode<0?'Map':'Depot'],['garage','garage','Garage'],
-  ].map(([page,art,label])=>btn(page,0,label,icon(art)+'<span>'+label+'</span>'+(page==='floor'&&s.started&&count?'<sup>'+count+'</sup>':''),'raised')).join(''));
+    ['atlas','map','Network'],[frame.mode<0?'backMap':'floor',frame.mode<0?'pin':'depot',frame.mode<0?'Routes':'Depot'],['garage','garage','Garage'],
+  ].map(([page,art,label])=>btn(page,0,label,icon(art)+'<span>'+label+'</span>'+(page==='floor'&&count?'<sup>'+count+'</sup>':''),'raised')).join(''));
 }
 
 function stops() {
@@ -77,7 +78,7 @@ function stops() {
     const jobs=items.filter(j=>current(j).point===i);
     const chosen=jobs.find(j=>s.selected.includes(j.id));
     const status=i===6?'hub':chosen?'picked':jobs.length?'available':'away';
-    const leg=chosen&&route?.legs.find(l=>l.id===chosen.id);
+    const leg=chosen&&route?.legs.find(l=>l.collect===chosen.id || l.id===chosen.id);
     const eta=leg?`<em class="${leg.late?'late':''}">${leg.late?'Late · ':''}${Math.ceil(leg.end-s.time)}s</em>`:'';
     const badge=chosen?s.selected.indexOf(chosen.id)+1:jobs.some(j=>j.issue)?'!':jobs.length>1?jobs.length:icon('package');
     const desc=i===6?'Depot':chosen?'Unload':jobs.length?'Load parcel':'Town details';
@@ -89,14 +90,15 @@ function stops() {
 function card(j) {
   const f=current(j),sel=s.selected.indexOf(j.id),wide=f.town.length;
   const level=f.mode?modes[f.mode].title:'';
-  const origin=f.hub===s.home?'':counties[f.hub].hub;
+  const origin=f.pickup?'Pick up':f.hub===s.home?'':counties[f.hub].hub;
   const desc=carriers[j.brand].name+' to '+f.town+(j.issue?', trace required':', '+j.size+' slots');
+  const parked=staged(s,j)&&sel<0;
   return `<div class="card" data-job="${j.id}">
-    <button class="pick ${origin?'transfer':''} ${sel>=0?'selected':''} ${j.issue?'problem':''}" data-do="pick" data-id="${j.id}" data-focus="pick${j.id}" aria-pressed="${sel>=0}" aria-label="${desc}">
+    <button class="pick ${origin?'transfer':''} ${sel>=0?'selected':parked?'parked':''} ${j.issue?'problem':''}" data-do="pick" data-id="${j.id}" data-focus="pick${j.id}" aria-pressed="${sel>=0}" aria-label="${desc}">
     ${logoTag(j.brand)}${cargo(j.brand)}
-    ${sel>=0?'<b class="mark">'+(sel+1)+'</b>':j.issue?'<b class="mark issue">!</b>':level?'<b class="mark">'+icon(f.mode>1?'jet':'van')+'</b>':''}
+    ${sel>=0?'<b class="mark">'+(sel+1)+'</b>':parked?'<b class="mark">P</b>':j.issue?'<b class="mark issue">!</b>':level?'<b class="mark">'+vehicle(f.mode)+'</b>':''}
     ${j.size>1?'<b class="mark size">×2</b>':''}
-    ${origin?'<span class="origin">'+origin+' →</span>':''}
+    ${origin?'<span class="origin">'+origin+(f.pickup?'':' →')+'</span>':''}
     <strong class="name ${wide>=12?'wide':wide>=9?'long':''}">${f.town}</strong>
     <span class="stats"><span>${icon('clock')}<b class="due"></b></span><span>${icon('coin')}${quote(s,j)}</span></span>
     <span class="timer"><i></i></span>
@@ -107,15 +109,22 @@ function card(j) {
 
 function cards() {
   const jobs=ready(s),orders=$('orders');
-  // Keep the remaining cards in place while clocks tick. Insert returning
-  // transfers before unsorted space, with a live count for overflow.
-  const key=jobs.map(j=>[j.id,j.stage,j.issue,quote(s,j)]).join('|')+':'+s.selected+':'+s.served;
+  // Empty slots become a live view of the belt while dispatching on a map.
+  const waiting=[...belt(s),...s.jobs.filter(j=>j.status==='waiting')];
+  const key=jobs.map(j=>[j.id,j.stage,j.issue,quote(s,j),staged(s,j)]).join('|')+':'+s.selected+':'+s.served+':'+frame.mode+':'+waiting.map(j=>[j.id,j.stage,j.status]);
   if(orders.dataset.key===key)return;
   orders.dataset.key=key;
-  const waiting=s.jobs.filter(j=>j.status==='waiting');
   const ghosts=Array.from({length:Math.max(0,4-jobs.length)},(_,i)=>{
     const pending=waiting[i];
-    return `<div class="card">${pending?btn('floor',0,'Go to depot',icon('depot')+'Sorting…','ghost'):'<span class="ghost">'+icon('check')+'Cleared</span>'}</div>`;
+    let empty='<span class="ghost">'+icon('package')+'<span>Slot '+(i+jobs.length+1)+'</span></span>';
+    if(!pending)empty='<span class="ghost">'+icon('check')+'Cleared</span>';
+    else if(frame.mode>=0) {
+      const f=current(pending);
+      const label=pending.status==='belt'?'Sort':'Scan';
+      empty=btn('locate',pending.id,label+' '+routeName(f)+' at depot',
+        '<span>'+label+' · '+modes[f.mode].fleet+'</span>'+cargo(pending.brand)+'<b>'+f.town+'</b><small data-clock="'+pending.id+'"></small>','ghost preview');
+    }
+    return `<div class="card">${empty}</div>`;
   }).join('');
   const scroll=orders.scrollLeft;
   content(orders,jobs.map(card).join('')+ghosts);
@@ -123,6 +132,14 @@ function cards() {
 }
 
 function tickLabels() {
+  for(const stamp of $('orders').querySelectorAll('[data-clock]')) {
+    const j=s.jobs[+stamp.dataset.clock],sec=dueIn(s,j);
+    const value=j.due===null?'Queued':sec<=0?'Late':sec+'s';
+    if(stamp.textContent!==value) {
+      stamp.textContent=value;
+      stamp.classList.toggle('warn',j.due!==null && sec<=10);
+    }
+  }
   for(const node of $('orders').querySelectorAll('[data-job]')) {
     const j=s.jobs[+node.dataset.job],sec=dueIn(s,j),el=node.querySelector('.due');
     const value=sec<=0?'Late':sec+'s';
@@ -130,14 +147,23 @@ function tickLabels() {
       el.textContent=value;
       node.querySelector('.pick').classList.toggle('urgent',sec<=10);
       node.querySelector('.timer i').style.transform='scaleX('+Math.min(1,Math.max(0,sec/j.window))+')';
-      const desc=carriers[j.brand].name+' to '+current(j).town+', '+j.size+' slots, '+value+', '+quote(s,j)+' coins'+(j.issue?', trace required':'');
+      const desc=(staged(s,j)&&!s.selected.includes(j.id)?'Parked load. ':'')+carriers[j.brand].name+(current(j).pickup?' pickup in ':' to ')+current(j).town+', '+j.size+' slots, '+value+', '+quote(s,j)+' coins'+(j.issue?', trace required':'');
       node.querySelector('.pick').setAttribute('aria-label',desc);
     }
   }
 }
 
+function forecast() {
+  const local=(j)=>frameKey(current(j))===frameKey(frame);
+  const parked=ready(s).filter(j=>staged(s,j));
+  const picks=suggested(s,frame);
+  const stagedHere=parked.find(local);
+  if(stagedHere)return [stagedHere];
+  return picks.length?picks:parked.slice(0,1);
+}
+
 function actions() {
-  const route=plan(s),jobs=load(s),suggestion=route?null:suggested(s,frame)[0];
+  const route=plan(s),jobs=load(s),suggestion=route?null:forecast()[0];
   const mode=route?.mode??(suggestion?current(suggestion).mode:Math.max(0,frame.mode));
   const slots=capacity(s,mode),n=slotCount(jobs),fleet=modes[mode].fleet;
   const busy=!free(s,mode);
@@ -152,57 +178,96 @@ function actions() {
   if(s.rush && !route) caption="Rush · 60% more on time";
   if(route) caption=late?'Late stop · try a different order':eta.map(l=>current(s.jobs[l.id]).town+' '+Math.ceil(l.end-s.time)+'s').join(' → ')+(extra?' · +'+extra:'');
   const count=ready(s).length;
+  const unsorted=belt(s).length, queued=s.jobs.some(j=>j.status==='waiting');
+  const onFloor=frame.mode<0;
+  if(!count && (unsorted||queued))caption=unsorted?(onFloor?'Sorted parcels land here':unsorted+' to sort at the depot'):'Team scanning…';
+  if(!route && count && onFloor && !ready(s).some(j=>j.issue))caption=s.sortChain>1?s.sortChain+' sorted in a row · '+s.sortPay+' earned':'Load a parcel or keep sorting';
+  if(!route && Object.keys(s.parked).length)caption='Tap P to resume a parked load';
+  const emptyLabel=unsorted?(onFloor?'Find bay':'Depot · '+unsorted):queued?'Help scan':'Track fleet';
+  const command=busy&&route?'Back in '+sec+'s':!count?emptyLabel:!route?(suggestion?(staged(s,suggestion)?'Resume load':'Quick load'):'Trace parcel'):'Send '+fleet.toLowerCase();
   content($('prompt'),`<button data-do="manifest" data-focus="manifest" aria-label="All parcels and tracking">${icon('package')}<strong>Parcels${count>4?' ('+count+')':''}</strong>${icon('down')}</button><i class="divider"></i><span>${caption}</span>${count>4?btn('more',0,'Scroll parcels','More ›','homebtn'):''}`);
   const boost=s.charge===3;
   const stock=Array.from({length:slots},(_,i)=>'<i class="slot '+(i<n?'filled':'')+'">'+icon(i<n?'package':'plus')+'</i>').join('');
   const cells=Array.from({length:3},(_,i)=>'<i class="'+(i<s.charge?'up':'')+'"></i>').join('');
   content($('actions'),`
     <div id="load">
-      <button class="vehicle" data-do="manifest" data-focus="vehicles" aria-label="Fleet and tracking">${icon(mode<2?'truck':'jet')}<span><strong>${n} / ${slots}</strong><small>${free(s,mode)} ${fleet.toLowerCase()}${free(s,mode)===1?'':'s'} free</small></span></button>
+      <button class="vehicle" data-do="manifest" data-focus="vehicles" aria-label="Fleet and tracking">${vehicle(mode)}<span><strong>${n} / ${slots}</strong><small>${free(s,mode)} ${fleet.toLowerCase()}${free(s,mode)===1?'':'s'} free</small></span></button>
       <span class="slots">${stock}</span>
     </div>
     <button class="power ${boost?'active':''} ${s.boost?'armed':''}" data-do="boost" data-focus="boost" aria-pressed="${s.boost}" aria-label="Turbo, ${s.charge} of 3 charges">${icon('bolt')}<span>${s.boost?'Turbo on':boost?'Use turbo':'Turbo'}</span><span class="cells">${cells}</span></button>
-    <button class="gold" id="send" data-do="send" data-focus="send" ${busy && route?'disabled':''}>${busy&&route?'Back in '+sec+'s':!count?(s.jobs.some(j=>j.status==='waiting')?'Help sort':'Track fleet'):!route?(suggestion?'Quick load':'Trace parcel'):'Send '+fleet.toLowerCase()}${icon(busy&&route?'clock':'arrow')}</button>`);
+    <button class="gold" id="send" data-do="send" data-focus="send" ${busy && route?'disabled':''}>${command}${icon(busy&&route?'clock':'arrow')}</button>`);
 }
 
 function traffic() {
   const active=s.flights.map(f=>{
-    const route=f.legs.find(l=>l.id!==undefined&&!l.done);
-    const text=route?current(s.jobs[route.id]).town:'Return';
-    return btn('flight',f.run,'Track '+modes[f.mode].fleet+' to '+text,icon(f.mode<2?'truck':'jet')+'<span>'+text+'</span>'+Math.ceil((route?.end??f.end)-s.time)+'s','raised moving');
+    const route=f.legs.find(l=>(l.id!==undefined&&!l.done)||(l.collect!==undefined&&l.end>s.time));
+    const text=route?(route.to===6?counties[f.hub].hub:current(s.jobs[route.collect??route.id]).town):'Return';
+    return btn('flight',f.run,'Track '+modes[f.mode].fleet+' to '+text,vehicle(f.mode)+'<span>'+text+'</span>'+Math.ceil((route?.end??f.end)-s.time)+'s','raised moving');
   }).join('');
   content($('traffic'),active);
 }
 
 function floor() {
-  const visible=frame.mode<0;
-  $('floor').hidden=!visible;
-  if(!visible)return;
-  const busy=workers(s);
-  const waiting=s.jobs.filter(j=>j.status==='waiting');
-  const team=['Urgent','Transfers','Express','Value'];
-  content($('floor'),`<div class="belt night raised"><strong>Sorting · ${waiting.length} left</strong>
-    <div>${team.map((t,i)=>btn('priority',i,'Prioritize '+t,t,s.priority===i?'focus':'')).join('')}</div>
-    <small>${busy.length?'Tap a box to help the team':'Send parcels to clear the belt'}</small></div>
-    <div id="sorting">${busy.map(j=>btn('assist',j.id,'Help sort parcel '+(j.id+1),cargo(j.brand)+current(j).town+'<span class="track"><i id="sort'+j.id+'"></i></span>','raised')).join('')}</div>
-    ${btn('backMap',0,'Back to routes',icon('map')+' Routes','gold')}`);
-  for(const j of busy)$('sort'+j.id).style.width=j.sorted*100+'%';
+  if(frame.mode>=0)return;
+  content($('team'),teamHTML(s,btn));
+  for(const button of $('team').querySelectorAll('button'))
+    button.setAttribute('aria-pressed',String(+button.dataset.id===s.priority));
+  content($('scanning'),scannerHTML(s,btn));
+  if(!drag)content($('sorting'),intakeHTML(s));
+  content($('bays'),bayHTML(s,btn));
+  for(const j of workers(s)) {
+    const meter=$('scan'+j.id);
+    if(meter)meter.style.width=j.sorted*100+'%';
+  }
+  for(const j of belt(s)) {
+    const el=$('intake'+j.id);
+    if(!el)continue;
+    const t=dueIn(s,j), caption=t>0?t+'s':'Late';
+    if(el.textContent!==caption)el.textContent=caption;
+    el.classList.toggle('urgent',t<=10);
+  }
 }
 
+function coaching() {
+  const step=lesson(s,frame);
+  const coach=$('coach');
+  const html=coachHTML(step,btn);
+  coach.hidden=!step;
+  content(coach,html);
+  const target=step?.target?document.querySelector(step.target):null;
+  if(spot!==target){
+    spot?.classList.remove('hint');
+    target?.classList.add('hint');
+    spot=target;
+  }
+}
+let spot=null, reveal=null, drag=null, ignoreClick=false;
 function render() {
-  hud();stops();cards();tickLabels();actions();traffic();floor();
   document.body.classList.toggle('still',prefs.still);
+  document.body.classList.toggle('inside',frame.mode<0);
+  $('floor').hidden=frame.mode>=0;
+  hud();cards();tickLabels();actions();traffic();floor();coaching();
+  if(!scene.g || scene.frame!==frame || scene.hasCoach!==!$('coach').hidden) {
+    scene.hasCoach=!$('coach').hidden;
+    resize();
+  } else stops();
+  if(reveal) {
+    const node=document.querySelector(reveal);
+    if(node)node.scrollIntoView({block:'nearest',inline:'nearest'});
+    reveal=null;
+  }
 }
 function look(f) {
   if(frameKey(f)!==frameKey(frame)) {
     $('toast').textContent='';
+    $('notes').replaceChildren();
     frame={hub:f.hub,mode:f.mode};
-    scene.draw(s,frame);
   }
 }
 function resize() {scene.resize(s,frame);stops();}
 window.addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('field'));
+new ResizeObserver(()=>{if(frame.mode<0)resize();}).observe($('crew'));
 function openPage(page,id=0) {
   clearTimeout(toastTimer); $('toast').textContent='';
   const same=modal===page;
@@ -210,7 +275,7 @@ function openPage(page,id=0) {
   const selected=same?document.activeElement?.name:null;
   const focus=same?document.activeElement?.dataset.do:'';
   modal=page;param=id;
-  dialog.innerHTML=renderPage({s,frame,prefs,stored,draft},page,id);
+  dialog.innerHTML=renderPage({s,frame,prefs,stored,draft,practice:!!career},page,id);
   if(!dialog.open)dialog.showModal();
   const focusTarget=focus && [...dialog.querySelectorAll('button')].find(b=>b.dataset.do===focus && +b.dataset.id===id);
   (focusTarget||(selected&&dialog.querySelector('select[name='+selected+']'))||$('heading')).focus({preventScroll:true});
@@ -230,40 +295,117 @@ dialog.addEventListener('click',e=>{
 function select(id) {
   const job=s.jobs[id];
   if(job.issue) { openPage('details',id);return; }
-  const problem=toggle(s,id);
-  if(problem==='Different route') {
-    openPage('switch',id);
-    return;
-  }
+  const problem=arrange(s,id);
   if(problem) {say('Vehicle full. Send it or tap a parcel to unload.');return;}
   play('stamp');
-  look(current(job));
+  if(frame.mode>=0)look(current(job));
+  reveal='[data-do="pick"][data-id="'+id+'"]';
 }
-function dispatch() {
-  if(!s.selected.length) {
-    if(!ready(s).length) {if(s.jobs.some(j=>j.status==='waiting'))look({hub:s.home,mode:-1});else openPage('manifest');return;}
-    const picks=suggested(s,frame);
-    if(!picks.length) {select(ready(s)[0].id);return;}
-    for(const j of picks)toggle(s,j.id);
-    look(current(picks[0]));play('stamp');
-    $('orders').querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
-    $('events').textContent='Loaded '+picks.map(j=>current(j).town).join(', ')+'. Ready to send.';
+
+function locate(id) {
+  const j=s.jobs[id];
+  if(!j)return;
+  const f=current(j);
+  if(j.status==='belt'||j.status==='waiting') {
+    look({hub:f.hub,mode:-1});
+    if(j.status==='belt') {
+      s.focusId=id;
+      reveal='[data-do="belt"][data-id="'+id+'"]';
+    }
+  } else {
+    if(j.status==='ready')activate(s,f);
+    look(f);
+    reveal='[data-do="pick"][data-id="'+id+'"]';
+  }
+}
+function sort(id,lane) {
+  const j=s.jobs[id];
+  const result=sortParcel(s,id,lane);
+  if(!result)return;
+  if(!result.ok) {
+    say('Try '+modes[result.mode].title+' for the '+modes[result.mode].fleet.toLowerCase()+'.');
     return;
   }
+  play('stamp');
+  $('toast').textContent='';
+  const box=document.querySelector('[data-do="sort"][data-id="'+lane+'"]').getBoundingClientRect();
+  reward(box.x+box.width/2,box.y,'+'+result.amount,true);
+  $('events').textContent=current(j).town+' sorted to '+modes[lane].title+'. '+result.amount+' coins.';
+  reveal='[data-job="'+id+'"]';
+  $('sorting').scrollLeft=0;
+}
+
+function dispatch() {
+  if(!s.selected.length) {
+    if(!ready(s).length) {
+      if(belt(s).length) {
+        const j=focused(s),f=current(j);
+        const here=frame.mode===-1;
+        locate(j.id);
+        if(here) {
+          const bay=$('bays').querySelector('[data-id="'+f.mode+'"]');
+          if(!prefs.still)bay.animate([{background:'#ffda56'},{background:'#fff9e6'}],{duration:540,iterations:3});
+          say(f.town+' · Tap '+modes[f.mode].title+' for the '+modes[f.mode].fleet.toLowerCase()+'.');
+        }
+      } else if(s.jobs.some(j=>j.status==='waiting')) {
+        look({hub:s.home,mode:-1});
+        const scanner=workers(s)[0];
+        if(scanner)assist(s,scanner);
+      }
+      else openPage('manifest');
+      return;
+    }
+    const picks=forecast();
+    if(!picks.length) {select(ready(s)[0].id);return;}
+    for(const j of picks)arrange(s,j.id);
+    if(frame.mode>=0)look(current(picks[0]));
+    play('stamp');
+    reveal='[data-do="pick"][data-id="'+picks[0].id+'"]';
+    $('events').textContent='Ready to send to '+load(s).map(j=>current(j).town).join(', ');
+    return;
+  }
+  const watch=s.selected.includes(s.coaching?through(s)?.id:s.pinned);
   const f=send(s);
   if(!f)return;
-  look(f);play('horn');
+  if(frame.mode>=0||watch)look(f);
+  play('horn');
   $('orders').scrollLeft=0;
   const n=f.legs.filter(l=>l.id!==undefined).length;
   $('events').textContent=modes[f.mode].fleet+' dispatched with '+n+' parcels.';
-  if(f.full) say(f.boost?'Turbo! Half travel time':'Full load! +10 per on-time stop');
+  if(f.full && !watch) say(f.boost?'Turbo! Half travel time':'Full load! +10 per on-time stop');
 }
 
 function act(action,id) {
   switch(action) {
     case 'pick': select(id);break;
-    case 'replace': s.selected=[];close();select(id);break;
-    case 'clear': s.selected=[];close();break;
+    case 'belt': s.focusId=id;play('stamp');break;
+    case 'sort': {
+      const job=focused(s);
+      if(job)sort(job.id,id);
+      else {
+        const parcel=ready(s).find(j=>current(j).mode===id);
+        const f=parcel?current(parcel):{hub:s.home,mode:id};
+        activate(s,f);look(f);
+      }
+      break;
+    }
+    case 'pin':s.coaching=false;s.pinned=id;close();locate(id);break;
+    case 'unpin':s.coaching=false;s.pinned=null;break;
+    case 'locate':locate(id);break;
+    case 'guide':s.coaching=true;s.pinned=null;close();locate(lesson(s,frame).id);break;
+    case 'practice':
+      if(!career)career={s,frame,draft};
+      $('orders').dataset.key='';
+      s=newGame(771);
+      draft={home:0,world:0,partner:0,rush:0};
+      frame={hub:0,mode:-1};close();break;
+    case 'return':
+      if(career) {
+        ({s,frame,draft}=career);career=null;
+        $('orders').dataset.key='';
+        if(s.result)openPage('result');else close();
+      }
+      break;
     case 'send': dispatch();break;
     case 'more': {
       const row=$('orders');
@@ -285,11 +427,11 @@ function act(action,id) {
       if(j) select(j.id); else openPage('town',id);
       break;
     }
-    case 'priority':s.priority=id;play('stamp');break;
+    case 'priority':s.priority=id;s.teamSet=true;play('stamp');break;
     case 'assist':assist(s,s.jobs[id]);play('stamp');break;
     case 'close':close();break;
-    case 'view':close();look({hub:s.home,mode:id});break;
-    case 'follow':close();look(current(s.jobs[id]));break;
+    case 'view':close();if(id>=0)activate(s,{hub:s.home,mode:id});look({hub:s.home,mode:id});break;
+    case 'follow':close();locate(id);break;
     case 'accelerate':
       if(accelerate(s,id)) {play('horn');look(s.flights.find(f=>f.run===id));close();say('Turbo! Remaining travel time halved.');}
       break;
@@ -298,7 +440,7 @@ function act(action,id) {
     case 'trace':{
       const j=s.jobs[param],f=current(j);
       if(trace(s,param,points(s,f.hub,f.mode)[id])) {
-        close(); look(f); play('ding');
+        close(); if(frame.mode>=0)look(f); play('ding');
         say(j.mistake?'Label fixed · ready to load':'Parcel found! +35');
       }else openPage('details',param);
       break;
@@ -310,14 +452,13 @@ function act(action,id) {
     case 'sound':prefs.sound=!prefs.sound;play('stamp');openPage('pause');break;
     case 'motion':prefs.still=!prefs.still;openPage('pause');break;
     case 'new':{
-      s=newGame(); frame=base();draft={home:0,world:0,partner:0,rush:0};close();resize();break;
+      s=newGame(); frame={hub:s.home,mode:-1};draft={home:0,world:0,partner:0,rush:0};close();resize();break;
     }
     case 'home':draft.home=id;openPage('result');break;
     case 'next':
       if(nextShift(s,draft.home,draft.world,draft.partner,draft.rush)) {
-        close();frame=base();resize();play('stamp');
-        if(s.day===3)openPage('details',0);
-        else if(s.day<=4 || s.weather) openPage('brief');
+        close();frame={hub:s.home,mode:-1};play('stamp');
+        say('Day '+s.day+' · '+counties[s.home].hub+' · '+(s.rush?'Rush':'Standard'));
       }
       break;
     default:openPage(action,id);
@@ -327,6 +468,7 @@ function act(action,id) {
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
+  if(ignoreClick && b?.dataset.do==='belt'){ignoreClick=false;return;}
   if(!b || b.disabled || (s.result&&!dialog.open))return;
   const {do:action,id='0'}=b.dataset;
   act(action,action==='buy'?id:Number(id));
@@ -339,7 +481,9 @@ dialog.addEventListener('change',e=>{
 });
 window.addEventListener('keydown',e=>{
   if(dialog.open || e.altKey || e.ctrlKey || e.metaKey || e.repeat || s.result)return;
-  if(/^[1-9]$/.test(e.key)) {
+  if(e.key.toLowerCase()==='d')act(frame.mode<0?'backMap':'floor',0);
+  else if(frame.mode<0 && /^[zxcv]$/i.test(e.key))act('sort','zxcv'.indexOf(e.key.toLowerCase()));
+  else if(/^[1-9]$/.test(e.key)) {
     const j=ready(s)[+e.key-1]; if(j) act('pick',j.id);
   } else if(e.key==='Escape'||e.key.toLowerCase()==='p') act('pause',0);
   else if(e.key.toLowerCase()==='t')act('boost',0);
@@ -355,18 +499,21 @@ $('front').parentElement.addEventListener('click',e=>{
   if(f)openPage('flight',f.run);
 });
 function drop(e) {
-  const place=e.frame.town;
+  const place=e.frame.pickup?counties[e.frame.hub].hub:e.frame.town;
   play('ding');
   $('events').textContent=place+(e.last?' delivered':' transferred')+(e.ok?' on time':' late')+', '+e.amount+' coins.';
   if(e.contract)say('Carrier contract complete! +150');
-  else if(!e.last)say('Transfer at '+place+' · sorting for '+finalStop(s.jobs[e.id]));
+  else if(!e.last && lesson(s,frame)?.id!==e.id)say('Transfer at '+place+' · scan for '+current(s.jobs[e.id]).town);
   else if(e.ok && s.charge===3 && s.streak===3)say('Turbo ready! Tap the lightning bolt.');
   if(frameKey(e.frame)!==frameKey(frame))return;
-  const [x,y]=scene.g.pts[e.frame.point];
+  const [x,y]=scene.g.pts[e.frame.pickup?6:e.frame.point];
+  reward(x,y,'+'+e.amount,e.ok);
+}
+function reward(x,y,label,ok) {
   const pop=document.createElement('span');
-  pop.className='pop'+(e.ok?'':' miss');
+  pop.className='pop'+(ok?'':' miss');
   pop.style.left=x+'px';pop.style.top=y+'px';
-  pop.innerHTML=icon('coin')+'+'+e.amount;
+  pop.innerHTML=icon('coin')+label;
   $('notes').append(pop);
   setTimeout(()=>pop.remove(),1750);
 }
@@ -388,7 +535,7 @@ function animate(now) {
       }
     }
     if(now-lastUI>=160) {
-      tickLabels();traffic();floor();actions();stops();lastUI=now;
+      tickLabels();traffic();floor();actions();stops();coaching();lastUI=now;
     }
     if(now-lastSave>=1000){save();lastSave=now;}
   }
@@ -405,9 +552,52 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 window.addEventListener('pagehide',save);
-resize();render();
+render();
 if(s.result)openPage('result');
 else if(s.started)openPage('pause');
 if(!stored)say('Storage unavailable · progress lasts this visit.');
 requestAnimationFrame(animate);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// Scrolling the belt horizontally remains native. A deliberate vertical
+// movement picks up a ticket. Tap + bay and keyboard work without dragging.
+const conveyor=$('sorting');
+conveyor.addEventListener('pointerdown',e=>{
+  const button=e.target.closest('[data-do="belt"]');
+  if(!button || !e.isPrimary || e.button!==0 || drag)return;
+  ignoreClick=false;
+  drag={id:Number(button.dataset.id),button,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag||drag.pointer!==e.pointerId)return;
+  if(!drag.ghost) {
+    const y=Math.abs(e.clientY-drag.y),x=Math.abs(e.clientX-drag.x);
+    if(x>9 && x>y){drag=null;return;}
+    if(y<8)return;
+    const ghost=drag.button.cloneNode(true);
+    ghost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+    ghost.removeAttribute('data-do');ghost.removeAttribute('data-focus');
+    ghost.classList.add('carrying');
+    ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;
+    document.body.append(ghost);drag.ghost=ghost;
+    drag.button.setPointerCapture(e.pointerId);
+  }
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.bay');
+  if(over!==drag.over){drag.over?.classList.remove('aim');over?.classList.add('aim');drag.over=over;}
+});
+function finishDrag(e) {
+  if(!drag || (e.pointerId!=null&&drag.pointer!==e.pointerId))return;
+  const {id,over,ghost}=drag;
+  drag=null;
+  if(ghost) {
+    ghost.remove();over?.classList.remove('aim');
+    ignoreClick=true;
+    if(e.type==='pointerup' && over && !dialog.open && !s.result && frame.mode<0)
+      sort(id,Number(over.dataset.id));
+    render();save();
+  }
+}
+window.addEventListener('pointercancel',finishDrag);
+window.addEventListener('pointerup',finishDrag);
+window.addEventListener('blur',finishDrag);
