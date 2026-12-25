@@ -8,6 +8,7 @@ import { achievementRewardText } from '../achievements/reward-presentation.js';
 // Styles: pre-race.css (the shared primitives GARAGE reuses) and roadbook.css.
 
 import { TRACK_PRESENTATION_CATALOG, TRACK_PLACEHOLDERS, getTrackLengthMetres, getTrackPreviewPoints } from '/turn/tracks/catalog.js?source=20260729-r118-m8';
+import { trackArt } from '../ui/track-art.js';
 import { trackIconMarkup } from '/turn/ui/track-icons.js';
 import {
   LOCK_ICON,
@@ -139,6 +140,7 @@ function renderCard(track, index) {
         style="--turn-pr-accent:${escapeHtml(track.accent)}"
       >
         <span class="turn-pr-card-tab" aria-hidden="true">
+          ${trackArt(track.id)}
           <span class="turn-pr-card-ordinal">${ordinal(index)}</span>
           <span class="turn-pr-icon">${trackIconMarkup(track.id)}</span>
         </span>
@@ -183,6 +185,7 @@ function renderDetail(track, { idPrefix }) {
     </li>`).join('');
   return `
     <div class="turn-pr-detail-route" style="--turn-pr-accent:${escapeHtml(track.accent)}">
+      ${trackArt(track.id)}
       ${difficultyChip(track)}
       <span class="turn-pr-icon is-large" aria-hidden="true">${trackIconMarkup(track.id)}</span>
       ${routeMarkup(track.id)}

@@ -141,6 +141,8 @@
   --turn-dead-canyon-tip: #9ab349;
 
   /* MIDNIGHT CITY */
+  --turn-midnight-city-sky: var(--turn-midnight-city-tower);
+  --turn-midnight-city-horizon: var(--turn-midnight-city-violet);
   --turn-midnight-city-tower: #211f45;
   --turn-midnight-city-shade: #131931;
   --turn-midnight-city-glass: #375699;
@@ -152,6 +154,8 @@
   --turn-midnight-city-light: #ffe9b2;
 
   /* MOUNTAIN */
+  --turn-mountain-sky: var(--turn-mountain-steel);
+  --turn-mountain-horizon: var(--turn-mountain-snow);
   --turn-mountain-rock: #293959;
   --turn-mountain-ridge: #435882;
   --turn-mountain-snow: #9bbdef;
@@ -271,6 +275,14 @@
   --turn-polaris-line: var(--turn-white);
   --turn-polaris-board: var(--turn-yellow-600);
   --turn-polaris-ink: var(--turn-ink);
+
+  /* The printed sky, studio lights and tarmac behind the Garage models. */
+  --turn-header: var(--turn-yellow-600);
+  --turn-night-page: #1c1d20;
+  --turn-studio-sky: #c7ecff;
+  --turn-studio-floor: #6f7d88;
+  --turn-studio-dusk: #4a6577;
+  --turn-studio-asphalt: #3b434b;
 
   /* Theme roles (#1067). Neutral surfaces and the ink on them change with the theme;
      anything on a semantic colour keeps --turn-ink. Hard shadows have their own colour,
@@ -415,7 +427,7 @@
    text keeps Paper cream. Against the brightest neutral surface (#2e3035), headings
    and active outlines exceed 7:1; inactive outlines exceed 3:1. */
 :root[data-theme="dark"] {
-  --turn-surface-page: #1c1d20;
+  --turn-surface-page: var(--turn-night-page);
   --turn-surface-raised: #26282c;
   --turn-surface-bright: #2e3035;
   --turn-surface-card: #26282c;
@@ -477,6 +489,7 @@
   .turn-screen-blank-control[data-state="active"],
   /* Yellow sheet heads */
   .turn-home-sheet-head, .turn-pr-sheet-head, .turn-pr-panel-head,
+  :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head,
   /* Pastel cards, tiles, notes and toasts */
   .turn-pr-lock-note, .garage-lock-note, .garage-secret-chip,
   .turn-dbe-training-how, .turn-dbe-training-settings, .turn-dbe-training-sound-key, .turn-dbe-training-visual-hint,
@@ -531,6 +544,7 @@
   .turn-screen-blank-control[data-state="active"],
   /* Yellow sheet heads */
   .turn-home-sheet-head, .turn-pr-sheet-head, .turn-pr-panel-head,
+  :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head,
   /* Pastel cards, tiles, notes and toasts */
   .turn-pr-lock-note, .garage-lock-note, .garage-secret-chip,
   .turn-dbe-training-how, .turn-dbe-training-settings, .turn-dbe-training-sound-key, .turn-dbe-training-visual-hint,
@@ -579,6 +593,7 @@
   .turn-screen-blank-control[data-state="active"],
   /* Yellow sheet heads */
   .turn-home-sheet-head, .turn-pr-sheet-head, .turn-pr-panel-head,
+  :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head,
   /* Pastel cards, tiles, notes and toasts */
   .turn-pr-lock-note, .garage-lock-note, .garage-secret-chip,
   .turn-dbe-training-how, .turn-dbe-training-settings, .turn-dbe-training-sound-key, .turn-dbe-training-visual-hint,
@@ -650,4 +665,30 @@
       --turn-control-precision: color(display-p3 0.64 0.38 1);
     }
   }
+}
+
+/* Illustration and print details. Only decorative marks take a tint. */
+:root {
+  --turn-print-stripe: color-mix(in srgb, var(--turn-yellow-400) 54%, transparent);
+  --turn-map-grid: radial-gradient(circle, color-mix(in srgb, currentColor 14%, transparent) .8px, transparent 1px);
+  --turn-print-stripes: linear-gradient(116deg,
+    transparent 0 28%, var(--turn-print-stripe) 28% 41%,
+    transparent 41% 44%, var(--turn-print-stripe) 44% 49%,
+    transparent 49% 52%, var(--turn-print-stripe) 52% 54%, transparent 54%);
+  --turn-speed-stripes: var(--turn-print-stripes);
+}
+:root[data-theme="dark"] {
+  --turn-speed-stripes: linear-gradient(116deg,
+    transparent 0 28%, var(--turn-surface-card) 28% 41%, transparent 41% 44%,
+    var(--turn-surface-card) 44% 49%, transparent 49% 52%, var(--turn-surface-card) 52% 54%, transparent 54%);
+}
+
+/* Decorative print shared by the install shell, pre-race and reference pages. */
+.turn-landscape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(168deg, var(--sky), var(--horizon) 58%);
+  pointer-events: none;
+  user-select: none;
 }

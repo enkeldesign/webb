@@ -177,9 +177,7 @@ html[data-theme="dark"] .m8-home-build {
   padding: clamp(13.5px, 3vw, 25.5px);
   border: 6px solid var(--turn-outline);
   border-radius: 22.5px;
-  background:
-    radial-gradient(circle at 91% 8%, rgb(255 79 163 / 0.35), transparent 18%),
-    var(--turn-surface-page);
+  background: var(--turn-surface-page);
   box-shadow: 9px 9px 0 var(--turn-shadow-color);
 }
 

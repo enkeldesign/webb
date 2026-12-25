@@ -238,7 +238,7 @@ html body .turn-pr-app-logo {
 
 .turn-pr-card {
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr) 5.5rem;
+  grid-template-columns: min(29%, 9.5rem) minmax(0, 1fr) 5rem;
   align-items: stretch;
   width: 100%;
   min-height: 5.75rem;
@@ -291,7 +291,7 @@ html body .turn-pr-app-logo {
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 10px 10px 10px 12px;
 }
 
 .turn-pr-card-meta {
@@ -338,9 +338,7 @@ html body .turn-pr-app-logo {
 .turn-pr-card-art {
   display: grid;
   place-items: center;
-  padding: 10px;
-  border-left: var(--turn-pr-rule);
-  background: var(--turn-surface-page);
+  padding: 10px 12px 10px 2px;
 }
 
 .turn-pr-card-art .turn-pr-route {
@@ -421,7 +419,7 @@ html body .turn-pr-app-logo {
 /* The narrowest cards (320px screens) drop the route; the Track sheet shows it. */
 @container (max-width: 20rem) {
   .turn-pr-card {
-    grid-template-columns: 2.75rem minmax(0, 1fr);
+    grid-template-columns: min(30%, 6rem) minmax(0, 1fr);
   }
 
   .turn-pr-card-art {
@@ -431,7 +429,7 @@ html body .turn-pr-app-logo {
 
 @container (min-width: 20.0625rem) and (max-width: 24rem) {
   .turn-pr-card {
-    grid-template-columns: 2.75rem minmax(0, 1fr) 4.5rem;
+    grid-template-columns: 26% minmax(0, 1fr) 3.875rem;
   }
 }
 
@@ -441,7 +439,7 @@ html body .turn-pr-app-logo {
   }
 
   .turn-pr-card-art {
-    padding: 8px;
+    padding: 6px 10px 6px 0;
   }
 }
 
@@ -718,7 +716,7 @@ html body .turn-pr-app-logo {
   padding: 12px 14px 12px 16px;
   box-sizing: border-box;
   border-bottom: var(--turn-pr-rule);
-  background: var(--turn-yellow-600, #ffbd12);
+  background: var(--turn-print-stripes) var(--turn-yellow-600, #ffbd12);
 }
 
 .turn-pr-panel-title,
@@ -826,9 +824,9 @@ html body .turn-pr-app-logo {
 
 .turn-pr-detail-route .turn-pr-route {
   position: absolute;
-  inset: 22px 20px 18px;
-  width: calc(100% - 40px);
-  height: calc(100% - 40px);
+  inset: 38px 3% 34px auto;
+  width: 49%;
+  height: calc(100% - 72px);
 }
 
 .turn-pr-detail-route .turn-pr-route-outline {
@@ -1018,4 +1016,149 @@ html body .turn-pr-app-logo {
   .turn-pr-card {
     transition: none;
   }
+}
+
+/* Travel prints. A landscape is decorative. All the identification, colour
+   cues and actions stay in the foreground on solid paper, in both themes. */
+.turn-pr-card-tab:has(.turn-landscape) {
+  position: relative;
+  isolation: isolate;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.turn-pr-card-tab .turn-landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.turn-pr-card.is-locked:not(.is-selected) .turn-landscape {
+  opacity: .66;
+  filter: saturate(.55);
+}
+
+.turn-pr-card-tab:has(.turn-landscape) .turn-pr-card-ordinal,
+.turn-pr-card-tab:has(.turn-landscape) .turn-pr-icon {
+  box-sizing: border-box;
+  background: var(--turn-pr-card);
+  color: var(--turn-text);
+  border: 2px solid var(--turn-outline);
+  border-width: 2px 2px 0 0;
+  border-top-right-radius: .65rem;
+}
+
+.turn-pr-card-tab:has(.turn-landscape) .turn-pr-card-ordinal {
+  padding: .3rem .54rem .25rem .4rem;
+  font-size: .9375rem;
+  letter-spacing: .04em;
+}
+
+.turn-pr-card-tab:has(.turn-landscape) .turn-pr-icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.75rem;
+  height: 1.625rem;
+  padding: 2px;
+  border-width: 2px 0 0 2px;
+  border-radius: .65rem 0 0;
+}
+
+.turn-pr-card.is-selected .turn-pr-card-tab :is(.turn-pr-icon,.turn-pr-card-ordinal) {
+  color: var(--turn-surface-page);
+  background: var(--turn-text);
+}
+
+.turn-pr-card .turn-pr-card-art {
+  background-image: var(--turn-map-grid);
+  background-size: 9px 9px;
+}
+
+.turn-pr-card .turn-pr-card-state {
+  letter-spacing: .02em;
+}
+
+.turn-pr-card .turn-pr-card-name {
+  font-family: var(--turn-pr-font-display);
+  font-size: clamp(1rem, 5.3cqi, 1.375rem);
+  letter-spacing: -.038em;
+}
+
+@container (max-width: 16rem) {
+  .turn-pr-card-tab:has(.turn-landscape) .turn-pr-icon {
+    display: none;
+  }
+
+  .turn-pr-card .turn-pr-card-state {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.turn-pr-detail-route:has(.turn-landscape) {
+  overflow: hidden;
+  background-image: var(--turn-map-grid);
+  background-size: 12px 12px;
+  container-type: inline-size;
+}
+
+.turn-pr-detail-route .turn-landscape {
+  width: 45%;
+  border-right: var(--turn-pr-rule);
+}
+
+.turn-pr-detail-route .turn-pr-detail-length {
+  bottom: 0;
+  left: 0;
+  padding: .375rem .625rem;
+  background: var(--turn-pr-card);
+  border: solid var(--turn-outline);
+  border-width: 2px 2px 0 0;
+  border-top-right-radius: .625rem;
+}
+
+/* With magnified text, reserve separate columns for length and rivals. */
+@container (max-width: 16rem) {
+  .turn-pr-detail-route :is(.turn-pr-detail-length, .turn-pr-detail-rivals) {
+    max-width: 48%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  .turn-pr-detail-route .turn-pr-route {
+    top: 28%;
+    height: 43%;
+  }
+}
+
+/* Punch-cut direction mark on the single forward action. */
+.turn-pr-button .turn-pr-button-arrow {
+  display: block;
+  width: 30px;
+  height: 20px;
+  font-size: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 20% 0, 45% 50%, 20% 100%, 0 100%, 25% 50%,
+    0 0, 40% 0, 64% 0, 90% 50%, 64% 100%, 40% 100%, 66% 50%, 40% 0);
+}
+
+/* Angled stripes from the TURN sign. Stay behind the controls and logo. */
+html body :is(.garage-bar, .m8-home.turn-app-bar-layout .m8-home-head)::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background: var(--turn-speed-stripes);
+}
+
+@media (forced-colors: active) {
+  .turn-landscape { visibility: hidden; }
+  .turn-pr-button .turn-pr-button-arrow { background: ButtonText; }
+  .turn-pr-card .turn-pr-route-outline { stroke: CanvasText; }
+  .turn-pr-card .turn-pr-route-line { stroke: Canvas; }
 }

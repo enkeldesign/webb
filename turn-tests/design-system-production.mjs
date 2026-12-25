@@ -21,9 +21,9 @@ for (const page of [design, dialogs]) {
   assert.doesNotMatch(page, /user-scalable=no/);
   assert.doesNotMatch(page, /<script\b/i, 'Design references must remain static');
   assert.doesNotMatch(page, /https?:\/\//i, 'Design references must remain dependency-free');
-  assert.match(page, /href="\.\/design-tokens\.css\?revision=r162-social-sharing"/);
-  assert.match(page, /href="\.\/design-semantic\.css\?revision=r162-social-sharing"/);
-  assert.match(page, /href="\.\/design-reference\.css\?revision=r204-current-product-language"/);
+  for (const style of ['design-tokens', 'design-semantic', 'pre-race', 'design-reference']) {
+    assert.ok(page.includes(`href="./${style}.css?build=${release.cacheKey}"`), `Current release stylesheet: ${style}`);
+  }
   assert.match(page, /class="system-toolbar" aria-label="Design reference pages"/);
   assert.match(page, />Design system<\/a>[\s\S]*>Dialogs<\/a>[\s\S]*>Open TURN<\/a>/);
   assert.match(page, /href="\.\/" target="_blank" rel="noopener">Open TURN<\/a>/,
@@ -36,9 +36,9 @@ for (const page of [design, dialogs]) {
 
 assert.match(design, /href="\.\/design\.html" aria-current="page">Design system<\/a>/);
 assert.match(dialogs, /href="\.\/design-dialogs\.html" aria-current="page">Dialogs<\/a>/);
-assert.match(design, /Current product language · September 2026/);
-assert.match(design, /Built from the game, not beside it\./);
-assert.match(design, /what the shipped game actually does today instead of presenting an aspirational concept board/);
+assert.match(design, /Interface guide · December 2026/);
+assert.match(design, /The look of TURN/);
+assert.match(design, /turn-pr-card is-selected[\s\S]*turn-pr-card is-locked/);
 assert.doesNotMatch(design, /Normative production system · TURN 1\.7/);
 assert.doesNotMatch(design, /TURN V1\.7\.0 · BUILD 2026\.08\.09-R163/);
 assert.doesNotMatch(design, /TRACK PREVIEW|3D CAR VIEW|Actual components, not substitute illustrations/,
@@ -206,12 +206,12 @@ for (const colourLayer of ['primitive-palette', 'semantic-mappings', 'compatibil
 }
 
 for (const decision of [
-  'Race this track', 'Settings', 'How to play', 'Achievements', 'Leave race',
+  'Choose car', 'Settings', 'How to play', 'Achievements', 'Leave race',
   'Easy', 'Medium', 'Advanced', 'Expert', 'Locked',
   'Device steering', 'On-screen steering', 'Left-handed layout', 'Drive By Ear',
   'DRIFT and FLOW scorekeeper', 'Drift', 'Boost', 'Gas', 'Brake', 'R', 'Lock', 'Shift',
   'Scorekeeper paper', 'Trophy Road is a literal road now', 'START', 'FINISH',
-  'Vehicle', 'Feature / perk', 'Scoring', 'The Lot', 'SPORTS CAR',
+  'Vehicle', 'Feature / perk', 'Scoring', 'Roadbook', 'Garage', 'SPORTS CAR',
   'Screen reader', 'Blank screen', 'Reduced motion'
 ]) {
   assert.ok(design.toLocaleLowerCase('en').includes(decision.toLocaleLowerCase('en')), `Missing current design decision ${decision}`);
@@ -231,7 +231,7 @@ assert.match(design, /detail close button uses[\s\S]*--turn-orange-500/i);
 assert.match(referenceCss, /\.system-header[\s\S]*background: var\(--turn-yellow-600\)/,
   'The reference itself must use the current solid yellow Home-header language');
 assert.match(referenceCss, /\.system-toolbar[\s\S]*background: var\(--turn-blue-300\)/);
-assert.match(referenceCss, /\.button-sample\.primary[\s\S]*background: var\(--turn-action-primary\)/);
+assert.match(design, /class="turn-pr-button is-primary"[\s\S]*class="turn-pr-button is-secondary is-sheet/);
 assert.match(referenceCss, /\.dialog-demo__close[\s\S]*background: var\(--turn-orange-500\)/);
 assert.match(referenceCss, /\.drive-demo__drift[\s\S]*var\(--turn-control-drift\)/);
 assert.match(referenceCss, /\.drive-demo__boost[\s\S]*var\(--turn-control-boost\)/);
@@ -243,7 +243,7 @@ assert.match(referenceCss, /\.reward-tile\.scoring\.unlocked[\s\S]*var\(--turn-p
 assert.match(referenceCss, /@media \(prefers-reduced-motion: reduce\)/);
 
 assert.match(dialogs, /TURN dialogs/i);
-assert.match(dialogs, /Standardize the shell, not the content\./);
+assert.match(dialogs, /One sheet, one task/);
 assert.match(dialogs, /Production dialog inventory/);
 assert.match(dialogs, /About TURN/);
 assert.match(dialogs, /Development history &amp; changelog/);

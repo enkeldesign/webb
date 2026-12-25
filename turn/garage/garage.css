@@ -134,18 +134,20 @@ html[data-theme="dark"] .garage-bar {
 .garage-stage {
   position: relative;
   isolation: isolate;
+  container-type: size;
   /* On portrait phones garage.js may lower the stage so the next block always shows
      above the dock (--garage-stage-fit); it never grows past the usual height. */
   height: min(var(--garage-stage-fit, 100vh), clamp(13rem, 42vh, 22rem));
   overflow: hidden;
   border: var(--turn-pr-rule);
   border-radius: var(--turn-pr-radius);
-  background: linear-gradient(to bottom, #c7ecff 0 58%, #6f7d88 58% 100%);
+  background: var(--studio-backdrop);
 }
 
 /* Dark theme: a dusk showroom, so the lit car stays the brightest thing on screen. */
 :root[data-theme="dark"] :is(.garage-stage, .garage-car-art) {
-  background: linear-gradient(to bottom, #4a6577 0 58%, #3b434b 58% 100%);
+  --studio-sky: var(--turn-studio-dusk);
+  --studio-floor: var(--turn-studio-asphalt);
 }
 
 /* The viewer's rotate controls are night buttons with a cream edge in the dark theme. */
@@ -1121,7 +1123,7 @@ html[data-theme="dark"] .garage-bar {
   display: block;
   aspect-ratio: 5 / 3;
   border-bottom: var(--turn-pr-rule);
-  background: linear-gradient(to bottom, #c7ecff 0 58%, #6f7d88 58% 100%);
+  background: var(--studio-backdrop);
 }
 
 .garage-car-still {
@@ -1365,6 +1367,16 @@ html[data-theme="dark"] .garage-bar {
   }
 }
 
+/* Let the specs sit beside the car before the window would flatten
+   the scenery on wide, shallow displays. */
+@media (min-width: 45rem) and (min-aspect-ratio: 3/2) and (min-height: 501px) {
+  .garage:not(.is-spacious):not([data-catalog="side"]) .garage-layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+}
+
 /* ---------- Short landscape ---------- */
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1448,3 +1460,41 @@ html[data-theme="dark"] .garage-bar {
 .garage-perk-filters [data-perk-rarity="rare"][aria-pressed="true"] { background: var(--turn-rarity-rare); color: var(--turn-ink); }
 .garage-perk-filters [data-perk-rarity="epic"][aria-pressed="true"] { background: var(--turn-rarity-epic); color: var(--turn-ink); }
 .garage-perk-filters [data-perk-rarity="mythic"][aria-pressed="true"] { background: var(--turn-rarity-mythic); color: var(--turn-ink); }
+
+/* The stage is a window onto the chosen track. The transparent viewer
+   keeps the same orbit, drag surface and physical turntable. */
+:is(.garage-stage, .garage-car-art) {
+  --studio-sky: var(--turn-studio-sky);
+  --studio-floor: var(--turn-studio-floor);
+  --studio-backdrop:
+    linear-gradient(118deg, transparent 16%, color-mix(in srgb, var(--turn-white) 14%, transparent) 16% 34%,
+      transparent 34% 39%, color-mix(in srgb, var(--turn-white) 14%, transparent) 39% 45%, transparent 45%),
+    radial-gradient(ellipse 52% 9% at 50% 77%, color-mix(in srgb, var(--turn-ink) 46%, transparent), transparent),
+    linear-gradient(var(--studio-sky) 0 58%, var(--studio-floor) 58%);
+}
+
+.garage-stage .turn-landscape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: clamp(58%, 35cqw, 70%);
+  border-bottom: 3px solid var(--turn-road);
+  box-sizing: border-box;
+}
+
+:root[data-theme="dark"] .garage-stage .turn-landscape {
+  filter: brightness(.68);
+}
+
+.garage-stage::before {
+  position: absolute;
+  content: "";
+  inset: 58% 0 0;
+  background: linear-gradient(170deg, transparent 30%, var(--studio-floor) 30% 54%, transparent 54%),
+    linear-gradient(8deg, var(--turn-road), transparent 80%);
+}
+
+.garage-identity .garage-description {
+  font-weight: 500;
+  line-height: 1.4;
+}

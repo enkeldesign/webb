@@ -1,5 +1,5 @@
 {
-  "release": "20261224-r524",
+  "release": "20261226-r525",
   "files": [
     "/turn/LILYA.PNG",
     "/turn/TURNicon.PNG",
@@ -525,6 +525,7 @@
     "/turn/ui/startup-screen-reader-handoff-r529.js",
     "/turn/ui/steering-limit-warning.js",
     "/turn/ui/toast-region.js",
+    "/turn/ui/track-art.js",
     "/turn/ui/track-best-car.js",
     "/turn/ui/track-icons.js",
     "/turn/ui/track-intro.js",

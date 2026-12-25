@@ -38,7 +38,7 @@ html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loa
   min-height: calc(100dvh - var(--turn-gutter) - var(--turn-gutter));
   margin-inline: auto;
   align-self: start;
-  padding: var(--turn-space-12) 0;
+  padding: var(--turn-space-6) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -60,12 +60,32 @@ html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loa
   display: grid;
   place-items: center;
   align-self: end;
+  position: relative;
+  width: min(100%, 30rem);
+  justify-self: center;
+}
+
+.install-print { display: none; }
+
+@media (min-height: 521px), (max-width: 559px) {
+  html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loading) .install-print {
+    position: absolute;
+    display: block;
+    inset: 5% 0;
+    overflow: hidden;
+    border: var(--turn-border-control) solid var(--turn-outline);
+    border-radius: var(--turn-radius-card);
+    background: var(--turn-header);
+    box-shadow: var(--turn-shadow-control);
+  }
+
+  :root[data-theme="dark"] .install-print .turn-landscape { filter: brightness(.72); }
 }
 
 /* Use the same TURN app-mark treatment as the startup/loading screen: the base icon
    shape plus the same tokenized border weight and action shadow. */
 html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loading) .install-icon {
-  width: clamp(104px, 20vh, 156px);
+  width: clamp(104px, 18vh, 148px);
   max-width: 100%;
   max-height: none;
   border-width: var(--turn-border-default);
@@ -203,6 +223,11 @@ html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loa
 html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loading) .install-primary {
   background: var(--turn-action-primary);
   color: var(--turn-ink);
+  box-shadow: var(--turn-shadow-action);
+}
+
+html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loading) .install-primary:active {
+  box-shadow: var(--turn-shadow-press);
 }
 
 html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loading) .install-secondary {

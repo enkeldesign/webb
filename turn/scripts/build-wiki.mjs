@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { register } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { trackArt } from '../ui/track-art.js';
 import { ARTICLES, CAR_ADVICE, PERK_ADVICE, PERK_COMBOS, TECHNIQUES, TRACK_ADVICE } from '../wiki/content.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -100,7 +101,7 @@ export async function renderWiki() {
   // ROADBOOK's track card: ordinal and pictogram, difficulty and name, and the real route.
   const trackCard = (p) => {
     const track = tracks.find((t) => t.id === p.trackId);
-    return `<li><a class="turn-pr-card wiki-track-card" href="${url(p.path)}" style="--turn-pr-accent:${escapeHtml(track.accent)}"><span class="turn-pr-card-tab" aria-hidden="true"><span class="turn-pr-card-ordinal">${String(tracks.indexOf(track) + 1).padStart(2, '0')}</span><span class="turn-pr-icon">${game.TRACK_ICON_MARKUP[track.id]}</span></span><span class="turn-pr-card-body"><span class="turn-pr-card-meta">${chip(track.difficulty, track.difficulty)}<span class="turn-pr-card-state">≈ ${trackLengths[track.id]} km</span></span><span class="turn-pr-card-name">${escapeHtml(trackName(track.id))}</span><span class="wiki-card-line">${escapeHtml(track.description)}</span><span class="wiki-card-line">${unlockLine(game.rewardForTrack(track.id))}</span></span><span class="turn-pr-card-art" aria-hidden="true">${routeArt(track)}</span></a></li>`;
+    return `<li><a class="turn-pr-card wiki-track-card" href="${url(p.path)}" style="--turn-pr-accent:${escapeHtml(track.accent)}"><span class="turn-pr-card-tab" aria-hidden="true">${trackArt(track.id, true)}<span class="turn-pr-card-ordinal">${String(tracks.indexOf(track) + 1).padStart(2, '0')}</span><span class="turn-pr-icon">${game.TRACK_ICON_MARKUP[track.id]}</span></span><span class="turn-pr-card-body"><span class="turn-pr-card-meta">${chip(track.difficulty, track.difficulty)}<span class="turn-pr-card-state">≈ ${trackLengths[track.id]} km</span></span><span class="turn-pr-card-name">${escapeHtml(trackName(track.id))}</span><span class="wiki-card-line">${escapeHtml(track.description)}</span><span class="wiki-card-line">${unlockLine(game.rewardForTrack(track.id))}</span></span><span class="turn-pr-card-art" aria-hidden="true">${routeArt(track)}</span></a></li>`;
   };
   // A car beside its rivals: the still, its original perk, the six meters and its unlock.
   const carCard = (p) => {
@@ -139,7 +140,7 @@ export async function renderWiki() {
     const scale = Math.min(480 / (maxX - minX), 250 / (maxZ - minZ));
     const pos = (p) => [((p.x - (minX + maxX) / 2) * scale + 280).toFixed(1), ((p.z - (minZ + maxZ) / 2) * scale + 160).toFixed(1)];
     const coordinates = points.map(pos);
-    return { length: (runtime.trackLength / 1000).toFixed(2), html: `<figure class="track-map" style="--turn-pr-accent:${escapeHtml(track.accent)}"><svg class="turn-pr-route" viewBox="0 0 560 320" role="img" aria-labelledby="map-title map-description"><title id="map-title">${escapeHtml(trackName(track.id))} route</title><desc id="map-description">${escapeHtml(description)}</desc><path class="turn-pr-route-outline" d="M${coordinates.map((p) => p.join(',')).join(' L')} Z"/><path class="turn-pr-route-line" d="M${coordinates.map((p) => p.join(',')).join(' L')} Z"/><circle class="map-start" cx="${coordinates[0][0]}" cy="${coordinates[0][1]}" r="9"/></svg><figcaption>Route from the game · Circle marks the start/finish.<br>${escapeHtml(description)}</figcaption></figure>` };
+    return { length: (runtime.trackLength / 1000).toFixed(2), html: `<figure class="track-map" style="--turn-pr-accent:${escapeHtml(track.accent)}">${trackArt(track.id, true)}<svg class="turn-pr-route" viewBox="0 0 560 320" role="img" aria-labelledby="map-title map-description"><title id="map-title">${escapeHtml(trackName(track.id))} route</title><desc id="map-description">${escapeHtml(description)}</desc><path class="turn-pr-route-outline" d="M${coordinates.map((p) => p.join(',')).join(' L')} Z"/><path class="turn-pr-route-line" d="M${coordinates.map((p) => p.join(',')).join(' L')} Z"/><circle class="map-start" cx="${coordinates[0][0]}" cy="${coordinates[0][1]}" r="9"/></svg><figcaption>Route from the game · Circle marks the start/finish.<br>${escapeHtml(description)}</figcaption></figure>` };
   }
   function routeArt(track) {
     const runtime = game.createTrackRuntime(track.id, track.sampleCount || game.TRACK_SAMPLE_COUNT);
@@ -283,7 +284,7 @@ export async function renderWiki() {
     related: path === 'cars' ? ['cars/stats', 'perks/builds', 'progress/trophy-road'] : undefined });
   // The compact home is a routing surface, not an encyclopedia article.
   add('', { title: 'TURN Wiki', intro: 'Find your car. Learn the line. Make the next lap count.', home: true,
-    body: () => `<div class="home-art" aria-hidden="true">${carImage('vintage-racer', true)}${carImage('classic', true)}${carImage('race-future', true)}</div>`
+    body: () => `<div class="home-art" aria-hidden="true">${trackArt('cliffside', true)}${carImage('vintage-racer', true)}${carImage('classic', true)}${carImage('race-future', true)}</div>`
       + searchForm('home-search')
       + section('Start here', cards(['start/getting-started', 'start/controls', 'skills/drift', 'start/drive-by-ear']))
       + section('Explore TURN', cards(sections.map(([path]) => path)))

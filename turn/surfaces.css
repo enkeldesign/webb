@@ -180,3 +180,65 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Home sheets use the same header and reading rhythm as Track sheet
+   and All cars. Keep each dialog's own scrolling and focus behaviour. */
+:root body :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) > .m8-dialog-card {
+  --sheet-gutter: clamp(14px, 3vw, 24px);
+  padding-inline: var(--sheet-gutter);
+  padding-top: var(--sheet-gutter);
+}
+
+:root body :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) > .m8-dialog-card > .m8-dialog-head {
+  margin: calc(-1 * var(--sheet-gutter)) calc(-1 * var(--sheet-gutter)) var(--turn-space-6);
+  padding: 14px var(--sheet-gutter) 12px;
+  align-items: center;
+  background: var(--turn-print-stripes) var(--turn-yellow-600);
+  border-bottom: var(--turn-border-control) solid var(--turn-outline);
+  color: var(--turn-ink);
+}
+
+:root body :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head h2 {
+  font: 900 var(--turn-pr-type-sheet, 1.5rem)/1.05 var(--turn-pr-font-display, system-ui);
+  letter-spacing: -.025em;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+:root body .m8-settings-dialog .m8-settings-list {
+  gap: 24px 18px;
+}
+
+:root body .m8-settings-dialog .m8-setting-card :is(legend, h3) {
+  font-family: var(--turn-pr-font-mono, monospace);
+  font-size: .875rem;
+  font-weight: 850;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+:root body .m8-settings-dialog :is(.m8-steering-setting, .m8-setting-card) label {
+  min-height: var(--turn-target-min);
+}
+
+:root body .m8-settings-dialog .m8-setting-card small {
+  margin-top: 3px;
+  font-weight: 500;
+  color: var(--turn-text-muted);
+  line-height: 1.4;
+}
+
+:root body .m8-settings-dialog :is(.m8-toggle-row + .m8-toggle-row, .m8-steering-setting label + label) {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--turn-outline) 20%, transparent);
+}
+
+:root body .turn-achievements-card .turn-achievements-content {
+  padding: 0;
+  gap: var(--turn-space-6);
+}
+
+:root body .m8-how-dialog .m8-dialog-card p {
+  font-weight: 550;
+  line-height: 1.45;
+}
