@@ -1,6 +1,6 @@
 import { kit } from './art.js';
 import { counties } from './atlas.js';
-import { current, frameKey, plan, roadworks, workers } from './game.js';
+import { outbound, frameKey, plan, roadworks, workers } from './game.js';
 
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 function randomStream(seed) {
@@ -434,7 +434,7 @@ export class MapView {
       else van(x,y,k*1.22,Math.cos(angle)<0,f.mode>0,f.mode===2||f.run%2===0);
     }
     if(match(route)) for(const leg of route.legs) if(leg.id!==undefined) {
-      const [x,y]=pts[current(s.jobs[leg.id]).point];
+      const [x,y]=pts[outbound(s.jobs[leg.id]).point];
       ellipse('#ffdb3944',x,y-9*k,33*k,22*k);
     }
   }

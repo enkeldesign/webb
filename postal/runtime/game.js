@@ -1,4 +1,5 @@
 import { carriers, counties, link, modes, points } from './atlas.js';
+import { assignCase } from './cases.js';
 
 export const upgrades = {
   racks: { name:'Roof racks', desc:'One more slot on every van.', prices:[850] },
@@ -27,7 +28,7 @@ function random(s,n) {
 
 export function newGame(seed = Date.now()) {
   const s = {
-    version:2, seed:seed>>>0, coins:150, stars:0, home:0, day:1, world:0, partner:0,
+    version:3, seed:seed>>>0, coins:150, stars:0, home:0, day:1, world:0, partner:0,
     owned:[0], collection:{}, best:{}, counts:carriers.map(()=>0),
     levels:Object.fromEntries(Object.keys(upgrades).map(k=>[k,0])),
     total:0, record:0, priority:0, rush:false, seals:[],
@@ -35,7 +36,10 @@ export function newGame(seed = Date.now()) {
   return startShift(s);
 }
 
-export const current = job => job.path[job.stage];
+// The address stays on the waybill. A bay selection is a separate, fallible
+// routing decision. Recovery slips book a pickup at the actual wrong stop.
+export const current = job => job.recovery ?? job.path[job.stage];
+export const outbound = job => job.assignment ?? current(job);
 export const finalStop = job => job.path.at(-1).town;
 export const frameKey = f => f.hub + '-' + f.mode;
 export const ready = s => s.jobs.filter(j=>j.status==='ready');
@@ -94,7 +98,7 @@ function makeJob(s,id) {
   if (intro) brand=[1,0,2,3,5][id];
   if (relay) brand=s.partner;
   if (story) brand=5;
-  const issue = story || id===6 || (id>7 && random(s,10)===0);
+  const issue = story || id===s.exception || (id>9 && random(s,9)===0);
   const base = (brand===1 ? 24 : brand===4 ? 29 : 38) + (first?32:6) - Math.min(11,Math.max(0,s.day-2)*1.5);
   const window = (s.rush ? Math.ceil(base*.52)+17*(path.length-1) : Math.ceil(base)+23*(path.length-1))
     + s.levels.chill*3;
@@ -102,7 +106,7 @@ function makeJob(s,id) {
     id, path, brand, size:brand===3?2:1, stage:0, status:'waiting',
     from:story?'Chicago':relay?path[0].town:counties[hub].towns[(point+3)%6],
     cargo:story?'Lost birthday gift':relay?'Letter from home':brand===0?counties[hub].cargo:carriers[brand].goods,
-    issue:issue ? (story?'Missing scan':id%2?'Wrong cage':'Torn label') : '',
+    issue:issue?'Check required':'',
     mistake:false, log:[], window, due:null, sorted:0, payout:0,
   };
   if (id<5) scan(s,job);
@@ -129,33 +133,49 @@ function desk() {
 // Keep all live trips, already loaded mail, coins and deadlines intact.
 // Only the unprocessed intake changes in an existing dispatcher's shift.
 export function restore(saved) {
-  if(saved?.version===2)return saved;
-  if(saved?.version!==1)return newGame();
-  if(saved.day===1&&!saved.started&&!saved.selected.length&&!saved.result)
-    return startShift({...saved,version:2});
-  return Object.assign(saved,desk(),{version:2});
+  if(saved?.version===3)return saved;
+  if(![1,2].includes(saved?.version))return newGame();
+  if(saved.version===1) {
+    if(saved.day===1&&!saved.started&&!saved.selected.length&&!saved.result)
+      return startShift({...saved,version:3});
+    Object.assign(saved,desk());
+  }
+  // The old counter recorded prevented taps, not dispatched mistakes.
+  saved.errors=0;
+  saved.version=3;
+  for(const j of saved.jobs) {
+    if(j.issue && j.status==='ready')assignCase(saved,j);
+    if(['ready','moving'].includes(j.status))j.paidStage=j.stage;
+  }
+  return saved;
+}
+
+// A parcel put in the wrong bay travels with that service. The address
+// remains readable so a dispatcher can still catch the mix-up before Send.
+function assignment(s,j,mode) {
+  const f=current(j);
+  return mode===f.mode ? null : link(s,f.hub,mode,(j.id+j.stage+s.day-1)%6);
 }
 
 export function sortParcel(s,id,mode) {
   const j=s.jobs[id];
-  if(!j || j.status!=='belt' || !modes[mode] || s.result) return null;
-  if(current(j).mode!==mode) {
-    s.focusId=id;
-    s.sortChain=0;
-    s.errors++;
-    return {ok:false,mode:current(j).mode};
-  }
+  if(!j || j.status!=='belt' || !Number.isInteger(mode) || !modes[mode] || s.result) return null;
+  j.assignment=assignment(s,j,mode);
   j.status='ready';
+  if(j.issue)assignCase(s,j);
+  s.focusId=null;
+  // A ticket pays at most once per connection, even if repeatedly recalled.
+  if(j.paidStage===j.stage)return {ok:true,amount:0};
+  j.paidStage=j.stage;
   s.sortedCount++;
   s.sortChain++;
   const amount=s.sortChain%3===0?20:5;
   s.coins+=amount;s.sales+=amount;s.sortPay+=amount;
-  s.focusId=null;
   return {ok:true,amount};
 }
 
 export function staged(s,j) {
-  return (s.parked[frameKey(current(j))]??s.selected).includes(j.id);
+  return (s.parked[frameKey(outbound(j))]??s.selected).includes(j.id);
 }
 
 // Each origin and transport level owns its own loading plan. A partially
@@ -163,7 +183,7 @@ export function staged(s,j) {
 export function activate(s,f) {
   const key=frameKey(f);
   if(s.selected.length) {
-    const old=frameKey(current(s.jobs[s.selected[0]]));
+    const old=frameKey(outbound(s.jobs[s.selected[0]]));
     if(old===key)return;
     s.parked[old]=s.selected;
   }
@@ -171,12 +191,37 @@ export function activate(s,f) {
   delete s.parked[key];
 }
 
-export function arrange(s,id) {
+export function arrange(s,id,frame) {
   const j=s.jobs[id];
   if(!j || j.status!=='ready' || j.issue || s.result)return 'Unavailable';
-  const parked=s.parked[frameKey(current(j))]?.includes(id);
-  activate(s,current(j));
+  // The depot loads by bay. On a route map the player is explicitly
+  // loading that vehicle, even if a different service is on the label.
+  if(frame?.mode>=0 && frame.hub===current(j).hub && !staged(s,j) && !j.recovery)
+    return loadOn(s,id,frame.mode);
+  const parked=s.parked[frameKey(outbound(j))]?.includes(id);
+  activate(s,outbound(j));
   return parked?'':toggle(s,id);
+}
+
+// Explicitly rebook one parcel from its ticket. Verify capacity before
+// touching either load so a rejected move cannot discard a parked plan.
+export function loadOn(s,id,mode) {
+  const j=s.jobs[id];
+  if(!j || j.status!=='ready' || j.issue || j.recovery || s.result || !Number.isInteger(mode) || !modes[mode])return 'Unavailable';
+  const next=assignment(s,j,mode),key=frameKey(next??current(j));
+  const pending=s.parked[key]??s.selected.filter(i=>frameKey(outbound(s.jobs[i]))===key);
+  const others=pending.filter(i=>i!==id).map(i=>s.jobs[i]);
+  if(slotCount(others)+j.size>capacity(s,mode))return 'No room';
+  const old=frameKey(outbound(j));
+  if(staged(s,j)) {
+    if(old===key) { activate(s,outbound(j));return ''; }
+    const before=s.parked[old]??s.selected;
+    before.splice(before.indexOf(id),1);
+    if(!before.length)delete s.parked[old];
+  }
+  j.assignment=next;
+  activate(s,outbound(j));
+  return toggle(s,id);
 }
 
 export function startShift(s) {
@@ -185,7 +230,7 @@ export function startShift(s) {
     ...desk(),coaching:s.day===1,started:false, result:null, time:0, flights:[], selected:[], boost:false, charge:0,
     streak:0, longest:0, sales:0, onTime:0, served:0, bonuses:0, newHubs:[],
     weather:s.day===1?0:s.day===2?2:s.day===3?3:random(s,conditions.length),
-    jobs:[], runs:0, helped:0, partnerCount:0, contractPaid:false,
+    jobs:[], exception:5+random(s,Math.min(5,n-5)), runs:0, helped:0, partnerCount:0, contractPaid:false,
   });
   for(let i=0;i<n;i++) s.jobs.push(makeJob(s,i));
   return s;
@@ -231,6 +276,7 @@ function walk(s,frame,a,b,boost) {
 }
 
 export function quote(s,j) {
+  if(j.recovery)return 0;
   const type = current(j).mode;
   const event = s.weather===4?1.15:s.weather===1 && [2,4].includes(j.brand)?1.25:1;
   return Math.round([55,75,60,115,65,56][j.brand] * modes[type].rate * event * (1+rank(s.counts[j.brand])*.05));
@@ -244,8 +290,8 @@ export function toggle(s,id) {
     s.selected.splice(s.selected.indexOf(id),1);
     return '';
   }
-  const onboard=load(s), dest=current(job);
-  if (onboard.length && frameKey(current(onboard[0]))!==frameKey(dest)) return 'Different route';
+  const onboard=load(s), dest=outbound(job);
+  if (onboard.length && frameKey(outbound(onboard[0]))!==frameKey(dest)) return 'Different route';
   if (slotCount(onboard)+job.size>capacity(s,dest.mode)) return 'No room';
   s.selected.push(id);
   return '';
@@ -254,12 +300,12 @@ export function toggle(s,id) {
 export function plan(s) {
   const jobs=load(s);
   if(!jobs.length) return null;
-  const {mode,hub}=current(jobs[0]);
+  const {mode,hub}=outbound(jobs[0]);
   const full=slotCount(jobs)===capacity(s,mode);
   const f={mode,hub,full,legs:[],depart:s.time,boost:s.boost,run:s.runs+1};
   let from=6,t=s.time;
   for (const [index,job] of [...jobs,null].entries()) {
-    const destination=job?current(job).point:6;
+    const destination=job?outbound(job).point:6;
     for(const to of walk(s,f,from,destination,f.boost)) {
       const start=t;
       t=round(t+(to===from?.32:edgeTime(s,f,from,to,f.boost)));
@@ -268,13 +314,18 @@ export function plan(s) {
     }
     if(!job) break;
     const leg=f.legs.at(-1);
-    const nearby=jobs.some(other=>other!==job && [1,5].includes((current(other).point-destination+6)%6));
+    const nearby=jobs.some(other=>other!==job && [1,5].includes((outbound(other).point-destination+6)%6));
     const extra = [full?15:0,index===0?25:0,nearby?25:0,0,t-f.depart<=6?35:0,new Set(jobs.map(j=>j.brand)).size>=3?40:0][job.brand];
     const late=t>job.due;
-    Object.assign(leg,{id:job.id,late,extra:extra+(full?10:0),price:quote(s,job)});
+    Object.assign(leg,{id:job.id,late,extra:job.recovery?0:extra+(full?10:0),price:quote(s,job)});
   }
-  const pickup=f.legs.find(leg=>leg.id!==undefined && current(s.jobs[leg.id]).pickup);
-  if(pickup) {
+  const pickups=f.legs.filter(leg=>leg.id!==undefined && outbound(s.jobs[leg.id]).pickup);
+  for (const [i,pickup] of pickups.entries()) {
+    if(i>0) {
+      const start=t;
+      t=round(t+.32);
+      f.legs.push({from:6,to:6,start,end:t});
+    }
     const {id,extra,price}=pickup;
     pickup.collect=id;
     delete pickup.id;
@@ -314,17 +365,28 @@ export function accelerate(s,run) {
   return true;
 }
 
-export function trace(s,id,town) {
-  const j=s.jobs[id];
-  if(!j?.issue || j.status!=='ready') return false;
-  if (town!==current(j).town) {
-    if(!j.mistake) j.due-=4;
+export function trace(s,id,choice) {
+  const j=s.jobs[id], file=j?.caseFile;
+  if(!file || !j.issue || j.status!=='ready' || s.result || !Number.isInteger(choice) ||
+      !file.choices[choice] || file.rejected.includes(choice))return false;
+  if(file.choices[choice]!==file.target) {
+    file.rejected.push(choice);
+    j.due-=4;
     j.mistake=true;
     return false;
   }
+  const detour=j.detours?.at(-1);
+  if(detour && detour.returned===undefined) {
+    // Solving the report locates the parcel. The dispatcher must still
+    // collect it and sort it for the original destination.
+    j.recovery={...detour.stop,pickup:true};
+    j.assignment=null;
+  } else if(!j.mistake) {
+    s.coins+=35;s.sales+=35;
+  }
   j.issue='';
+  j.caseFile=null;
   s.helped++;
-  if(!j.mistake) { s.coins+=35; s.sales+=35; }
   return true;
 }
 
@@ -334,7 +396,7 @@ export function workers(s) {
   const queue=s.jobs.filter(j=>j.status==='waiting' && !(j.stage && s.levels.express)).sort((a,b)=>key(a)-key(b)||a.id-b.id);
   const vacancies=Math.max(0,Math.min(5-belt(s).length,7-ready(s).length-belt(s).length));
   // A transfer can never be stuck behind a full intake belt for a different depot.
-  return queue.filter((j,i)=>i<vacancies || j.stage).slice(0,1+s.levels.staff);
+  return queue.filter((j,i)=>i<vacancies || j.stage || j.detours?.length).slice(0,1+s.levels.staff);
 }
 export const assist = (s,j) => {
   if(!j || !workers(s).includes(j))return;
@@ -345,7 +407,27 @@ export const assist = (s,j) => {
 function arrive(s,f,leg,events) {
   leg.done=true;
   const j=s.jobs[leg.id];
-  const frame=current(j), ok=leg.end<=j.due;
+  const frame=outbound(j), ok=leg.end<=j.due;
+  if(j.assignment) {
+    (j.detours??=[]).push({stop:frame,stage:j.stage,at:leg.end});
+    j.assignment=null;
+    j.status='ready';
+    j.mistake=false;
+    assignCase(s,j);
+    s.errors++;
+    s.streak=0;
+    s.sortChain=0;
+    events.push({type:'misroute',id:j.id,frame});
+    return;
+  }
+  if(j.recovery) {
+    j.detours.at(-1).returned=leg.end;
+    j.recovery=null;
+    j.status='waiting';
+    j.sorted=0;
+    events.push({type:'recovered',id:j.id,frame});
+    return;
+  }
   const last=j.stage===j.path.length-1;
   if (j.brand===4) leg.extra=(leg.end-f.depart<=6?35:0)+(f.full?10:0);
   const amount=ok ? Math.round((leg.price + leg.extra + Math.min(5,s.streak)*3)*(s.rush?1.6:1)) : Math.ceil(leg.price/3);
@@ -431,23 +513,4 @@ export function advance(s,seconds) {
     if(s.served===s.jobs.length) finish(s);
   }
   return events;
-}
-
-// Quick load helps a busy dispatcher without committing the departure. Give
-// urgency precedence, then fill the same vehicle with the closest stops.
-export function suggested(s,frame) {
-  // Resume a parked route explicitly. Proposing fresh stops on top of
-  // its saved plan could overflow the vehicle or change the stop order.
-  const options=ready(s).filter(j=>!j.issue && !staged(s,j) && !s.parked[frameKey(current(j))]).sort((a,b)=>a.due-b.due);
-  const local=j=>frameKey(current(j))===frameKey(frame);
-  const idle=j=>free(s,current(j).mode)>0;
-  const first=options.find(j=>local(j)&&idle(j))??options.find(idle)??options.find(local)??options[0];
-  if(!first)return [];
-  const f=current(first), picked=[first];
-  const nearby=j=>Math.min(Math.abs(f.point-current(j).point),6-Math.abs(f.point-current(j).point));
-  const others=options.filter(j=>j!==first && frameKey(f)===frameKey(current(j)));
-  for(const j of others.sort((a,b)=>nearby(a)-nearby(b)||a.due-b.due)){
-    if(slotCount(picked)+j.size<=capacity(s,f.mode)) picked.push(j);
-  }
-  return picked;
 }
