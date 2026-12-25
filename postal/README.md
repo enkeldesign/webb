@@ -4,23 +4,26 @@ A portrait-first dispatch game set in Sweden. Play at [enkel.design/postal/](htt
 
 ## First shift
 
-Start in Sundsvall. Tap a town or a parcel to choose the first stop. Add another parcel, or let **Quick load** propose a trip. A heavy crate fills two slots. Tap a selected parcel to remove it. Only a departure starts the clock.
+Start on the belt in Sundsvall. The crew scans labels. You sort the highlighted parcel by tapping its bay or dragging it there. Tap any other box to change the order. Three correct sorts in a row pay a larger bonus. A miss breaks that chain and leaves the parcel on the belt.
 
-Pack the van for a full-load bonus, pair adjacent towns and watch the timers. A late drop still counts toward finishing the shift. Three punctual stops charge Turbo. Arm it before a departure or tap an active vehicle to speed up its remaining journey.
+1. Match the Timrå delivery and the starred Söråker pickup to **Local**. Choose what to scan first. **Transfers** helps returning parcels get back on the belt quickly. Tap **Scan** to help the crew.
+2. Tap sorted cards in stop order, or use **Quick load** and edit the trip. A crate marked ×2 needs two slots. Tap a loaded card to remove it. Only a departure starts the clock.
+3. Send the van, then sort and plan other loads while it travels. Each depot and route type keeps its own load. Tap a card marked **P** to resume a parked load.
+4. Follow **P01-02** from Söråker. It reaches Sundsvall when the van returns. Sort it for the regional truck to Gävle, the national lorry to Stockholm and the jet to København. Each connection keeps the original deadline.
+5. On the maps, tap a dashed card to locate a parcel on the belt. **Parcels** shows every shipment. Inspect a ticket to follow it, see its carrier bonus or check its history. Tap a moving vehicle to inspect a run. Three on-time stops charge Turbo, which halves travel time on a new or active run.
 
-Open the depot to prioritise urgent parcels, connections, express work or high-value cargo. Tap a sorting box to help. **Parcels** shows every shipment, including pending transfers and completed stops. Inspect a card for carrier rules, its route and its scan history.
+The guide is optional and adapts to your choices. Dismiss it with ×. **Pause → Play depot & delivery tutorial** runs a practice shift separately from your career. **Pause → Return to career** takes you back.
 
 ## The network
 
-- Day 2 adds trucks between seven depots in a postal district. On-time hub deliveries open new starting depots.
-- Day 3 adds national flights between districts and a lost gift from Chicago. Match the bag number to the scan register, then follow the same parcel from Stockholm to Sundsvall and on to Timrå.
-- Day 4 opens overseas flights. Pick one of six circuits when planning tomorrow.
-- Later shifts mix up to 26 shipments, up to three legs per job, six service conditions and six carrier contracts. Earn postmarks at 147 Swedish and 36 overseas destinations. The map is a schematic network. Road lengths, districts, timings and companies are game rules.
+- All four maps and fleet types are open on day one. Choose from all 21 home depots, six overseas circuits and six carrier contracts between shifts. On-time hub deliveries mark your progress on the network map.
+- On day three, match the bag number of a lost gift from Chicago to the scan register. Follow it from Stockholm to Sundsvall and on to Timrå.
+- Shifts grow to 26 shipments with up to four legs each. Collect 147 Swedish and 36 overseas postmarks through six service conditions. The network is schematic. Road lengths, districts, timings and companies are game rules.
 - Each shift pays stars for completion, meeting the on-time target and perfect service. A perfect Rush shift earns a gold seal once per home depot. Rush tightens deadlines and pays an additional 60% on punctual stops.
 
-Tap the day counter for goals, the coin balance for fleet upgrades or Pause for sound and reduced motion. Menus pause play. Speed cycles through normal, double and half speed. Number keys 1–9 select parcels, T toggles Turbo, P pauses, and Space sends when a control does not have focus.
+Tap the day counter for goals, the coin balance for fleet upgrades or Pause for sound and reduced motion. Menus pause play. Speed cycles through normal, double and half speed. D switches between depot and routes. Z, X, C and V sort into the four bays. Number keys 1–9 select sorted parcels, T toggles Turbo, P pauses, and Space sends when a control does not have focus.
 
-The game stores a single career per browser in local storage under `postal.routebook.1`. Reopening during a shift starts paused. A fresh career is independent of the retired game.
+The game stores one career per browser under `postal.routebook.1`. Reopening during a shift starts paused. Active saves from the previous route game keep their trips, loads, coins and deadlines. An untouched opening shift starts with the new belt.
 
 ## Development
 
@@ -33,6 +36,7 @@ node --test postal/tests/*.test.mjs
 
 - `runtime/atlas.js` contains the network and shipping rules.
 - `runtime/game.js` owns serializable state, routing, staff, scoring and progression.
+- `runtime/depot.js` renders the sorting controls and follows live parcel state for the tutorial.
 - `runtime/map.js` and `runtime/art.js` render the map and vehicle movement. The two canvases separate static scenery from moving props.
 - `main.mjs`, `runtime/pages.js` and `runtime/icons.js` handle controls, dialogs and the dispatch desk.
 - `sw.js` retires the previous POSTAL worker and its cache.

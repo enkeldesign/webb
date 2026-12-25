@@ -1,17 +1,15 @@
 import { carriers, counties, district, districts, modes, overseas, points } from './atlas.js';
-import { current, conditions, dueIn, finalStop, frameKey, goal, load, partnerGoal, rank, upgrades } from './game.js';
+import { current, conditions, dueIn, finalStop, frameKey, goal, staged, partnerGoal, rank, routeName, ticket, through, upgrades } from './game.js';
 import { icon, logoTag, cargo } from './icons.js';
 
 const b=(action,id,label,kind='option',disabled=false)=>`<button class="${kind}" data-do="${action}" data-id="${id}" ${disabled?'disabled':''}>${label}</button>`;
 const money=n=>`<span class="money">${icon('coin')}${n.toLocaleString('en-US')}</span>`;
 const note=(title,body)=>`<article><b>${title}</b><p>${body}</p></article>`;
 const row=(body,right='')=>`<div class="row"><div>${body}</div>${right}</div>`;
-const status={done:'Delivered',moving:'In transit',waiting:'At depot',ready:'Ready'};
-const ticket=(s,j)=>'P'+String(s.day).padStart(2,'0')+'-'+String(j.id+1).padStart(2,'0');
+const status={done:'Delivered',moving:'In transit',waiting:'Scanning',belt:'Sort at depot',ready:'Ready'};
 const select=(key,label,options,chosen)=>`<label class="row">${label}<select name="${key}">${options.map(([id,text])=>`<option value="${id}" ${id===chosen?'selected':''}>${text}</option>`).join('')}</select></label>`;
 const bar=(n,max)=>`<span class="track"><i style="width:${Math.min(100,n*100/max)}%"></i></span>`;
 const from=f=>counties[f.hub].hub;
-const routeName=f=>from(f)+' → '+f.town;
 const clock=(s,j)=>j.status==='done'?(j.log.at(-1).ok?'On time':'Late'):j.due===null?'Queued':dueIn(s,j)>0?dueIn(s,j)+'s':'Overdue';
 
 function manifest(s,list=s.jobs) {
@@ -19,7 +17,7 @@ function manifest(s,list=s.jobs) {
     const f=current(j),problem=j.issue&&j.status==='ready';
     const name=problem?'Trace parcel':routeName(f);
     return b('details',j.id,`<span class="ident">${logoTag(j.brand)}<small>${ticket(s,j)}</small></span>
-      <span class="journey">${name}<small>${status[j.status]} · ${modes[f.mode].title}${j.stage<j.path.length-1?' · to '+finalStop(j):''}</small></span>
+      <span class="journey">${name}<small>${staged(s,j)?'Loaded':status[j.status]} · ${modes[f.mode].title}${j.stage<j.path.length-1?' · to '+finalStop(j):''}</small></span>
       <span class="${j.log.at(-1)?.ok===false||dueIn(s,j)<0?'warn':''}">${clock(s,j)}</span>`,'job');
   }).join('');
 }
@@ -51,8 +49,9 @@ function details(s,j) {
     <p>${j.size} slot${j.size===2?'s':''} · ${clock(s,j)} · From ${j.from}</p></div>
     <ol class="route">${stops}</ol>
     ${note('Carrier bonus',c.rule)}
-    ${working?b('load',j.id,s.selected.includes(j.id)?'Unload parcel':'Load for '+f.town,'gold'):''}
-    ${j.status!=='done'?b('follow',j.id,'View '+from(f)+' · '+modes[f.mode].title):''}
+    ${working?b('load',j.id,s.selected.includes(j.id)?'Unload parcel':staged(s,j)?'Resume load':'Load for '+f.town,'gold'):''}
+    ${j.status!=='done'?b('pin',j.id,icon('pin')+' Follow '+ticket(s,j)):''}
+    ${j.status!=='done'?b('follow',j.id,['belt','waiting'].includes(j.status)?'Find on belt':'View '+from(f)+' · '+modes[f.mode].title):''}
     ${b('manifest',0,'All parcels','link')}`;
 }
 function routePages(s,frame) {
@@ -61,10 +60,11 @@ function routePages(s,frame) {
     const f=current(j);
     if(f.hub!==s.home)active.set(frameKey(f),j);
   }
-  return `<p>Viewing ${from(frame)} · ${frame.mode<0?'Sorting floor':modes[frame.mode].title}. Tap a parcel to jump to its departure map.</p>
+  return `<p>Viewing ${from(frame)} · ${frame.mode<0?'Sorting floor':modes[frame.mode].title}. Partly loaded vehicles stay parked when you change routes.</p>
+    ${b('view',-1,icon('depot')+' Sorting floor')}
     ${active.size?'<h3>Connecting routes</h3>'+Array.from(active.values(),j=>b('follow',j.id,routeName(current(j))+' · '+modes[current(j).mode].title)).join(''):''}
     <h3>${counties[s.home].hub} routes</h3>
-    ${modes.map((mode,i)=>row('<b>'+mode.title+' · '+mode.fleet+'</b><small>'+mode.verb+'</small>',b('view',i,s.day>=mode.day?'View':icon('lock')+' Day '+mode.day,'option',s.day<mode.day))).join('')}
+    ${modes.map((mode,i)=>row('<b>'+mode.title+' · '+mode.fleet+'</b><small>'+mode.verb+'</small>',b('view',i,'View'))).join('')}
     ${b('atlas',0,'All 21 counties','gold')}`;
 }
 
@@ -87,16 +87,16 @@ function atlasMap(s) {
 
 function atlas(s) {
   const domestic=counties.flatMap(c=>[c.hub,...c.towns]).filter(t=>s.collection[t]).length;
-  return `<div class="medals">${icon('map')}<span>${s.owned.length} / 21 depots</span><span>${icon('star')}${s.stars}</span></div>
+  return `<div class="medals">${icon('map')}<span>${s.owned.length} / 21 served</span><span>${icon('star')}${s.stars}</span></div>
     ${atlasMap(s)}
-    <p>Deliver to a county hub on time to open it. Choose any open depot as tomorrow’s base after the shift.</p>
+    <p>All 21 depots are available. Mark each one with an on-time delivery. Choose any depot as tomorrow’s base.</p>
     ${note('Gold seals · '+s.seals.length+' / 21','Finish a perfect Rush shift from each depot to earn its seal and 500 extra coins.')}
     ${b('layers',0,'Change map','primary')}${b('brands',0,'Carrier rewards','link')}
     <h3>Swedish postmarks · ${domestic} / 147</h3>
     ${districts.map((districtName,d)=>`<details ${d===district(s.home)?'open':''}><summary>${districtName} · ${s.owned.filter(i=>district(i)===d).length}/7</summary>
       ${counties.slice(d*7,d*7+7).map((c,i)=>{
         const id=d*7+i,owned=s.owned.includes(id),count=c.towns.filter(t=>s.collection[t]).length;
-        return b('county',id,`${icon(owned?'star':'lock')}<span>${c.name}<small>${c.hub}${s.home===id?' · Home':s.seals.includes(id)?' · Gold seal':''}</small></span><b>${count}/6</b>`,'county');
+        return b('county',id,`${icon(owned?'star':'pin')}<span>${c.name}<small>${c.hub}${s.home===id?' · Home':s.seals.includes(id)?' · Gold seal':''}</small></span><b>${count}/6</b>`,'county');
       }).join('')}</details>`).join('')}
     <h3>Overseas postmarks · ${Object.keys(s.collection).length-domestic} / 36</h3>
     ${overseas.map(([name,...places])=>'<details><summary>'+name+' · '+places.filter(t=>s.collection[t]).length+'/6</summary>'+stamps(s,places)+'</details>').join('')}`;
@@ -116,26 +116,25 @@ function briefing(s) {
     ${s.rush?note('Rush shift','Tighter deadlines. Every on-time stop pays 60% extra.'):''}
     ${note('Get all '+s.jobs.length+' parcels delivered','One star for finishing, two for '+goal(s)+' on time and three for a perfect shift. Each star pays 100 coins.')}
     ${row(logoTag(s.partner)+'<p>Deliver '+partnerGoal(s)+' partner parcels on time for 150 extra coins.</p>',bar(s.partnerCount,partnerGoal(s)))}
-    ${s.day===2?note('Regional trucks are here','Look for the truck on a card. Load it to switch maps. A parcel with a local connection comes back after sorting at the next depot.') : ''}
-    ${s.day===4?note('Overseas routes open','Your jets now serve '+overseas[s.world][0]+'. You can change the circuit after each shift.') : ''}
+    ${note('Sorting team',s.sortedCount+' sorted · '+s.errors+' missed bays · '+s.sortPay+' coins')}
+    ${note('Overseas circuit',overseas[s.world][0]+' · Choose any circuit after each shift.')}
     ${row('On time · '+s.onTime+'/'+s.jobs.length,bar(s.onTime,s.jobs.length))}
     ${row('Best streak this shift','<b>'+s.longest+'</b>')}${row('Earnings',money(s.sales))}
     ${b('close',0,'Back to work','gold')}${b('brands',0,'Carrier bonuses','link')}`;
 }
 
-function result(s,draft) {
-  const opening=modes.find(m=>m.day===s.day+1);
+function result(s,draft,practice) {
   const title=['','All delivered','Great shift','Perfect shift'][s.result.medals];
   return `<div class="victory"><div class="stars">${[1,2,3].map(i=>'<span class="'+(s.result.medals>=i?'won':'')+'">'+icon('star')+'</span>').join('')}</div>
     <h3>${title}!</h3><span>${s.onTime}/${s.jobs.length} on time · ${s.longest} best streak</span></div>
-    ${row('Routes and bonuses',money(s.sales))}${row(s.result.seal?'Stars + new gold seal':'Star reward',money(s.result.reward))}
-    ${s.newHubs.length?note('Depots opened',s.newHubs.map(i=>counties[i].hub).join(' · ')):''}
-    ${opening?note('New tomorrow · '+opening.title,opening.verb):''}
+    ${row('Sorting · '+s.sortedCount+' parcels',money(s.sortPay))}${row('Routes and bonuses',money(s.sales-s.sortPay))}${row(s.result.seal?'Stars + new gold seal':'Star reward',money(s.result.reward))}
+    ${s.newHubs.length?note('New hubs served',s.newHubs.map(i=>counties[i].hub).join(' · ')):''}
+    ${practice?b('return',0,'Return to career','gold'):''}
     <h3>Plan day ${s.day+1}</h3>
     ${select('rush','Shift',['Standard','Rush · +60%'].map((m,i)=>[i,m]),draft.rush)}
     ${draft.rush?'<small>Shorter deadlines. A perfect Rush shift earns this depot’s gold seal.</small>':''}
-    ${select('home','Home depot',s.owned.map(i=>[i,counties[i].hub]),draft.home)}
-    ${s.day>=3?select('world','Overseas',overseas.map((list,i)=>[i,list[0]]),draft.world):''}
+    ${select('home','Home depot',counties.map((c,i)=>[i,c.hub]),draft.home)}
+    ${select('world','Overseas',overseas.map((list,i)=>[i,list[0]]),draft.world)}
     ${select('partner','Contract',carriers.map((c,i)=>[i,c.name]),draft.partner)}
     <small>${carriers[draft.partner].rule} Earn 150 more for meeting the carrier goal.</small>
     ${b('next',0,'Start day '+(s.day+1)+icon('arrow'),'gold')}
@@ -151,29 +150,31 @@ function garage(s) {
   ${b('close',0,s.result?'Plan tomorrow':'Back to work','link')}`;
 }
 function guide() {
-  return note('1. Pick your stops','Tap parcel cards or towns in delivery order. Quick load suggests a route you can edit. The crate marked ×2 needs two slots. Tap a selected card again to unload it.')+
-    note('2. Send your vehicle','The first departure starts the clock. Load a second van while the first is moving. Pack full loads and pair nearby stops to save time. Late drops still pay a third.')+
-    note('3. Keep the chain going','Three on-time stops charge Turbo. Tap the bolt before sending or open a moving vehicle to halve the remaining travel time. A late stop breaks your streak.')+
-    note('4. Follow a parcel','Use the little i or the Parcels list to track a shipment. At a handoff, the same parcel comes back with a new destination. Match the bag number if a scan goes missing.')+
-    note('5. Take over the depot','Open the depot to change staff priorities. Tap sorting boxes to help. Your staff continue to sort while you plan routes.')+
-    note('Play at your pace','Tap the speed button for 1×, 2× or ½×. Menus pause the clock. On a keyboard use 1–9 for parcels, Space to send, T for turbo and P to pause.')+
+  return note('1. Sort incoming parcels','Your crew scans the labels. Select any box and tap the bay that matches its vehicle, or drag the box there. Every third correct sort pays 20 coins. A wrong bay breaks the sorting chain.')+
+    note('2. Set priorities','Scan urgent orders, transfers, express or high-value cargo first. Tap Scan to help. When space runs out, make a departure. You must still sort each scanned parcel.')+
+    note('3. Plan several loads','Tap sorted cards in stop order or use Quick load. A crate marked ×2 needs two slots. Changing routes parks the previous load. Tap a card marked P to return. Tap an active card to unload it.')+
+    note('4. Follow a delivery','The first departure starts the clock. Open Parcels, choose a ticket and tap Follow. The same ticket needs a new sort at every transfer. Local pickups reach the depot when the van returns.')+
+    note('5. Keep the chain going','Three on-time stops charge Turbo. Tap the bolt before sending or open a moving vehicle to halve remaining travel time. A late stop breaks your streak.')+
+    note('Keyboard','D switches between depot and routes. Z, X, C and V sort to the four bays. Use 1–9 for sorted parcels, Space to send when no control has focus, T for turbo and P to pause.')+
     b('brands',0,'Meet the carriers','gold')+b('close',0,'Back to work','link');
 }
 
-export function renderPage({s,frame,prefs,stored,draft},page,id) {
+export function renderPage({s,frame,prefs,stored,draft,practice},page,id) {
   let title='',html='';
   switch(page) {
     case 'pause':
-      title='Paused';
-      html=b('close',0,'Resume shift','gold')+b('help',0,'How to play')+b('brief',0,'Today’s goals')+b('sound',0,'Sound · '+(prefs.sound?'On':'Off'))+b('motion',0,'Reduced motion · '+(prefs.still?'On':'Off'))+
-        '<small>'+(stored?'Saved on this device':'Browser storage is unavailable')+' · '+s.total+' delivered · Best streak '+s.record+'</small>'+b('reset',0,'Start over','link');break;
+      title=practice?'Practice paused':'Paused';
+      html=b('close',0,'Resume shift','gold')+
+        (practice?b('return',0,'Return to career')+'<small>Practice does not change your saved shift.</small>':b('practice',0,'Play depot & delivery tutorial')+'<small>Practise on a fresh belt. Your current shift stays saved.</small>')+
+        (s.day===1&&through(s)&&!s.coaching?b('guide',0,'Show live guidance'):'')+b('help',0,'How to play')+b('brief',0,'Today’s goals')+b('sound',0,'Sound · '+(prefs.sound?'On':'Off'))+b('motion',0,'Reduced motion · '+(prefs.still?'On':'Off'))+
+        (practice?'':'<small>'+(stored?'Saved on this device':'Browser storage is unavailable')+' · '+s.total+' delivered · Best streak '+s.record+'</small>'+b('reset',0,'Start over','link'));break;
     case 'reset':
       title='Start over?';html='<p>This clears your POSTAL career on this device, including all depots and upgrades.</p>'+b('pause',0,'Keep my progress','gold')+b('new',0,'Erase this career','link');break;
     case 'help':title='How to play';html=guide();break;
     case 'atlas':title='Network';html=atlas(s);break;
     case 'county': {
       const c=counties[id];title=c.name;
-      html=note(c.hub+' · '+districts[district(id)],s.owned.includes(id)?'Open for tomorrow’s shift. Best rating here: '+(s.best[id]||0)+'/3.':'Open this depot with an on-time delivery to '+c.hub+'.')+
+      html=note(c.hub+' · '+districts[district(id)],'Available as a home depot. Best rating here '+(s.best[id]||0)+'/3.')+
         '<h3>Local cargo · '+c.cargo+'</h3>'+stamps(s,[c.hub,...c.towns])+b('atlas',0,'All counties');break;
     }
     case 'town': {
@@ -186,7 +187,7 @@ export function renderPage({s,frame,prefs,stored,draft},page,id) {
     case 'garage':title='Garage';html=garage(s);break;
     case 'manifest': {
       title='Parcels';
-      const order=['ready','moving','waiting','done'];
+      const order=['belt','ready','moving','waiting','done'];
       const jobs=[...s.jobs].sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||a.due-b.due);
       html='<p>Tap a parcel to inspect its journey.</p>'+manifest(s,jobs)+b('close',0,s.result?'Shift report':'Back to routes','gold');break;
     }
@@ -203,13 +204,7 @@ export function renderPage({s,frame,prefs,stored,draft},page,id) {
       html=details(s,j);break;
     }
     case 'brands':title='Carriers';html=carriersPage(s)+b('close',0,'Close','gold');break;
-    case 'switch': {
-      const f=current(s.jobs[id]),old=current(load(s)[0]);
-      title='Change route?';
-      html=note(from(f)+' · '+modes[f.mode].title,'This parcel leaves on a different route. Your '+modes[old.mode].fleet.toLowerCase()+' load will go back to the parcel desk.')+
-        b('replace',id,'Load for '+f.town,'gold')+b('close',0,'Keep current load');break;
-    }
-    case 'result':title='Day '+s.day+' complete';html=result(s,draft);break;
+    case 'result':title='Day '+s.day+' complete';html=result(s,draft,practice);break;
     default:throw new Error('Unknown page: '+page);
   }
   return `<header><h2 id="heading" tabindex="-1">${title}</h2>${page==='result'?'':b('close',0,icon('close')+'<span class="sr">Close</span>','square')}</header><div class="sheet-body">${html}</div>`;

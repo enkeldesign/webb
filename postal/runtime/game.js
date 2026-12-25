@@ -3,19 +3,19 @@ import { carriers, counties, link, modes, points } from './atlas.js';
 export const upgrades = {
   racks: { name:'Roof racks', desc:'One more slot on every van.', prices:[850] },
   motor: { name:'Powertrain', desc:'Cut all travel times by 8% per level.', prices:[600,1600,3200] },
-  sort: { name:'Roller belts', desc:'Sort parcels 22% faster per level.', prices:[440,1200,2600] },
-  staff: { name:'Extra hands', desc:'A second sorter for the whole network.', prices:[2200] },
+  sort: { name:'Roller belts', desc:'Scan parcels 22% faster per level.', prices:[440,1200,2600] },
+  staff: { name:'Extra hands', desc:'A second scanner for the whole network.', prices:[2200] },
   vans: { name:'Third van', desc:'Add another local route at once.', prices:[3800] },
-  hangar: { name:'Second hangar', desc:'An extra plane and jet for simultaneous flights.', prices:[4600] },
+  hangar: { name:'Long-distance fleet', desc:'Add one national lorry and one international jet.', prices:[4600] },
   freight: { name:'Haulage yard', desc:'Keep two regional trucks on the road.', prices:[2900] },
-  express: { name:'Transfer chute', desc:'Automatically sort arriving connections in 1.5s, even with a full belt.', prices:[6500] },
+  express: { name:'Transfer chute', desc:'Scan every connection in parallel in 1.5s. You still choose its bay.', prices:[6500] },
   chill: { name:'Thermal bags', desc:'Extend deadlines by 3s per level.', prices:[1000,2500,4800] },
 };
 export const conditions = [
   ['Clear skies','Normal service across the network.'],
   ['Flower market','Brung and Frost pay 25% more.'],
   ['Roadworks','The striped road is 3 seconds slower.'],
-  ['Tailwind','All flights are 25% faster.'],
+  ['Tailwind','Jets fly 25% faster.'],
   ['Express rush','More DLH express orders. All pay 15% extra.'],
   ['Double stamps','Carrier progress doubles on every punctual handoff.'],
 ];
@@ -27,7 +27,7 @@ function random(s,n) {
 
 export function newGame(seed = Date.now()) {
   const s = {
-    version:1, seed:seed>>>0, coins:150, stars:0, home:0, day:1, world:0, partner:0,
+    version:2, seed:seed>>>0, coins:150, stars:0, home:0, day:1, world:0, partner:0,
     owned:[0], collection:{}, best:{}, counts:carriers.map(()=>0),
     levels:Object.fromEntries(Object.keys(upgrades).map(k=>[k,0])),
     total:0, record:0, priority:0, rush:false, seals:[],
@@ -47,22 +47,22 @@ export const rank = count => Math.min(5,Math.floor(Math.sqrt(count/6)));
 export const dueIn = (s,j) => Math.ceil((j.due ?? s.time+j.window)-s.time);
 export const goal = s => Math.ceil(s.jobs.length * .75);
 export const load = s => s.selected.map(id=>s.jobs[id]);
-export const roadworks = (s,f) => s.weather===2 && f.mode<2 ? (s.day+f.hub)%6 : -1;
+export const roadworks = (s,f) => s.weather===2 && f.mode<3 ? (s.day+f.hub)%6 : -1;
 export const partnerGoal = s => Math.max(2,Math.floor(s.jobs.length/5));
 
 function makeJob(s,id) {
   const first = s.day===1;
-  const intro = first && id<4;
-  const story = s.day===3 && id===0;
-  const hub = story ? 7 : s.home;
-  const chance = random(s,100);
-  let mode = 0;
-  if (s.day>=2 && (chance<34 || id===2)) mode=1;
-  if (s.day>=3 && ((chance>=34 && chance<55) || id===1)) mode=2;
-  if (s.day>=4 && ((chance>=55 && chance<72) || id===3)) mode=3;
-  if (id===0) mode=story ? 2 : 0;
-  if (id===2 && s.day>=2) mode=1;
-  let point = intro ? [1,2,3,5][id] : random(s,6);
+  const intro=first && id<5;
+  const story=s.day===3 && id===0;
+  const relay=id===(s.day===3?4:1);
+  const hub=story?7:s.home;
+  const chance=random(s,100);
+  let mode=chance<40?0:chance<64?1:chance<84?2:3;
+  if (id<5) mode=[0,0,1,2,3][id];
+  if (relay) mode=0;
+  if (story) mode=2;
+  if (s.day===3 && id===1) mode=3;
+  let point=intro?[1,2,0,4,0][id]:random(s,6);
   // Avoid starving a collection of its final postmark. Prefer an unvisited
   // stop on the first regular departure for each map.
   if (!intro && !story && !s.jobs.some(j=>current(j).mode===mode)) {
@@ -73,9 +73,16 @@ function makeJob(s,id) {
   const path = [link(s,hub,mode,point)];
   // Some parcels go straight to the terminal. Others have a second or
   // third waybill, which stays with this job through every handoff.
-  if (mode===1 || mode===2) {
+  if (relay) {
+    // One ticket from the collection van to an overseas door. A pickup
+    // transfers only when the van gets back, even on a multi-stop round.
+    path[0].pickup=true;
+    const regional=link(s,hub,1,first?3:random(s,6));
+    const national=link(s,regional.to,2,first?0:random(s,6));
+    path.push(regional,national,link(s,national.to,3,first?5:random(s,6)));
+  } else if (mode===1 || mode===2) {
     let next = path[0].to;
-    if (mode===2 && s.day>=5 && random(s,4)===0) {
+    if (mode===2 && !story && random(s,4)===0) {
       path.push(link(s,next,1,random(s,6)));
       next=path.at(-1).to;
     }
@@ -84,32 +91,98 @@ function makeJob(s,id) {
   let brand = random(s,first ? 4 : 6);
   if (id%5===0) brand=s.partner;
   else if (s.weather===4 && random(s,4)===0) brand=1;
-  if (intro) brand=id;
+  if (intro) brand=[1,0,2,3,5][id];
+  if (relay) brand=s.partner;
   if (story) brand=5;
-  const issue = story || (s.day>1 && (id===5 || (id>6 && random(s,10)===0)));
-  const base = (brand===1 ? 24 : brand===4 ? 29 : 38) + (first?10:0) - Math.min(11,Math.max(0,s.day-2)*1.5);
-  const window = (s.rush ? Math.ceil(base*.52)+10*(path.length-1) : Math.ceil(base)+16*(path.length-1))
+  const issue = story || id===6 || (id>7 && random(s,10)===0);
+  const base = (brand===1 ? 24 : brand===4 ? 29 : 38) + (first?32:6) - Math.min(11,Math.max(0,s.day-2)*1.5);
+  const window = (s.rush ? Math.ceil(base*.52)+17*(path.length-1) : Math.ceil(base)+23*(path.length-1))
     + s.levels.chill*3;
   const job = {
     id, path, brand, size:brand===3?2:1, stage:0, status:'waiting',
-    from:story?'Chicago':counties[hub].towns[(point+3)%6],
-    cargo:story?'Lost birthday gift':brand===0?counties[hub].cargo:carriers[brand].goods,
+    from:story?'Chicago':relay?path[0].town:counties[hub].towns[(point+3)%6],
+    cargo:story?'Lost birthday gift':relay?'Letter from home':brand===0?counties[hub].cargo:carriers[brand].goods,
     issue:issue ? (story?'Missing scan':id%2?'Wrong cage':'Torn label') : '',
     mistake:false, log:[], window, due:null, sorted:0, payout:0,
   };
-  if (id<4) makeReady(s,job);
+  if (id<5) scan(s,job);
   return job;
 }
 
-function makeReady(s,job) {
-  job.status='ready';
+function scan(s,job) {
+  job.status='belt';
+  job.sorted=1;
   if (job.due===null) job.due=round(s.time+job.window);
+}
+
+export const belt=s=>s.jobs.filter(j=>j.status==='belt').sort((a,b)=>Number(b.stage>0)-Number(a.stage>0)||a.id-b.id);
+export const focused=s=>s.jobs[s.focusId]?.status==='belt'?s.jobs[s.focusId]:belt(s)[0];
+export const through=s=>s.jobs.find(j=>j.path[0].pickup);
+export const routeName=f=>f.pickup ? f.town+' → '+counties[f.hub].hub : counties[f.hub].hub+' → '+f.town;
+export const ticket=(s,j)=>'P'+String(s.day).padStart(2,'0')+'-'+String(j.id+1).padStart(2,'0');
+
+function desk() {
+  return {focusId:null, parked:{}, sortedCount:0, sortChain:0, sortPay:0,
+    errors:0, pinned:null, coaching:false, teamSet:false};
+}
+
+// Keep all live trips, already loaded mail, coins and deadlines intact.
+// Only the unprocessed intake changes in an existing dispatcher's shift.
+export function restore(saved) {
+  if(saved?.version===2)return saved;
+  if(saved?.version!==1)return newGame();
+  if(saved.day===1&&!saved.started&&!saved.selected.length&&!saved.result)
+    return startShift({...saved,version:2});
+  return Object.assign(saved,desk(),{version:2});
+}
+
+export function sortParcel(s,id,mode) {
+  const j=s.jobs[id];
+  if(!j || j.status!=='belt' || !modes[mode] || s.result) return null;
+  if(current(j).mode!==mode) {
+    s.focusId=id;
+    s.sortChain=0;
+    s.errors++;
+    return {ok:false,mode:current(j).mode};
+  }
+  j.status='ready';
+  s.sortedCount++;
+  s.sortChain++;
+  const amount=s.sortChain%3===0?20:5;
+  s.coins+=amount;s.sales+=amount;s.sortPay+=amount;
+  s.focusId=null;
+  return {ok:true,amount};
+}
+
+export function staged(s,j) {
+  return (s.parked[frameKey(current(j))]??s.selected).includes(j.id);
+}
+
+// Each origin and transport level owns its own loading plan. A partially
+// loaded lorry stays parked while another vehicle takes the active slot.
+export function activate(s,f) {
+  const key=frameKey(f);
+  if(s.selected.length) {
+    const old=frameKey(current(s.jobs[s.selected[0]]));
+    if(old===key)return;
+    s.parked[old]=s.selected;
+  }
+  s.selected=s.parked[key]??[];
+  delete s.parked[key];
+}
+
+export function arrange(s,id) {
+  const j=s.jobs[id];
+  if(!j || j.status!=='ready' || j.issue || s.result)return 'Unavailable';
+  const parked=s.parked[frameKey(current(j))]?.includes(id);
+  activate(s,current(j));
+  return parked?'':toggle(s,id);
 }
 
 export function startShift(s) {
   const n = Math.min(26, 10 + (s.day-1)*2);
   Object.assign(s,{
-    started:false, result:null, time:0, flights:[], selected:[], boost:false, charge:0,
+    ...desk(),coaching:s.day===1,started:false, result:null, time:0, flights:[], selected:[], boost:false, charge:0,
     streak:0, longest:0, sales:0, onTime:0, served:0, bonuses:0, newHubs:[],
     weather:s.day===1?0:s.day===2?2:s.day===3?3:random(s,conditions.length),
     jobs:[], runs:0, helped:0, partnerCount:0, contractPaid:false,
@@ -119,7 +192,7 @@ export function startShift(s) {
 }
 
 export function nextShift(s,home,world,partner,rush=false) {
-  if (!s.result || !s.owned.includes(home) || !Number.isInteger(world) || world<0 || world>=6 || !carriers[partner]) return false;
+  if (!s.result || !Number.isInteger(home) || !counties[home] || !Number.isInteger(world) || world<0 || world>=6 || !carriers[partner]) return false;
   Object.assign(s,{home,world,partner,rush:Boolean(rush),day:s.day+1});
   startShift(s);
   return true;
@@ -145,7 +218,7 @@ export function edgeTime(s,frame,a,b,boost=false) {
   const base = (a===6 || b===6) ? 3.4+((frame.hub+Math.min(a,b)*7)%5)*.37 : 3.05;
   const slow = (a===6 || b===6) && (a===works || b===works);
   return round((base+(slow?3:0)) * [1,1.14,1.18,1.35][frame.mode] *
-    (s.weather===3 && frame.mode>1?.75:1) * (1-s.levels.motor*.08) * (boost?.5:1));
+    (s.weather===3 && frame.mode===3?.75:1) * (1-s.levels.motor*.08) * (boost?.5:1));
 }
 
 function walk(s,frame,a,b,boost) {
@@ -200,6 +273,13 @@ export function plan(s) {
     const late=t>job.due;
     Object.assign(leg,{id:job.id,late,extra:extra+(full?10:0),price:quote(s,job)});
   }
+  const pickup=f.legs.find(leg=>leg.id!==undefined && current(s.jobs[leg.id]).pickup);
+  if(pickup) {
+    const {id,extra,price}=pickup;
+    pickup.collect=id;
+    delete pickup.id;
+    Object.assign(f.legs.at(-1),{id,extra,price,late:t>s.jobs[id].due});
+  }
   f.end=t;
   return f;
 }
@@ -252,12 +332,14 @@ const sortTime = (s,j) => (j.size===2?3.6:2.55)/(1+s.levels.sort*.22);
 export function workers(s) {
   const key = j => [j.due ?? s.time+j.window, j.stage?-10:j.window, j.brand===1?-10:j.window, -quote(s,j)][s.priority];
   const queue=s.jobs.filter(j=>j.status==='waiting' && !(j.stage && s.levels.express)).sort((a,b)=>key(a)-key(b)||a.id-b.id);
-  const vacancies=Math.max(0,4-ready(s).length);
+  const vacancies=Math.max(0,Math.min(5-belt(s).length,7-ready(s).length-belt(s).length));
   // A transfer can never be stuck behind a full intake belt for a different depot.
   return queue.filter((j,i)=>i<vacancies || j.stage).slice(0,1+s.levels.staff);
 }
 export const assist = (s,j) => {
-  if(s.started && j?.status==='waiting') j.sorted=Math.min(.99,j.sorted+.34);
+  if(!j || !workers(s).includes(j))return;
+  j.sorted+=.34;
+  if(j.sorted>=1)scan(s,j);
 };
 
 function arrive(s,f,leg,events) {
@@ -335,8 +417,8 @@ export function advance(s,seconds) {
     for (const job of team) {
       job.sorted+=dt/(job.stage && s.levels.express ? 1.5 : sortTime(s,job));
       if(job.sorted>=.999999) {
-        makeReady(s,job);
-        events.push({type:'ready',id:job.id});
+        scan(s,job);
+        events.push({type:'scan',id:job.id});
       }
     }
     const drops=[];
@@ -354,7 +436,9 @@ export function advance(s,seconds) {
 // Quick load helps a busy dispatcher without committing the departure. Give
 // urgency precedence, then fill the same vehicle with the closest stops.
 export function suggested(s,frame) {
-  const options=ready(s).filter(j=>!j.issue).sort((a,b)=>a.due-b.due);
+  // Resume a parked route explicitly. Proposing fresh stops on top of
+  // its saved plan could overflow the vehicle or change the stop order.
+  const options=ready(s).filter(j=>!j.issue && !staged(s,j) && !s.parked[frameKey(current(j))]).sort((a,b)=>a.due-b.due);
   const local=j=>frameKey(current(j))===frameKey(frame);
   const idle=j=>free(s,current(j).mode)>0;
   const first=options.find(j=>local(j)&&idle(j))??options.find(idle)??options.find(local)??options[0];

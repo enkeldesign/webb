@@ -18,9 +18,15 @@
     <header id="hud"></header>
     <div id="field" aria-hidden="true"></div>
     <nav id="tools" aria-label="Map and upgrades"></nav>
+    <aside id="coach" aria-label="Delivery guide" aria-live="polite" hidden></aside>
     <section id="towns" aria-label="Route map"></section>
     <section id="traffic" aria-label="Vehicles on the road"></section>
-    <section id="floor" aria-label="Sorting floor" hidden></section>
+    <section id="floor" aria-label="Sorting floor" hidden>
+      <div id="team" role="group" aria-label="Crew scanning priority"></div>
+      <div id="crew"><div id="scanning"></div></div>
+      <div id="sorting" role="group" aria-label="Scanned parcels"></div>
+      <div id="bays" role="group" aria-label="Sort the selected parcel"></div>
+    </section>
     <section id="dock" aria-label="Dispatch desk">
       <div id="prompt"></div>
       <div id="orders" aria-label="Outgoing parcels"></div>

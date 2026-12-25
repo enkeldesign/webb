@@ -275,23 +275,71 @@ function paint(c,g,s,frame) {
 }
 
 function warehouse(c,g) {
-  const {width:W,height:H,x,y,w,h,k}=g;
-  const {line,box,gradient,poly,parcel}=kit(c);
-  box(gradient(0,H,'#678d9a','#a7c7c7','#719698'),0,0,W,H);
-  for(let i=-H;i<W+H;i+=58*k) for(const d of [-1,1]) line('#344b5c24',2,i,0,i+d*H*1.7,H);
-  for(const i of [0,1]) {
-    const xx=x+w*(i?.76:.06);
-    for(let n=0;n<3;n++) {
-      const yy=y+h*.39-n*26*k;
-      box('#334e64',xx,yy-25*k,w*.18,k*29,3*k);
-      for(let m=0;m<w*.18/(20*k)-1;m++)parcel(xx+12*k+20*k*m,yy-2*k,k*(m%2?1.7:1.26));
-      box('#eb9242',xx,yy,w*.18,k*5);
+  const {width:W,height:H}=g;
+  const {line,box,gradient,poly,parcel,pine,ellipse,at,van}=kit(c);
+  const belt=document.getElementById('sorting').getBoundingClientRect();
+  const crew=document.getElementById('crew').getBoundingClientRect();
+  const floor=belt.top-5, k=Math.min(1.7,W/440,Math.max(.45,crew.height/76));
+  const mid=belt.left+belt.width/2;
+  const compact=H<=540;
+  g.station={k,mid,floor,compact};
+  box(gradient(0,H,'#45697e','#8bacb2','#638090'),0,0,W,H);
+  for(let i=-H;i<W+H;i+=66*k) for(const d of [-1,1])line('#2a485940',1.8,i,0,i+d*H*1.7,H);
+  const base=compact?H*.37:floor-30*k;
+  // Tall steel uprights and the glazed north wall of the sorting hall.
+  box(gradient(0,base,'#33536c','#92b4bd'),0,0,W,base);
+  for(let i=0;i<base;i+=10*k)line('#294c662e',1,0,i,W,i);
+  const span=Math.max(106,122*k), n=Math.ceil(W/span);
+  for(let i=-n;i<=n;i++) {
+    const x=mid+span*(i-.5);
+    at(x,base,1,()=>{
+      box('#263f56',0,-119*k,span-5,110*k,4);
+      box(gradient(-116*k,100*k,'#7ec7df','#dff3ea'),5,-114*k,span-15,100*k);
+      for(let j=0;j<7;j++)pine(14+j*(span-26)/7,-16*k,k*(.75+.17*(j%3)),j%2,false);
+      for(const row of [44,81])box('#36546b',4,-row*k,span-10,4*k);
+      box('#375870',span*.5-5,-116*k,5*k,104*k);
+      box('#34526a',-3,-base,9*k,base);
+      box('#b2c7ca',-2,-base,2*k,base);
+      box('#384957',-1,-14*k,span,6*k);
+      if(i%2!==0){
+        line('#29445d',2,span/2,-base,span/2,-108*k);
+        poly('#f49c32',span/2-14*k,-102*k,span/2-6*k,-113*k,span/2+6*k,-113*k,span/2+14*k,-102*k);
+        ellipse('#ffefbb',span/2,-102*k,12*k,2.4*k);
+      }
+    });
+  }
+  box('#294358',0,base-3*k,W,8*k);
+  box('#f3b23e',0,base,W,3*k);
+  if(!compact) {
+    for(let i=0;i<2;i++) {
+      const rack=Math.min(W*.25,158*k);
+      const x=mid+(i?1:-1)*Math.min(belt.width*.36,W*.37)-rack/2;
+      for(let row=0;row<3;row++){
+        const yy=floor-row*28*k-11*k;
+        box('#29455d',x,yy-26*k,rack,26*k);
+        for(let l=0;l<Math.floor(rack/(19*k));l++) {
+          const px=x+12*k+l*19*k;
+          const size=(l+row)%3===1?1.13:1.55;
+          parcel(px,yy-k,size*k);
+          if((l+row)%3===1) parcel(px-2*k,yy-13*k,1.08*k);
+        }
+        box('#f29436',x,yy-2*k,rack,6*k);
+        box('#ffcf7e',x,yy-2*k,rack,2*k);
+      }
+      for(const d of [0,rack-4*k])box('#324c67',x+d,floor-95*k,5*k,92*k);
+    }
+    if(W>1050) {
+      van(60,floor+65,2,false,true);
+      van(W-60,floor+65,2,true,true,true);
     }
   }
-  const yy=y+h*.56;
-  box('#294358',0,yy,W,57*k); box('#708a95',0,yy+6*k,W,39*k);
-  for(let x=0;x<W;x+=12*k) box('#b7cacc',x,yy+8*k,8*k,35*k,3*k);
-  for(let i=0;i<W;i+=25*k)poly('#ffbe3d',i,yy+47*k,i+12*k,yy+47*k,i+5*k,yy+55*k,i-7*k,yy+55*k);
+  // The actual DOM tickets are the parcels on this conveyor.
+  const start=compact?belt.left-5:0,end=compact?belt.right+5:W,y=belt.top;
+  box('#1a344b',start,y-3,end-start,belt.height+10,6);
+  box('#607a88',start,y+5,end-start,belt.height-10);
+  for(let i=start;i<end-13;i+=16)box(gradient(y,belt.height,'#c7ddd9','#7c959f','#a4bdc3'),i,y+6,13,belt.height-13,3);
+  for(let i=start;i<end-10;i+=22)
+    poly('#ffc33a',i,belt.bottom-4,i+11,belt.bottom-4,i+5,belt.bottom+3,i-6,belt.bottom+3);
 }
 
 // Static scenery repaints only on view or size changes. Moving props have
@@ -314,7 +362,7 @@ export class MapView {
     this.frame=frame;
     const ctx=this.back.getContext('2d');
     if(frame.mode<0) warehouse(ctx,this.g);
-    else if(frame.mode>=2) this.land=flightChart(ctx,this.g,s,frame);
+    else if(frame.mode===3) this.land=flightChart(ctx,this.g,s,frame);
     else this.land=paint(ctx,this.g,s,frame);
   }
   position(f,time) {
@@ -331,16 +379,17 @@ export class MapView {
     const {line,ellipse,poly,person,parcel,plane,van}=art;
     c.clearRect(0,0,W,H);
     if(frame.mode<0) {
+      const {mid,floor,k:scale,compact}=g.station;
+      if(compact)return;
       const active=workers(s);
       for(let i=0;i<1+s.levels.staff;i++) {
-        const j=active[i];
-        const xx=W*.5+(i-.5*s.levels.staff)*k*55;
-        person(xx,g.y+h*.56,1.53*k,i,j&&!still?Math.sin(s.time*7)*4:0);
+        const xx=mid+(i-.5*s.levels.staff)*scale*50;
+        const motion=active[i]&&!still?Math.sin(s.time*7)*4:0;
+        person(xx,floor-2*scale,1.48*scale,i,motion);
       }
-      for(let j=0;j<9;j++) parcel(((j+.3)*W/9+(still?0:s.time*30*k))%W,g.y+h*.56+31*k,k*1.7);
       return;
     }
-    if(!still && frame.mode>1) {
+    if(!still && frame.mode===3) {
       for(let j=0;j<6;j++){
         const x=(time*6+j*W*.43)%(W+200)-100, y=(j*H*.29+H*.08)%H;
         if(!pts.some(([px,py])=>Math.hypot(x-px,y-py)<87*k)){
@@ -349,7 +398,7 @@ export class MapView {
         }
       }
     }
-    if(!still && frame.mode<2) {
+    if(!still && frame.mode<3) {
       const y=H-(time*9+H*.52)%H,x=this.land.river(y);
       if(this.land.wet(x,y) && !['farm'].includes(counties[frame.hub].terrain) && Math.abs(y-g.y-h*.5)<h*.14) {
         art.at(x,y,k*.78,()=>{
@@ -381,8 +430,8 @@ export class MapView {
     for (const f of s.flights.filter(match)) {
       const {x,y,angle}=this.position(f,s.time);
       if(f.boost) {ellipse('#ffcc4277',x,y,24*k);ellipse('#fff9b7aa',x,y,18*k);}
-      if(f.mode>1) plane(x,y,k*1.35,angle);
-      else van(x,y,k*1.22,Math.cos(angle)<0,f.mode===1,f.run%2===0);
+      if(f.mode===3) plane(x,y,k*1.35,angle);
+      else van(x,y,k*1.22,Math.cos(angle)<0,f.mode>0,f.mode===2||f.run%2===0);
     }
     if(match(route)) for(const leg of route.legs) if(leg.id!==undefined) {
       const [x,y]=pts[current(s.jobs[leg.id]).point];
