@@ -16,10 +16,13 @@ assert.match(intro, /clip:rect\(0 0 0 0\)/,
 const expectedDescriptions = new Map([
   ['countryside', 'Fast, flowing and forgiving.'],
   ['cliffside', 'Linked curves. Mountain rhythm. Ocean flow.'],
+  ['lowlands', 'Canal straight. Broad bends through tulip fields. A gentle left between the mills.'],
   ['airport', 'Runway speed. Apron precision.'],
   ['beachfront', 'Bright beachfront island. Seaside sweepers. Hotel skyline. Tropical interior.'],
+  ['savanna', 'A left around the watering hole. A linked right and left through acacia country.'],
   ['harbor', 'Switchbacks. Container canyons. Quayside speed.'],
   ['dead-canyon', 'Canyon road. Dust haze. One chicane. Long desert speed.'],
+  ['caldera', 'Black basalt. Lava lakes. Two tightening turns around the crater.'],
   ['midnight-city', 'District avenues. Neon corners. A full-city endurance lap.'],
   ['mountain', 'Summit climb. Waterfall descent. Lake bridge. Valley lights.'],
   ['polaris', 'Icebreaker quay. Glacier S-bends. A polar station under the northern lights.']

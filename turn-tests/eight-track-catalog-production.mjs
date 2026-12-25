@@ -17,6 +17,8 @@ const { TRACK_RUNTIME_REGISTRY } = await import('../turn/tracks/registry.js');
 const { getTrackPaceNotes, PACE_NOTE_DIRECTION, PACE_NOTE_LENGTH } = await import('../turn/tracks/pace-notes.js');
 const {
   BEACHFRONT_CHECKPOINTS,
+  CALDERA_CHECKPOINTS,
+  SAVANNA_CHECKPOINTS,
   DEAD_CANYON_CHECKPOINTS,
   LAP_CHECKPOINTS,
   LAP_VOID_DISABLED_TRACKS,
@@ -34,23 +36,26 @@ const { TRACK_SONGS } = await import('../turn/audio/music/songbook.js');
 const EXPECTED = [
   ['countryside', 'EASY'],
   ['cliffside', 'EASY'],
+  ['lowlands', 'EASY'],
   ['airport', 'MEDIUM'],
   ['beachfront', 'MEDIUM'],
+  ['savanna', 'MEDIUM'],
   ['harbor', 'ADVANCED'],
   ['dead-canyon', 'ADVANCED'],
+  ['caldera', 'ADVANCED'],
   ['midnight-city', 'EXPERT'],
   ['mountain', 'EXPERT'],
   ['polaris', 'EXPERT']
 ];
 assert.deepEqual(TRACK_DEFINITIONS.map((track) => [track.id, track.difficulty]), EXPECTED);
 assert.deepEqual(TRACK_IDS, EXPECTED.map(([id]) => id));
-// #1271: players meet the tracks round the colour wheel, so BEACHFRONT is TRACK 3 and
-// AIRPORT TRACK 4. That is presentation only: TRACK_IDS above stays the data order.
-const PRESENTED = ['countryside', 'cliffside', 'beachfront', 'airport', 'harbor', 'dead-canyon', 'midnight-city', 'mountain', 'polaris'];
+// #1271: players meet the tracks round the colour wheel, so BEACHFRONT is TRACK 4 and
+// AIRPORT TRACK 5. That is presentation only: TRACK_IDS above stays the data order.
+const PRESENTED = ['countryside', 'cliffside', 'lowlands', 'beachfront', 'airport', 'savanna', 'harbor', 'dead-canyon', 'caldera', 'midnight-city', 'mountain', 'polaris'];
 assert.deepEqual(TRACK_PRESENTATION_ORDER, PRESENTED);
 assert.deepEqual(TRACK_PRESENTATION_CATALOG.map((track) => track.id), PRESENTED, 'ROADBOOK lists the tracks in presentation order');
 assert.deepEqual(PRESENTED.map((id) => TRACK_COLOR_CUES[id]),
-  ['pink', 'cyan', 'green', 'yellow', 'orange', 'red', 'violet', 'blue', 'mint'], 'The visible sequence runs round the colour wheel');
+  ['pink', 'cyan', 'lime', 'green', 'yellow', 'gold', 'orange', 'red', 'magenta', 'violet', 'blue', 'mint'], 'The visible sequence runs round the colour wheel');
 for (const track of TRACK_DEFINITIONS) {
   assert.equal(track.eyebrow, `TRACK ${trackNumber(track.id)}`, `${track.id}'s intro number agrees with ROADBOOK`);
 }
@@ -94,7 +99,7 @@ for (const [label, map] of Object.entries({
 }
 assert.equal(TRACK_ICON_ASSETS.beachfront, '/turn/assets/trophy-road/beachfront.svg');
 assert.equal(TRACK_ICON_ASSETS['dead-canyon'], '/turn/assets/trophy-road/dead-canyon.svg');
-for (const id of ['beachfront', 'dead-canyon', 'polaris']) {
+for (const id of ['beachfront', 'dead-canyon', 'lowlands', 'savanna', 'caldera', 'polaris']) {
   const svg = await fs.readFile(new URL(`../turn/assets/trophy-road/${id}.svg`, import.meta.url), 'utf8');
   assert.match(svg, /viewBox="0 0 1254 1254"/, `${id} pictogram uses the shared track-icon canvas`);
   assert.match(svg, /fill="currentColor" fill-rule="evenodd"/, `${id} pictogram is a single-colour mask source`);
@@ -119,7 +124,7 @@ assert.deepEqual(directions('dead-canyon'), [
 ]);
 assert.equal(getTrackPaceNotes('beachfront')[8].groups[0].severity, 4, 'The backyard hairpin stays a 4');
 assert.deepEqual(getTrackPaceNotes('dead-canyon')[0].groups.map((group) => group.length), [SHORT, SHORT, SHORT]);
-for (const id of ['beachfront', 'dead-canyon', 'polaris']) {
+for (const id of ['beachfront', 'dead-canyon', 'lowlands', 'savanna', 'caldera', 'polaris']) {
   const notes = getTrackPaceNotes(id);
   assert.ok(notes.every((note) => note.id.startsWith(`${id}-`)), `${id} notes carry their own ids`);
   assert.ok(notes.every((note, index) => note.triggerStart < note.triggerEnd
@@ -171,7 +176,10 @@ function driveLap(trackId, { skip = null, lateralOffset = 0 } = {}) {
   return { state, completed };
 }
 
-for (const [trackId, checkpoints] of [['beachfront', BEACHFRONT_CHECKPOINTS], ['dead-canyon', DEAD_CANYON_CHECKPOINTS], ['polaris', POLARIS_CHECKPOINTS]]) {
+for (const [trackId, checkpoints] of [
+  ['beachfront', BEACHFRONT_CHECKPOINTS], ['dead-canyon', DEAD_CANYON_CHECKPOINTS],
+  ['savanna', SAVANNA_CHECKPOINTS], ['caldera', CALDERA_CHECKPOINTS], ['polaris', POLARIS_CHECKPOINTS]
+]) {
   const full = driveLap(trackId);
   assert.equal(full.state.lapInvalid, false, `${trackId}: a full lap stays valid`);
   assert.equal(full.completed, 1, `${trackId}: a full lap completes at the start gate`);
@@ -188,18 +196,23 @@ assert.equal(deadCanyonInsideHairpin.completed, 1,
 
 // Keep the authored calls in step with what a driver hears from the live route.
 const { computeRouteGeometry } = await import('../turn/audio/route-geometry.js');
-const polar = TRACK_RUNTIME_REGISTRY.find((track) => track.id === 'polaris').createRuntime();
-assert.ok(polar.trackLength > 4900 && polar.trackLength < 5050);
-const { segments } = computeRouteGeometry(polar.samples);
-const calls = getTrackPaceNotes('polaris').flatMap((note) => note.groups);
-assert.equal(segments.length, 19);
-assert.deepEqual(calls.map((call) => call.direction), segments.map((segment) => segment.direction));
 assert.equal(TRACK_SONGS.polaris.id, 'polaris');
-assert.equal(TRACK_SHADOW_ROAD_HEIGHT.polaris, 0.16);
-for (const lateralOffset of [-13.5, 13.5]) {
-  const edgeLap = driveLap('polaris', { lateralOffset });
-  assert.equal(edgeLap.completed, 1, 'POLARIS: both legal road edges must complete the checkpoint chain');
-  assert.equal(edgeLap.state.lapInvalid, false);
+for (const [id, min, max, turns] of [
+  ['lowlands', 1400, 1440, 6], ['savanna', 2100, 2160, 10],
+  ['caldera', 3150, 3210, 17], ['polaris', 4900, 5050, 19]
+]) {
+  const { samples, trackLength } = TRACK_RUNTIME_REGISTRY.find((track) => track.id === id).createRuntime();
+  assert.ok(trackLength > min && trackLength < max, id);
+  const { segments } = computeRouteGeometry(samples);
+  const calls = getTrackPaceNotes(id).flatMap((note) => note.groups);
+  assert.equal(segments.length, turns, id);
+  assert.deepEqual(calls.map((call) => call.direction), segments.map((segment) => segment.direction), id);
+  assert.equal(TRACK_SHADOW_ROAD_HEIGHT[id], 0.16);
+  for (const lateralOffset of [-13.5, 0, 13.5]) {
+    const lap = driveLap(id, { lateralOffset });
+    assert.equal(lap.completed, 1, `${id}: centre and both road edges must complete the checkpoint chain`);
+    assert.equal(lap.state.lapInvalid, false);
+  }
 }
 
 // World sources: production modules with production assets, no LAB paths.

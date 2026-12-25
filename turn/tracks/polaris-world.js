@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { computeRouteGeometry } from '../audio/route-geometry.js';
-import { makeBatch, point, ring, icebreaker, telescope, lab, beacon } from './polaris-models.js';
+import { makeBatch, point, ring } from './scenery-batch.js';
+import { icebreaker, telescope, lab, beacon } from './polaris-models.js';
 import { installNightPlayerSpotlight } from './night-player-spotlight-r560.js';
 import { makePolarSky } from './polaris-sky.js';
 

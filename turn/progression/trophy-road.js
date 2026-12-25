@@ -25,8 +25,8 @@ function trackTierIcon(...trackIds) {
 }
 
 export const TROPHY_ROAD_REWARD_ICONS = Object.freeze({
-  'medium-tracks': trackTierIcon('beachfront', 'airport'),
-  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon'),
+  'medium-tracks': trackTierIcon('beachfront', 'airport', 'savanna'),
+  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon', 'caldera'),
   'expert-tracks': trackTierIcon('midnight-city', 'mountain', 'polaris'),
   race: authoredRewardIcon('race-car'),
   future: authoredRewardIcon('future-racer'),
@@ -72,18 +72,18 @@ const TROPHY_ROAD_REWARD_DEFINITIONS = Object.freeze([
     title: 'MEDIUM TRACKS',
     shortTitle: 'Medium Tracks',
     type: 'track',
-    trackIds: Object.freeze(['beachfront', 'airport']),
+    trackIds: Object.freeze(['beachfront', 'airport', 'savanna']),
     icon: 'medium-tracks',
-    description: 'Unlock the MEDIUM tracks: BEACHFRONT’s ≈1.9 km of seaside sweepers around a tropical resort island, and AIRPORT’s runway speed and apron precision.'
+    description: 'Unlock the MEDIUM tracks: BEACHFRONT’s seaside sweepers, AIRPORT’s runway and SAVANNA’s curves around a watering hole.'
   }),
   Object.freeze({
     id: 'advanced-tracks',
     title: 'ADVANCED TRACKS',
     shortTitle: 'Advanced Tracks',
     type: 'track',
-    trackIds: Object.freeze(['harbor', 'dead-canyon']),
+    trackIds: Object.freeze(['harbor', 'dead-canyon', 'caldera']),
     icon: 'advanced-tracks',
-    description: 'Unlock the ADVANCED tracks: HARBOR’s switchbacks and container canyons, and DEAD CANYON’s ≈3.3 km desert run through red badlands with one tight chicane.'
+    description: 'Unlock the ADVANCED tracks: HARBOR’s switchbacks, DEAD CANYON’s desert chicane and CALDERA’s volcanic hairpins.'
   }),
   Object.freeze({
     id: 'race-car',

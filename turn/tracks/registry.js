@@ -43,9 +43,21 @@ const WORLD_INSTALLER_LOADERS = Object.freeze({
   },
   async 'midnight-city'({ scene, samples, trackWidth, runtime }) {
     const { installMidnightCityWorld } = await import(
-      './midnight-city-world.js?build=20261224-r522'
+      './midnight-city-world.js?build=20261224-r523'
     );
     return installMidnightCityWorld({ scene, samples, trackWidth, runtime });
+  },
+  async lowlands({ scene, samples, trackWidth }) {
+    const { installLowlandsWorld } = await import('./lowlands-world.js');
+    return installLowlandsWorld({ scene, samples, trackWidth });
+  },
+  async savanna({ scene, samples, trackWidth }) {
+    const { installSavannaWorld } = await import('./savanna-world.js');
+    return installSavannaWorld({ scene, samples, trackWidth });
+  },
+  async caldera({ scene, samples, trackWidth }) {
+    const { installCalderaWorld } = await import('./caldera-world.js');
+    return installCalderaWorld({ scene, samples, trackWidth });
   },
   async polaris({ scene, samples, trackWidth, runtime }) {
     const { installPolarisWorld } = await import('./polaris-world.js');
@@ -79,6 +91,15 @@ const FORGIVING_SURFACES = Object.freeze({
     return false;
   },
   'midnight-city'() {
+    return false;
+  },
+  lowlands() {
+    return false;
+  },
+  savanna() {
+    return false;
+  },
+  caldera() {
     return false;
   },
   polaris() {

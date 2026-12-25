@@ -435,6 +435,9 @@ export const CHANGELOG = Object.freeze([
   },
   {
     "date": "24 December 2026",
-    "entries": [["POLARIS", "Race 5 km under the northern lights. Unlock with EXPERT TRACKS at 1300 trophies."]]
+    "entries": [
+      ["POLARIS", "Race 5 km under the northern lights. Unlock with EXPERT TRACKS at 1300 trophies."],
+      ["Three new roads", "Drive LOWLANDS, SAVANNA and CALDERA."]
+    ]
   }
 ]);

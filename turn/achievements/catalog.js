@@ -177,6 +177,9 @@ export const SAFETY_TARGET_LABELS = Object.freeze({
   'dead-canyon': '45 seconds',
   'midnight-city': '70 seconds',
   mountain: '70 seconds',
+  lowlands: '22 seconds',
+  savanna: '34 seconds',
+  caldera: '51 seconds',
   polaris: '80 seconds'
 });
 assertTrackConfigCoverage(SAFETY_TARGET_LABELS, 'achievement safety target labels');
