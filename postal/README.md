@@ -38,3 +38,7 @@ node --test postal/tests/*.test.mjs
 - `sw.js` retires the previous POSTAL worker and its cache.
 
 The game uses a subset of Montserrat Bold under the SIL Open Font License in `assets/OFL.txt`. Original effects for the stamp, van horn and delivery bell were generated with OpenAI Sound.
+
+## Shared static files
+
+TURN still loads two Kenney CC0 models from the City Kit Commercial and Roads packs at their existing URLs under `postal/assets/kenney/`. Each GLB requires its own `Textures/colormap.png`. TURN tests and the wiki generator import Three.js from `postal/vendor/`. Keep the models, textures, Three.js modules and their licenses in place until the consuming project changes those paths. The new POSTAL runtime does not load them.
