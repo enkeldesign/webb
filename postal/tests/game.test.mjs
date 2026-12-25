@@ -573,12 +573,12 @@ test('every distinct guess costs time, no repeat penalty or payout exploit, old 
   assert.equal(clean.coins,150+5+35);
 });
 
-test('the route map lets a local parcel ride with a legitimate regional stop',()=>{
+test('an explicit rebooking lets a local parcel ride with a legitimate regional stop',()=>{
   const s=newGame(531);
   sort(s,0,2);
   const regional=current(s.jobs[2]);
-  assert.equal(arrange(s,2,regional),'');
-  assert.equal(arrange(s,0,regional),'');
+  assert.equal(arrange(s,2),'');
+  assert.equal(loadOn(s,0,regional.mode),'');
   assert.deepEqual(s.selected,[2,0]);
   assert.equal(current(s.jobs[0]).mode,0);
   assert.equal(outbound(s.jobs[0]).mode,1);

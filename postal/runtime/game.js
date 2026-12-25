@@ -42,7 +42,16 @@ export const current = job => job.recovery ?? job.path[job.stage];
 export const outbound = job => job.assignment ?? current(job);
 export const finalStop = job => job.path.at(-1).town;
 export const frameKey = f => f.hub + '-' + f.mode;
-export const ready = s => s.jobs.filter(j=>j.status==='ready');
+// Newly scanned mail joins the end of the belt. The same holds for the
+// dispatch desk, even when a ticket with a low ID returns for another leg.
+function enqueue(s,j,status) {
+  s.sequence=(s.sequence??0)+1;
+  j.sequence=s.sequence;
+  j.status=status;
+}
+const queue=(s,status)=>s.jobs.filter(j=>j.status===status)
+  .sort((a,b)=>(a.sequence??0)-(b.sequence??0)||a.id-b.id);
+export const ready = s => queue(s,'ready');
 export const slotCount = jobs => jobs.reduce((n,j)=>n+j.size,0);
 export const capacity = (s,mode) => modes[mode].seats + (mode===0?s.levels.racks:0);
 export const limit = (s,mode) => mode===0 ? 2+s.levels.vans : 1+(mode===1?s.levels.freight:s.levels.hangar);
@@ -100,8 +109,11 @@ function makeJob(s,id) {
   if (story) brand=5;
   const issue = story || id===s.exception || (id>9 && random(s,9)===0);
   const base = (brand===1 ? 24 : brand===4 ? 29 : 38) + (first?32:6) - Math.min(11,Math.max(0,s.day-2)*1.5);
+  // The guided pickup takes four trips. Leave time to watch it before
+  // tackling the rest of the very first shift, even at normal speed.
+  const firstShiftAllowance=first && id>=2 && !s.rush ? 20 : 0;
   const window = (s.rush ? Math.ceil(base*.52)+17*(path.length-1) : Math.ceil(base)+23*(path.length-1))
-    + s.levels.chill*3;
+    + s.levels.chill*3 + firstShiftAllowance;
   const job = {
     id, path, brand, size:brand===3?2:1, stage:0, status:'waiting',
     from:story?'Chicago':relay?path[0].town:counties[hub].towns[(point+3)%6],
@@ -114,19 +126,19 @@ function makeJob(s,id) {
 }
 
 function scan(s,job) {
-  job.status='belt';
+  enqueue(s,job,'belt');
   job.sorted=1;
   if (job.due===null) job.due=round(s.time+job.window);
 }
 
-export const belt=s=>s.jobs.filter(j=>j.status==='belt').sort((a,b)=>Number(b.stage>0)-Number(a.stage>0)||a.id-b.id);
+export const belt=s=>queue(s,'belt');
 export const focused=s=>s.jobs[s.focusId]?.status==='belt'?s.jobs[s.focusId]:belt(s)[0];
 export const through=s=>s.jobs.find(j=>j.path[0].pickup);
 export const routeName=f=>f.pickup ? f.town+' → '+counties[f.hub].hub : counties[f.hub].hub+' → '+f.town;
 export const ticket=(s,j)=>'P'+String(s.day).padStart(2,'0')+'-'+String(j.id+1).padStart(2,'0');
 
 function desk() {
-  return {focusId:null, parked:{}, sortedCount:0, sortChain:0, sortPay:0,
+  return {focusId:null, parked:{}, onMap:false, lastMap:null, sequence:0, lastSort:null, sortedCount:0, sortChain:0, sortPay:0,
     errors:0, pinned:null, coaching:false, teamSet:false};
 }
 
@@ -161,7 +173,9 @@ export function sortParcel(s,id,mode) {
   const j=s.jobs[id];
   if(!j || j.status!=='belt' || !Number.isInteger(mode) || !modes[mode] || s.result) return null;
   j.assignment=assignment(s,j,mode);
-  j.status='ready';
+  s.beltPosition=j.sequence??0;
+  enqueue(s,j,'ready');
+  s.lastSort=id;
   if(j.issue)assignCase(s,j);
   s.focusId=null;
   // A ticket pays at most once per connection, even if repeatedly recalled.
@@ -172,6 +186,19 @@ export function sortParcel(s,id,mode) {
   const amount=s.sortChain%3===0?20:5;
   s.coins+=amount;s.sales+=amount;s.sortPay+=amount;
   return {ok:true,amount};
+}
+
+// Correct a fresh sort without re-rolling a case, resetting a deadline,
+// collecting the sorting reward twice or taking mail off a parked truck.
+export function undoSort(s) {
+  const j=s.jobs[s.lastSort];
+  if(j?.status!=='ready' || staged(s,j) || j.recovery || s.result)return false;
+  j.assignment=null;
+  j.status='belt';
+  j.sequence=s.beltPosition;
+  s.focusId=j.id;
+  s.lastSort=null;
+  return true;
 }
 
 export function staged(s,j) {
@@ -191,14 +218,14 @@ export function activate(s,f) {
   delete s.parked[key];
 }
 
-export function arrange(s,id,frame) {
+export function arrange(s,id) {
   const j=s.jobs[id];
   if(!j || j.status!=='ready' || j.issue || s.result)return 'Unavailable';
-  // The depot loads by bay. On a route map the player is explicitly
-  // loading that vehicle, even if a different service is on the label.
-  if(frame?.mode>=0 && frame.hub===current(j).hub && !staged(s,j) && !j.recovery)
-    return loadOn(s,id,frame.mode);
-  const parked=s.parked[frameKey(outbound(j))]?.includes(id);
+  // Every surface loads the chosen bay. Only an explicit vehicle choice
+  // on the ticket (loadOn) changes it after sorting.
+  const pending=s.parked[frameKey(outbound(j))];
+  const parked=pending?.includes(id);
+  if(pending && !parked && slotCount(pending.map(i=>s.jobs[i]))+j.size>capacity(s,outbound(j).mode))return 'No room';
   activate(s,outbound(j));
   return parked?'':toggle(s,id);
 }
@@ -294,7 +321,15 @@ export function toggle(s,id) {
   if (onboard.length && frameKey(outbound(onboard[0]))!==frameKey(dest)) return 'Different route';
   if (slotCount(onboard)+job.size>capacity(s,dest.mode)) return 'No room';
   s.selected.push(id);
+  if(s.lastSort===id)s.lastSort=null;
   return '';
+}
+
+export function moveFirst(s,id) {
+  const pos=s.selected.indexOf(id);
+  if(pos<=0 || s.result)return false;
+  s.selected.unshift(...s.selected.splice(pos,1));
+  return true;
 }
 
 export function plan(s) {
@@ -333,6 +368,22 @@ export function plan(s) {
   }
   f.end=t;
   return f;
+}
+
+// The driver's slip uses the same legs as Send. A pickup visits a town
+// on the way out but must reach the hub before its deadline.
+export function itinerary(s) {
+  const trip=plan(s);
+  if(!trip)return null;
+  const stops=load(s).map(job=>{
+    const visit=trip.legs.find(l=>l.id===job.id||l.collect===job.id);
+    const receipt=trip.legs.find(l=>l.id===job.id);
+    const seconds=l=>Math.ceil(round(l.end-s.time));
+    const extra=job.assignment||receipt.late?0:receipt.extra;
+    return {job,stop:outbound(job),eta:seconds(visit),dueAt:seconds(receipt),late:receipt.late,extra};
+  });
+  const extra=stops.reduce((sum,stop)=>sum+stop.extra,0);
+  return {trip,stops,extra};
 }
 
 export function send(s) {
@@ -411,7 +462,7 @@ function arrive(s,f,leg,events) {
   if(j.assignment) {
     (j.detours??=[]).push({stop:frame,stage:j.stage,at:leg.end});
     j.assignment=null;
-    j.status='ready';
+    enqueue(s,j,'ready');
     j.mistake=false;
     assignCase(s,j);
     s.errors++;

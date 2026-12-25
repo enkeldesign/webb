@@ -15,7 +15,11 @@
   <canvas id="back" aria-hidden="true"></canvas>
   <canvas id="front" aria-hidden="true"></canvas>
   <main>
-    <header id="hud"></header>
+    <header id="hud">
+      <div id="brand"><div id="wordmark"></div><div id="toast" role="status"></div></div>
+      <div id="time"></div>
+      <div id="funds"></div>
+    </header>
     <div id="field" aria-hidden="true"></div>
     <nav id="tools" aria-label="Map and upgrades"></nav>
     <aside id="coach" aria-label="Delivery guide" aria-live="polite" hidden></aside>
@@ -33,7 +37,6 @@
       <div id="actions"></div>
     </section>
     <div id="notes" aria-hidden="true"></div>
-    <div id="toast" role="status"></div>
     <div id="events" class="sr" aria-live="polite"></div>
   </main>
   <dialog id="sheet" aria-labelledby="heading"></dialog>

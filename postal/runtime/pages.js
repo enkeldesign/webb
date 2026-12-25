@@ -1,6 +1,6 @@
 import { carriers, counties, district, districts, modes, overseas, points } from './atlas.js';
-import { current, conditions, dueIn, finalStop, frameKey, goal, outbound, staged, partnerGoal, rank, routeName, ticket, through, upgrades } from './game.js';
-import { vehicle } from './depot.js';
+import { capacity, current, conditions, free, itinerary, limit, load, slotCount, dueIn, finalStop, frameKey, goal, outbound, staged, partnerGoal, rank, routeName, ticket, through, upgrades } from './game.js';
+import { priorities, vehicle } from './depot.js';
 import { icon, logoTag, cargo } from './icons.js';
 
 const b=(action,id,label,kind='option',disabled=false)=>`<button class="${kind}" data-do="${action}" data-id="${id}" ${disabled?'disabled':''}>${label}</button>`;
@@ -18,7 +18,7 @@ function manifest(s,list=s.jobs) {
     const f=outbound(j),problem=j.issue&&j.status==='ready';
     const name=problem?'! '+j.issue:j.recovery?'Collect in '+f.town:routeName(f);
     return b('details',j.id,`<span class="ident">${logoTag(j.brand)}<small>${ticket(s,j)}</small></span>
-      <span class="journey">${name}<small>${staged(s,j)?'Loaded':status[j.status]} · ${modes[f.mode].title}${j.stage<j.path.length-1?' · to '+finalStop(j):''}</small></span>
+      <span class="journey">${name}<small>${staged(s,j)?(s.selected.includes(j.id)?'Loaded':'Parked'):status[j.status]} · ${modes[f.mode].title}${j.stage<j.path.length-1?' · to '+finalStop(j):''}</small></span>
       <span class="${j.log.at(-1)?.ok===false||dueIn(s,j)<0?'warn':''}">${clock(s,j)}</span>`,'job');
   }).join('');
 }
@@ -66,8 +66,8 @@ function details(s,j) {
       modes[d.stop.mode].fleet+' · '+d.stop.town+' → '+from(d.stop)+(d.returned?' · Back at depot':''))).join('')}
     <ol class="route">${stops}</ol>
     ${working && !j.recovery?`<div class="bay-picker">
-      <h3>Load on a vehicle</h3>
-      <p>Current bay · ${modes[f.mode].title} to ${f.town}</p>
+      <h3>Choose a vehicle</h3>
+      <p>Booked · ${modes[f.mode].title} to ${f.town}</p>
       <div>${modes.map((m,i)=>b('loadOn',i,vehicle(i)+m.title,'option'+(i===f.mode?' assigned':''))).join('')}</div></div>`:''}
     ${note('Carrier bonus',c.rule)}
     ${working && (staged(s,j)||j.recovery)?b('load',j.id,s.selected.includes(j.id)?'Unload parcel':staged(s,j)?'Resume load':'Load pickup for '+f.town,'gold'):''}
@@ -171,11 +171,56 @@ function garage(s) {
   }).join('')}
   ${b('close',0,s.result?'Plan tomorrow':'Back to work','link')}`;
 }
+function fleet(s) {
+  const list=modes.map((m,i)=>{
+    const active=s.flights.filter(f=>f.mode===i).map(f=>
+      b('flight',f.run,'#'+f.run+' · '+Math.ceil(f.end-s.time)+'s','option')).join('');
+    const loads=new Map();
+    for(const j of s.jobs)if(staged(s,j)&&outbound(j).mode===i)loads.set(outbound(j).hub,j);
+    const parked=Array.from(loads.values(),j=>b('follow',j.id,
+      (s.selected.includes(j.id)?'Loading':'Parked')+' · '+from(outbound(j)),'option')).join('');
+    return `<article class="fleet-row"><b>${vehicle(i)}${m.title} · ${m.fleet}</b>
+      <small>${free(s,i)} of ${limit(s,i)} free · ${capacity(s,i)} slots each</small>${active}${parked}</article>`;
+  }).join('');
+  return list+b('manifest',0,'Track parcels','link');
+}
+
+function crew(s) {
+  return `<p>What should the crew scan first? Tap Scan on the floor to help with a label.</p>
+    ${priorities.map(([label,desc],i)=>b('priority',i,
+      '<span>'+label+'<small>'+desc+'</small></span>'+(s.priority===i?icon('check'):''),
+      'priority '+(s.priority===i?'gold':'option'))).join('')}
+    <small>Your choice applies across all depots. You still sort each parcel.</small>`;
+}
+
+// All figures come from the live route. Editing the order changes neither
+// the clock nor any parcel's bay, and only Send commits the journey.
+function runSheet(s,{trip,stops,extra}) {
+  const mode=modes[trip.mode];
+  const details=stops.map(({job,stop,eta,dueAt,late,extra},i)=>{
+    const dest=stop.pickup?'Collect in '+stop.town:stop.town;
+    const label=job.assignment?'Label for '+current(job).town:job.recovery?'Return to depot':carriers[job.brand].rule;
+    const timing=eta+'s'+(stop.pickup?' · Back in '+dueAt+'s':'');
+    return `<article class="run-stop">
+        <div><b>${i+1}. ${dest}</b>${extra?money('+'+extra):''}</div>
+        <div><span class="${late?'misses':''}">${timing} · ${late?'Late':clock(s,job)+' left'}</span>${logoTag(job.brand)}</div>
+        <small>${label}</small>
+        <div>${b('details',job.id,'View ticket','link')}${i?b('first',job.id,'Make first','option'):''}</div>
+      </article>`;
+  }).join('');
+  return `<div class="medals">${vehicle(trip.mode)}${from(trip)} · ${slotCount(load(s))}/${capacity(s,trip.mode)} slots</div>
+    ${details}
+    <div role="status" class="extra-pay"><b>${trip.full?'Full load · ':''}Estimated bonus</b>${money('+'+extra)}</div>
+    <small>Fill every slot for 10 extra coins per on-time parcel. Base pay, streaks and Rush pay are separate.</small>
+    ${b('send',0,'Send '+mode.fleet.toLowerCase()+icon('arrow'),'gold',!free(s,trip.mode))}
+    ${b('close',0,'Back to loading','link')}`;
+}
+
 function guide() {
-  return note('1. Sort incoming parcels','Your crew scans the labels. Select any box and tap the bay that matches its vehicle, or drag the box there. Every third new sort pays 20 coins. Wrong bays send parcels to the wrong stop.')+
-    note('2. Set priorities','Scan urgent orders, transfers, express or high-value cargo first. Tap Scan to help. When space runs out, make a departure. You must still sort each scanned parcel.')+
-    note('3. Plan several loads','Tap sorted cards in stop order, then Send. The depot uses each parcel’s bay. A route map loads its own vehicle for parcels at that hub. Tap again to unload. A ×2 crate takes two slots. Tap P to resume a parked load. Tap the info button to change vehicles.')+
-    note('4. Follow a delivery','The first departure starts the clock. Open Parcels, choose a ticket and tap Follow. The same ticket needs a new sort at every transfer. Local pickups reach the depot when the van returns.')+
+  return note('1. Sort','Tap the bay that matches the highlighted label. Tap another parcel to select it, or drag it to a bay. Undo puts the last parcel back. Every third new sort pays 20 coins.')+
+    note('2. Load','Tap a sorted parcel to load it onto its bay’s vehicle. Tap it again to unload. A ×2 crate takes two slots. Tap a parked parcel to resume that load. Use the info button to switch vehicles.')+
+    note('3. Send','Load in stop order. Tap the route above the parcels to change the order or see bonuses. Send starts the clock. While the vehicle travels, set priorities in Crew and tap Scan to help.')+
+    note('4. Follow a delivery','Open Parcels, choose a ticket and tap Follow. The same ticket needs a new sort at every transfer. Local pickups reach the depot when the van returns.')+
     note('5. Investigate ! cards','Read the clues. A wrong answer costs 4 seconds. If you sent a parcel the wrong way, send a pickup to bring it back, then sort it again.')+
     note('6. Keep the chain going','Three on-time stops charge Turbo. Tap the bolt before sending or open a moving vehicle to halve remaining travel time. A late stop breaks your streak.')+
     note('Keyboard','D switches between depot and routes. Z, X, C and V sort to the four bays. Use 1–9 for sorted parcels, Space to send when no control has focus, T for turbo and P to pause.')+
@@ -205,13 +250,20 @@ export function renderPage({s,frame,prefs,stored,draft,practice},page,id) {
       const list=s.jobs.filter(j=>outbound(j).town===name);
       html=note('On-time stops · '+(s.collection[name]||0),list.length?'Parcels on today’s manifest':'No scheduled stops here today.')+manifest(s,list)+b('close',0,'Back to routes','gold');break;
     }
+    case 'fleet':title='Fleet';html=fleet(s);break;
+    case 'crew':title='Scan first';html=crew(s);break;
+    case 'run': {
+      const run=itinerary(s);
+      title=modes[run.trip.mode].fleet+' route';
+      html=runSheet(s,run);break;
+    }
     case 'layers':title='Route maps';html=routePages(s,frame);break;
     case 'brief':title='Day '+s.day;html=briefing(s);break;
     case 'garage':title='Garage';html=garage(s);break;
     case 'manifest': {
       title='Parcels';
-      const order=['belt','ready','moving','waiting','done'];
-      const jobs=[...s.jobs].sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||a.due-b.due);
+      const order=['ready','belt','moving','waiting','done'];
+      const jobs=[...s.jobs].sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||Number(!!b.issue)-Number(!!a.issue)||a.due-b.due);
       html='<p>Tap a parcel to inspect its journey.</p>'+manifest(s,jobs)+b('close',0,s.result?'Shift report':'Back to routes','gold');break;
     }
     case 'flight': {
