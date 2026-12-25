@@ -1,5 +1,6 @@
 import { carriers, counties, district, districts, modes, overseas, points } from './atlas.js';
-import { current, conditions, dueIn, finalStop, frameKey, goal, staged, partnerGoal, rank, routeName, ticket, through, upgrades } from './game.js';
+import { current, conditions, dueIn, finalStop, frameKey, goal, outbound, staged, partnerGoal, rank, routeName, ticket, through, upgrades } from './game.js';
+import { vehicle } from './depot.js';
 import { icon, logoTag, cargo } from './icons.js';
 
 const b=(action,id,label,kind='option',disabled=false)=>`<button class="${kind}" data-do="${action}" data-id="${id}" ${disabled?'disabled':''}>${label}</button>`;
@@ -14,30 +15,44 @@ const clock=(s,j)=>j.status==='done'?(j.log.at(-1).ok?'On time':'Late'):j.due===
 
 function manifest(s,list=s.jobs) {
   return list.map(j=>{
-    const f=current(j),problem=j.issue&&j.status==='ready';
-    const name=problem?'Trace parcel':routeName(f);
+    const f=outbound(j),problem=j.issue&&j.status==='ready';
+    const name=problem?'! '+j.issue:j.recovery?'Collect in '+f.town:routeName(f);
     return b('details',j.id,`<span class="ident">${logoTag(j.brand)}<small>${ticket(s,j)}</small></span>
       <span class="journey">${name}<small>${staged(s,j)?'Loaded':status[j.status]} · ${modes[f.mode].title}${j.stage<j.path.length-1?' · to '+finalStop(j):''}</small></span>
       <span class="${j.log.at(-1)?.ok===false||dueIn(s,j)<0?'warn':''}">${clock(s,j)}</span>`,'job');
   }).join('');
 }
 function traceCase(s,j) {
-  const f=current(j);
-  const options=points(s,f.hub,f.mode);
-  // Match a damaged shipping label to the independent scan register.
-  const bins=[f.point,(f.point+2)%6,(f.point+5)%6];
-  const code=(i)=>String(110+(i*79+37*j.id+s.day*17)%789);
-  bins.unshift(...bins.splice((s.day+j.id*2)%3));
-  return `<div class="ticket">${logoTag(j.brand)}<b>${ticket(s,j)} · ${j.cargo}</b>
-    <p>From ${j.from} via ${from(f)} · ${clock(s,j)}</p>
-    <strong class="stamp">BAG ${code(f.point)}</strong></div>
-    <p>${j.from==='Chicago'?'“My birthday parcel from Chicago is stuck in Stockholm. Can you get it to Timrå?”':'The sorter stopped this parcel at '+from(f)+'.'}</p>
-    <h3>Which route matches the bag number?</h3>
-    <small role="status">${j.mistake?'Wrong bag. 4s lost. Check the three digits on the label.':'Match the scan on the first try for 35 extra coins.'}</small>
-    <div class="choices">${bins.map(i=>b('trace',i,'Bag '+code(i)+' · '+options[i])).join('')}</div>`;
+  const f=current(j), report=j.caseFile;
+  const lost=j.detours?.at(-1)?.stop;
+  const missed=report.rejected.length;
+  const origin=lost?'Sent to '+lost.town+' by '+modes[lost.mode].fleet.toLowerCase()+' · Label for '+f.town:
+    'From '+j.from+' via '+from(f);
+  const prize=lost?'Locate it to book a pickup.':'First try earns 35 coins.';
+  return `<div class="ticket case-ticket">
+      <div class="case-head">${logoTag(j.brand)}<span>${clock(s,j)}</span></div>
+      <b>${ticket(s,j)} · ${j.cargo}</b><p>${origin}</p>
+      <div class="evidence">${report.evidence.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')}</div>
+    </div>
+    ${!lost&&j.cargo==='Lost birthday gift'?'<p>“My gift from Chicago is stuck in Stockholm. Can you get it to Timrå?”</p>':''}
+    <p>${report.clue}</p>
+    <h3>${report.prompt}</h3>
+    <div role="status" class="case-rule ${missed?'wrong':''}">${missed?
+      '−'+4*missed+'s · '+report.hint:prize+' Each miss costs 4s.'}</div>
+    <div class="choices">${report.choices.map((choice,i)=>b('trace',i,choice,'option',report.rejected.includes(i))).join('')}</div>`;
 }
+
+function pickup(s,j) {
+  const f=j.recovery;
+  return `<div class="ticket">${cargo(j.brand)}${logoTag(j.brand)}<b>${ticket(s,j)} · ${clock(s,j)}</b>
+    <p>${routeName(f)}</p></div>
+    <p>Bring it back to ${from(f)}, then sort it again for ${j.path[j.stage].town}. The original deadline still applies.</p>
+    ${b('load',j.id,vehicle(f.mode)+' Load pickup on '+modes[f.mode].fleet.toLowerCase(),'gold')}
+    ${b('close',0,'Collect later','link')}`;
+}
+
 function details(s,j) {
-  const f=current(j);
+  const f=outbound(j);
   const working=j.status==='ready';
   if(j.issue && working) return traceCase(s,j);
   const c=carriers[j.brand];
@@ -47,9 +62,15 @@ function details(s,j) {
   }).join('');
   return `<div class="ticket">${cargo(j.brand)}${logoTag(j.brand)}<b>${j.cargo}</b>
     <p>${j.size} slot${j.size===2?'s':''} · ${clock(s,j)} · From ${j.from}</p></div>
+    ${(j.detours??[]).map(d=>note(d.returned?'Recovered from '+d.stop.town:'Collect in '+d.stop.town,
+      modes[d.stop.mode].fleet+' · '+d.stop.town+' → '+from(d.stop)+(d.returned?' · Back at depot':''))).join('')}
     <ol class="route">${stops}</ol>
+    ${working && !j.recovery?`<div class="bay-picker">
+      <h3>Load on a vehicle</h3>
+      <p>Current bay · ${modes[f.mode].title} to ${f.town}</p>
+      <div>${modes.map((m,i)=>b('loadOn',i,vehicle(i)+m.title,'option'+(i===f.mode?' assigned':''))).join('')}</div></div>`:''}
     ${note('Carrier bonus',c.rule)}
-    ${working?b('load',j.id,s.selected.includes(j.id)?'Unload parcel':staged(s,j)?'Resume load':'Load for '+f.town,'gold'):''}
+    ${working && (staged(s,j)||j.recovery)?b('load',j.id,s.selected.includes(j.id)?'Unload parcel':staged(s,j)?'Resume load':'Load pickup for '+f.town,'gold'):''}
     ${j.status!=='done'?b('pin',j.id,icon('pin')+' Follow '+ticket(s,j)):''}
     ${j.status!=='done'?b('follow',j.id,['belt','waiting'].includes(j.status)?'Find on belt':'View '+from(f)+' · '+modes[f.mode].title):''}
     ${b('manifest',0,'All parcels','link')}`;
@@ -57,12 +78,12 @@ function details(s,j) {
 function routePages(s,frame) {
   const active=new Map();
   for(const j of s.jobs) if(j.status==='ready' || j.status==='moving') {
-    const f=current(j);
+    const f=outbound(j);
     if(f.hub!==s.home)active.set(frameKey(f),j);
   }
   return `<p>Viewing ${from(frame)} · ${frame.mode<0?'Sorting floor':modes[frame.mode].title}. Partly loaded vehicles stay parked when you change routes.</p>
     ${b('view',-1,icon('depot')+' Sorting floor')}
-    ${active.size?'<h3>Connecting routes</h3>'+Array.from(active.values(),j=>b('follow',j.id,routeName(current(j))+' · '+modes[current(j).mode].title)).join(''):''}
+    ${active.size?'<h3>Connecting routes</h3>'+Array.from(active.values(),j=>b('follow',j.id,routeName(outbound(j))+' · '+modes[outbound(j).mode].title)).join(''):''}
     <h3>${counties[s.home].hub} routes</h3>
     ${modes.map((mode,i)=>row('<b>'+mode.title+' · '+mode.fleet+'</b><small>'+mode.verb+'</small>',b('view',i,'View'))).join('')}
     ${b('atlas',0,'All 21 counties','gold')}`;
@@ -116,7 +137,7 @@ function briefing(s) {
     ${s.rush?note('Rush shift','Tighter deadlines. Every on-time stop pays 60% extra.'):''}
     ${note('Get all '+s.jobs.length+' parcels delivered','One star for finishing, two for '+goal(s)+' on time and three for a perfect shift. Each star pays 100 coins.')}
     ${row(logoTag(s.partner)+'<p>Deliver '+partnerGoal(s)+' partner parcels on time for 150 extra coins.</p>',bar(s.partnerCount,partnerGoal(s)))}
-    ${note('Sorting team',s.sortedCount+' sorted · '+s.errors+' missed bays · '+s.sortPay+' coins')}
+    ${note('Sorting team',s.sortedCount+' sorted · '+s.errors+' misrouted · '+s.sortPay+' coins')}
     ${note('Overseas circuit',overseas[s.world][0]+' · Choose any circuit after each shift.')}
     ${row('On time · '+s.onTime+'/'+s.jobs.length,bar(s.onTime,s.jobs.length))}
     ${row('Best streak this shift','<b>'+s.longest+'</b>')}${row('Earnings',money(s.sales))}
@@ -127,7 +148,8 @@ function result(s,draft,practice) {
   const title=['','All delivered','Great shift','Perfect shift'][s.result.medals];
   return `<div class="victory"><div class="stars">${[1,2,3].map(i=>'<span class="'+(s.result.medals>=i?'won':'')+'">'+icon('star')+'</span>').join('')}</div>
     <h3>${title}!</h3><span>${s.onTime}/${s.jobs.length} on time · ${s.longest} best streak</span></div>
-    ${row('Sorting · '+s.sortedCount+' parcels',money(s.sortPay))}${row('Routes and bonuses',money(s.sales-s.sortPay))}${row(s.result.seal?'Stars + new gold seal':'Star reward',money(s.result.reward))}
+    ${row('Sorting · '+s.sortedCount+' parcels',money(s.sortPay))}
+    ${row('Cases solved','<b>'+s.helped+' · '+s.errors+' misrouted</b>')}${row('Routes and bonuses',money(s.sales-s.sortPay))}${row(s.result.seal?'Stars + new gold seal':'Star reward',money(s.result.reward))}
     ${s.newHubs.length?note('New hubs served',s.newHubs.map(i=>counties[i].hub).join(' · ')):''}
     ${practice?b('return',0,'Return to career','gold'):''}
     <h3>Plan day ${s.day+1}</h3>
@@ -150,11 +172,12 @@ function garage(s) {
   ${b('close',0,s.result?'Plan tomorrow':'Back to work','link')}`;
 }
 function guide() {
-  return note('1. Sort incoming parcels','Your crew scans the labels. Select any box and tap the bay that matches its vehicle, or drag the box there. Every third correct sort pays 20 coins. A wrong bay breaks the sorting chain.')+
+  return note('1. Sort incoming parcels','Your crew scans the labels. Select any box and tap the bay that matches its vehicle, or drag the box there. Every third new sort pays 20 coins. Wrong bays send parcels to the wrong stop.')+
     note('2. Set priorities','Scan urgent orders, transfers, express or high-value cargo first. Tap Scan to help. When space runs out, make a departure. You must still sort each scanned parcel.')+
-    note('3. Plan several loads','Tap sorted cards in stop order or use Quick load. A crate marked ×2 needs two slots. Changing routes parks the previous load. Tap a card marked P to return. Tap an active card to unload it.')+
+    note('3. Plan several loads','Tap sorted cards in stop order, then Send. The depot uses each parcel’s bay. A route map loads its own vehicle for parcels at that hub. Tap again to unload. A ×2 crate takes two slots. Tap P to resume a parked load. Tap the info button to change vehicles.')+
     note('4. Follow a delivery','The first departure starts the clock. Open Parcels, choose a ticket and tap Follow. The same ticket needs a new sort at every transfer. Local pickups reach the depot when the van returns.')+
-    note('5. Keep the chain going','Three on-time stops charge Turbo. Tap the bolt before sending or open a moving vehicle to halve remaining travel time. A late stop breaks your streak.')+
+    note('5. Investigate ! cards','Read the clues. A wrong answer costs 4 seconds. If you sent a parcel the wrong way, send a pickup to bring it back, then sort it again.')+
+    note('6. Keep the chain going','Three on-time stops charge Turbo. Tap the bolt before sending or open a moving vehicle to halve remaining travel time. A late stop breaks your streak.')+
     note('Keyboard','D switches between depot and routes. Z, X, C and V sort to the four bays. Use 1–9 for sorted parcels, Space to send when no control has focus, T for turbo and P to pause.')+
     b('brands',0,'Meet the carriers','gold')+b('close',0,'Back to work','link');
 }
@@ -179,7 +202,7 @@ export function renderPage({s,frame,prefs,stored,draft,practice},page,id) {
     }
     case 'town': {
       const name=points(s,frame.hub,frame.mode)[id];title=name;
-      const list=s.jobs.filter(j=>current(j).town===name);
+      const list=s.jobs.filter(j=>outbound(j).town===name);
       html=note('On-time stops · '+(s.collection[name]||0),list.length?'Parcels on today’s manifest':'No scheduled stops here today.')+manifest(s,list)+b('close',0,'Back to routes','gold');break;
     }
     case 'layers':title='Route maps';html=routePages(s,frame);break;
@@ -198,9 +221,11 @@ export function renderPage({s,frame,prefs,stored,draft,practice},page,id) {
         manifest(s,f.legs.filter(l=>l.id!==undefined).map(l=>s.jobs[l.id]))+
         (f.boost?'':b('accelerate',id,icon('bolt')+'Turbo · '+s.charge+'/3','option',s.charge!==3))+b('watch',id,'Watch route','gold');break;
     }
+    case 'pickup':
+      title='Found in '+s.jobs[id].recovery.town;html=pickup(s,s.jobs[id]);break;
     case 'details':{
       const j=s.jobs[id];
-      title=j.issue && j.status==='ready'?j.issue:ticket(s,j);
+      title=j.issue && j.status==='ready'?(j.detours?.length?'Misrouted · ':'')+j.issue:ticket(s,j);
       html=details(s,j);break;
     }
     case 'brands':title='Carriers';html=carriersPage(s)+b('close',0,'Close','gold');break;

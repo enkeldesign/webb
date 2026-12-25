@@ -1,5 +1,5 @@
 import { carriers, counties, modes, points } from './runtime/atlas.js';
-import { activate, arrange, belt, focused, restore, sortParcel, staged, through, routeName, accelerate, advance, assist, buy, capacity, current, dueIn, finalStop, frameKey, free, load, newGame, nextShift, plan, quote, ready, send, slotCount, suggested, trace, workers } from './runtime/game.js';
+import { activate, arrange, belt, focused, restore, sortParcel, staged, through, routeName, accelerate, advance, assist, buy, capacity, current, dueIn, finalStop, frameKey, free, load, newGame, nextShift, plan, quote, ready, send, slotCount, loadOn, outbound, ticket, trace, workers } from './runtime/game.js';
 import { cargo, icon, logo, logoTag } from './runtime/icons.js';
 import { lesson, coachHTML, teamHTML, scannerHTML, intakeHTML, bayHTML, vehicle } from './runtime/depot.js';
 import { MapView } from './runtime/map.js';
@@ -9,10 +9,14 @@ const $=id=>document.getElementById(id);
 const storageKey='postal.routebook.1';
 const prefersStill=matchMedia('(prefers-reduced-motion: reduce)');
 let prefs={sound:true,still:prefersStill.matches,speed:1};
-let s,stored=true,career=null;
+let s,stored=true,career=null,introduce=false;
 try {
   const snapshot=JSON.parse(localStorage.getItem(storageKey));
-  if(snapshot?.s) {s=restore(snapshot.s); Object.assign(prefs,snapshot.prefs);}
+  if(snapshot?.s) {
+    introduce=[1,2].includes(snapshot.s.version);
+    s=restore(snapshot.s);
+    Object.assign(prefs,snapshot.prefs);
+  }
 } catch {stored=false;}
 s??=newGame();
 function save() {
@@ -30,7 +34,7 @@ const dialog=$('sheet');
 let frame={hub:s.home,mode:-1},modal='',param=0,toastTimer,summaryTimer;
 let draft={home:s.home,world:s.world,partner:s.partner,rush:Number(s.rush)};
 const base=()=>({hub:s.home,mode:0});
-if(s.selected.length) frame=current(load(s)[0]);
+if(s.selected.length) frame=outbound(load(s)[0]);
 function say(message) {
   clearTimeout(toastTimer);
   $('toast').textContent=message;
@@ -71,11 +75,11 @@ function stops() {
   const {g}=scene;
   if (frame.mode<0) {content($('towns'),'');return;}
   const route=plan(s);
-  const items=ready(s).filter(j=>frameKey(current(j))===frameKey(frame));
+  const items=ready(s).filter(j=>frameKey(outbound(j))===frameKey(frame));
   const names=[...points(s,frame.hub,frame.mode),counties[frame.hub].hub];
   const html=names.map((name,i)=>{
     const [x,y]=g.pts[i];
-    const jobs=items.filter(j=>current(j).point===i);
+    const jobs=items.filter(j=>outbound(j).point===i);
     const chosen=jobs.find(j=>s.selected.includes(j.id));
     const status=i===6?'hub':chosen?'picked':jobs.length?'available':'away';
     const leg=chosen&&route?.legs.find(l=>l.collect===chosen.id || l.id===chosen.id);
@@ -89,14 +93,14 @@ function stops() {
 
 function card(j) {
   const f=current(j),sel=s.selected.indexOf(j.id),wide=f.town.length;
-  const level=f.mode?modes[f.mode].title:'';
-  const origin=f.pickup?'Pick up':f.hub===s.home?'':counties[f.hub].hub;
+  const service=outbound(j).mode;
+  const origin=j.recovery?'Collect':f.pickup?'Pick up':f.hub===s.home?'':counties[f.hub].hub;
   const desc=carriers[j.brand].name+' to '+f.town+(j.issue?', trace required':', '+j.size+' slots');
   const parked=staged(s,j)&&sel<0;
   return `<div class="card" data-job="${j.id}">
-    <button class="pick ${origin?'transfer':''} ${sel>=0?'selected':parked?'parked':''} ${j.issue?'problem':''}" data-do="pick" data-id="${j.id}" data-focus="pick${j.id}" aria-pressed="${sel>=0}" aria-label="${desc}">
+    <button class="pick ${origin?'transfer':''} ${sel>=0?'selected':parked?'parked':''} ${j.issue?'problem':''} ${j.recovery?'recall':''}" data-do="pick" data-id="${j.id}" data-focus="pick${j.id}" aria-pressed="${sel>=0}" aria-label="${desc}">
     ${logoTag(j.brand)}${cargo(j.brand)}
-    ${sel>=0?'<b class="mark">'+(sel+1)+'</b>':parked?'<b class="mark">P</b>':j.issue?'<b class="mark issue">!</b>':level?'<b class="mark">'+vehicle(f.mode)+'</b>':''}
+    ${sel>=0?'<b class="mark">'+(sel+1)+'</b>':parked?'<b class="mark">P</b>':j.issue?'<b class="mark issue">!</b>':'<b class="mark">'+vehicle(service)+'</b>'}
     ${j.size>1?'<b class="mark size">×2</b>':''}
     ${origin?'<span class="origin">'+origin+(f.pickup?'':' →')+'</span>':''}
     <strong class="name ${wide>=12?'wide':wide>=9?'long':''}">${f.town}</strong>
@@ -111,7 +115,7 @@ function cards() {
   const jobs=ready(s),orders=$('orders');
   // Empty slots become a live view of the belt while dispatching on a map.
   const waiting=[...belt(s),...s.jobs.filter(j=>j.status==='waiting')];
-  const key=jobs.map(j=>[j.id,j.stage,j.issue,quote(s,j),staged(s,j)]).join('|')+':'+s.selected+':'+s.served+':'+frame.mode+':'+waiting.map(j=>[j.id,j.stage,j.status]);
+  const key=jobs.map(j=>[j.id,j.stage,j.issue,outbound(j).mode,!!j.recovery,quote(s,j),staged(s,j)]).join('|')+':'+s.selected+':'+s.served+':'+frameKey(frame)+':'+waiting.map(j=>[j.id,j.stage,j.status]);
   if(orders.dataset.key===key)return;
   orders.dataset.key=key;
   const ghosts=Array.from({length:Math.max(0,4-jobs.length)},(_,i)=>{
@@ -147,44 +151,42 @@ function tickLabels() {
       el.textContent=value;
       node.querySelector('.pick').classList.toggle('urgent',sec<=10);
       node.querySelector('.timer i').style.transform='scaleX('+Math.min(1,Math.max(0,sec/j.window))+')';
-      const desc=(staged(s,j)&&!s.selected.includes(j.id)?'Parked load. ':'')+carriers[j.brand].name+(current(j).pickup?' pickup in ':' to ')+current(j).town+', '+j.size+' slots, '+value+', '+quote(s,j)+' coins'+(j.issue?', trace required':'');
+      const vehicleName=frame.mode>=0 && frame.hub===current(j).hub && !j.recovery && !staged(s,j)?
+        'Load on '+modes[frame.mode].fleet: modes[outbound(j).mode].fleet;
+      const desc=(staged(s,j)&&!s.selected.includes(j.id)?'Parked load. ':'')+carriers[j.brand].name+(current(j).pickup?' pickup in ':' to ')+current(j).town+', '+vehicleName+', '+j.size+' slots, '+value+', '+quote(s,j)+' coins'+(j.issue?', trace required':'');
       node.querySelector('.pick').setAttribute('aria-label',desc);
     }
   }
 }
 
-function forecast() {
-  const local=(j)=>frameKey(current(j))===frameKey(frame);
-  const parked=ready(s).filter(j=>staged(s,j));
-  const picks=suggested(s,frame);
-  const stagedHere=parked.find(local);
-  if(stagedHere)return [stagedHere];
-  return picks.length?picks:parked.slice(0,1);
-}
-
 function actions() {
-  const route=plan(s),jobs=load(s),suggestion=route?null:forecast()[0];
-  const mode=route?.mode??(suggestion?current(suggestion).mode:Math.max(0,frame.mode));
+  const route=plan(s),jobs=load(s),stocked=ready(s);
+  const problem=stocked.find(j=>j.issue);
+  const idleMode=frame.mode>=0?frame.mode:stocked.length?outbound(stocked[0]).mode:0;
+  const mode=route?.mode??idleMode;
   const slots=capacity(s,mode),n=slotCount(jobs),fleet=modes[mode].fleet;
   const busy=!free(s,mode);
   const sec=busy?Math.ceil(Math.min(...s.flights.filter(f=>f.mode===mode).map(f=>f.end-s.time))):0;
   const eta=route?.legs.filter(l=>l.id!==undefined);
-  const extra=eta?.reduce((total,leg)=>total+(leg.late?0:leg.extra),0);
+  const extra=eta?.reduce((total,leg)=>total+(leg.late||s.jobs[leg.id].assignment?0:leg.extra),0);
   const late=eta?.some(l=>l.late);
-  let caption=!s.started?'Tap parcels to load your van':s.streak>1?s.streak+' on time in a row!':'Pick stops in delivery order';
+  let caption=!s.started?'Tap a card to load it':s.streak>1?s.streak+' on time in a row!':'Pick stops in delivery order';
   if(s.started && !ready(s).length) caption=s.served===s.jobs.length?'All delivered!':s.jobs.some(j=>j.status==='waiting')?'Visit the depot to help sort':'Last parcels on the way';
-  if(ready(s).some(j=>j.issue))caption='Tap ! to trace a parcel';
   if(!s.started && s.day>1) caption='Tap a parcel to see its route';
   if(s.rush && !route) caption="Rush · 60% more on time";
-  if(route) caption=late?'Late stop · try a different order':eta.map(l=>current(s.jobs[l.id]).town+' '+Math.ceil(l.end-s.time)+'s').join(' → ')+(extra?' · +'+extra:'');
-  const count=ready(s).length;
+  if(route) caption=late?'Late stop · try a different order':eta.map(l=>outbound(s.jobs[l.id]).town+' '+Math.ceil(l.end-s.time)+'s').join(' → ')+(extra?' · +'+extra:'');
+  const count=stocked.length;
   const unsorted=belt(s).length, queued=s.jobs.some(j=>j.status==='waiting');
   const onFloor=frame.mode<0;
   if(!count && (unsorted||queued))caption=unsorted?(onFloor?'Sorted parcels land here':unsorted+' to sort at the depot'):'Team scanning…';
-  if(!route && count && onFloor && !ready(s).some(j=>j.issue))caption=s.sortChain>1?s.sortChain+' sorted in a row · '+s.sortPay+' earned':'Load a parcel or keep sorting';
+  if(!route && count && onFloor)caption=s.sortChain>1?s.sortChain+' in a row · '+s.sortPay+' earned':'Tap cards in stop order';
   if(!route && Object.keys(s.parked).length)caption='Tap P to resume a parked load';
-  const emptyLabel=unsorted?(onFloor?'Find bay':'Depot · '+unsorted):queued?'Help scan':'Track fleet';
-  const command=busy&&route?'Back in '+sec+'s':!count?emptyLabel:!route?(suggestion?(staged(s,suggestion)?'Resume load':'Quick load'):'Trace parcel'):'Send '+fleet.toLowerCase();
+  if(!route && !onFloor && stocked.some(j=>current(j).hub===frame.hub && !staged(s,j)))caption='Tap cards to load this '+fleet.toLowerCase();
+  if(!route && problem)caption='Tap ! to investigate';
+  if(!route && !problem && stocked.some(j=>j.recovery))caption='Load Collect to bring it back';
+  const emptyLabel=unsorted?(onFloor?'Tap a bay':'Depot · '+unsorted):queued?'Help scan':'Track fleet';
+  const command=route?(busy?'Back in '+sec+'s':'Send '+fleet.toLowerCase()):problem?'Trace parcel':count?'Tap a parcel':emptyLabel;
+  const instruction=!route && !problem && (count || (unsorted && onFloor));
   content($('prompt'),`<button data-do="manifest" data-focus="manifest" aria-label="All parcels and tracking">${icon('package')}<strong>Parcels${count>4?' ('+count+')':''}</strong>${icon('down')}</button><i class="divider"></i><span>${caption}</span>${count>4?btn('more',0,'Scroll parcels','More ›','homebtn'):''}`);
   const boost=s.charge===3;
   const stock=Array.from({length:slots},(_,i)=>'<i class="slot '+(i<n?'filled':'')+'">'+icon(i<n?'package':'plus')+'</i>').join('');
@@ -195,13 +197,14 @@ function actions() {
       <span class="slots">${stock}</span>
     </div>
     <button class="power ${boost?'active':''} ${s.boost?'armed':''}" data-do="boost" data-focus="boost" aria-pressed="${s.boost}" aria-label="Turbo, ${s.charge} of 3 charges">${icon('bolt')}<span>${s.boost?'Turbo on':boost?'Use turbo':'Turbo'}</span><span class="cells">${cells}</span></button>
-    <button class="gold" id="send" data-do="send" data-focus="send" ${busy && route?'disabled':''}>${command}${icon(busy&&route?'clock':'arrow')}</button>`);
+    ${instruction?`<span class="instruction" id="send">${command}</span>`:
+      `<button class="gold" id="send" data-do="send" data-focus="send" ${busy && route?'disabled':''}>${command}${icon(busy&&route?'clock':'arrow')}</button>`}`);
 }
 
 function traffic() {
   const active=s.flights.map(f=>{
     const route=f.legs.find(l=>(l.id!==undefined&&!l.done)||(l.collect!==undefined&&l.end>s.time));
-    const text=route?(route.to===6?counties[f.hub].hub:current(s.jobs[route.collect??route.id]).town):'Return';
+    const text=route?(route.to===6?counties[f.hub].hub:outbound(s.jobs[route.collect??route.id]).town):'Return';
     return btn('flight',f.run,'Track '+modes[f.mode].fleet+' to '+text,vehicle(f.mode)+'<span>'+text+'</span>'+Math.ceil((route?.end??f.end)-s.time)+'s','raised moving');
   }).join('');
   content($('traffic'),active);
@@ -231,7 +234,7 @@ function floor() {
 function coaching() {
   const step=lesson(s,frame);
   const coach=$('coach');
-  const html=coachHTML(step,btn);
+  const html=coachHTML(step,btn,!!career);
   coach.hidden=!step;
   content(coach,html);
   const target=step?.target?document.querySelector(step.target):null;
@@ -259,6 +262,7 @@ function render() {
 }
 function look(f) {
   if(frameKey(f)!==frameKey(frame)) {
+    if(f.mode>=0)activate(s,f);
     $('toast').textContent='';
     $('notes').replaceChildren();
     frame={hub:f.hub,mode:f.mode};
@@ -295,17 +299,17 @@ dialog.addEventListener('click',e=>{
 function select(id) {
   const job=s.jobs[id];
   if(job.issue) { openPage('details',id);return; }
-  const problem=arrange(s,id);
+  const problem=arrange(s,id,frame);
   if(problem) {say('Vehicle full. Send it or tap a parcel to unload.');return;}
   play('stamp');
-  if(frame.mode>=0)look(current(job));
+  if(frame.mode>=0)look(outbound(job));
   reveal='[data-do="pick"][data-id="'+id+'"]';
 }
 
 function locate(id) {
   const j=s.jobs[id];
   if(!j)return;
-  const f=current(j);
+  const f=outbound(j);
   if(j.status==='belt'||j.status==='waiting') {
     look({hub:f.hub,mode:-1});
     if(j.status==='belt') {
@@ -313,7 +317,7 @@ function locate(id) {
       reveal='[data-do="belt"][data-id="'+id+'"]';
     }
   } else {
-    if(j.status==='ready')activate(s,f);
+    if(j.status==='ready' && frameKey(f)===frameKey(frame))activate(s,f);
     look(f);
     reveal='[data-do="pick"][data-id="'+id+'"]';
   }
@@ -322,14 +326,10 @@ function sort(id,lane) {
   const j=s.jobs[id];
   const result=sortParcel(s,id,lane);
   if(!result)return;
-  if(!result.ok) {
-    say('Try '+modes[result.mode].title+' for the '+modes[result.mode].fleet.toLowerCase()+'.');
-    return;
-  }
   play('stamp');
   $('toast').textContent='';
   const box=document.querySelector('[data-do="sort"][data-id="'+lane+'"]').getBoundingClientRect();
-  reward(box.x+box.width/2,box.y,'+'+result.amount,true);
+  if(result.amount)reward(box.x+box.width/2,box.y,'+'+result.amount,true);
   $('events').textContent=current(j).town+' sorted to '+modes[lane].title+'. '+result.amount+' coins.';
   reveal='[data-job="'+id+'"]';
   $('sorting').scrollLeft=0;
@@ -337,31 +337,16 @@ function sort(id,lane) {
 
 function dispatch() {
   if(!s.selected.length) {
-    if(!ready(s).length) {
-      if(belt(s).length) {
-        const j=focused(s),f=current(j);
-        const here=frame.mode===-1;
-        locate(j.id);
-        if(here) {
-          const bay=$('bays').querySelector('[data-id="'+f.mode+'"]');
-          if(!prefs.still)bay.animate([{background:'#ffda56'},{background:'#fff9e6'}],{duration:540,iterations:3});
-          say(f.town+' · Tap '+modes[f.mode].title+' for the '+modes[f.mode].fleet.toLowerCase()+'.');
-        }
-      } else if(s.jobs.some(j=>j.status==='waiting')) {
+    const problem=ready(s).find(j=>j.issue);
+    if(problem)openPage('details',problem.id);
+    else if(!ready(s).length) {
+      if(belt(s).length)locate(focused(s).id);
+      else if(s.jobs.some(j=>j.status==='waiting')) {
         look({hub:s.home,mode:-1});
         const scanner=workers(s)[0];
         if(scanner)assist(s,scanner);
-      }
-      else openPage('manifest');
-      return;
+      } else openPage('manifest');
     }
-    const picks=forecast();
-    if(!picks.length) {select(ready(s)[0].id);return;}
-    for(const j of picks)arrange(s,j.id);
-    if(frame.mode>=0)look(current(picks[0]));
-    play('stamp');
-    reveal='[data-do="pick"][data-id="'+picks[0].id+'"]';
-    $('events').textContent='Ready to send to '+load(s).map(j=>current(j).town).join(', ');
     return;
   }
   const watch=s.selected.includes(s.coaching?through(s)?.id:s.pinned);
@@ -372,7 +357,7 @@ function dispatch() {
   $('orders').scrollLeft=0;
   const n=f.legs.filter(l=>l.id!==undefined).length;
   $('events').textContent=modes[f.mode].fleet+' dispatched with '+n+' parcels.';
-  if(f.full && !watch) say(f.boost?'Turbo! Half travel time':'Full load! +10 per on-time stop');
+  if(f.full && !watch && !f.legs.some(l=>s.jobs[l.id]?.recovery||s.jobs[l.id]?.assignment))say(f.boost?'Turbo! Half travel time':'Full load! +10 per on-time stop');
 }
 
 function act(action,id) {
@@ -383,8 +368,8 @@ function act(action,id) {
       const job=focused(s);
       if(job)sort(job.id,id);
       else {
-        const parcel=ready(s).find(j=>current(j).mode===id);
-        const f=parcel?current(parcel):{hub:s.home,mode:id};
+        const parcel=ready(s).find(j=>outbound(j).mode===id);
+        const f=parcel?outbound(parcel):{hub:s.home,mode:id};
         activate(s,f);look(f);
       }
       break;
@@ -396,7 +381,7 @@ function act(action,id) {
     case 'practice':
       if(!career)career={s,frame,draft};
       $('orders').dataset.key='';
-      s=newGame(771);
+      s=newGame();
       draft={home:0,world:0,partner:0,rush:0};
       frame={hub:0,mode:-1};close();break;
     case 'return':
@@ -419,10 +404,10 @@ function act(action,id) {
       if(s.charge<3)say('Three on-time stops charge a double-speed run.');
       else {s.boost=!s.boost; play('stamp');}break;
     case 'floor': look({hub:s.home,mode:-1});break;
-    case 'backMap': look(s.selected.length?current(load(s)[0]):base());break;
+    case 'backMap': look(s.selected.length?outbound(load(s)[0]):base());break;
     case 'town': {
       if(id===6) {look({hub:frame.hub,mode:-1});break;}
-      const here=ready(s).filter(j=>frameKey(current(j))===frameKey(frame) && current(j).point===id);
+      const here=ready(s).filter(j=>frameKey(outbound(j))===frameKey(frame) && outbound(j).point===id);
       const j=here.find(j=>s.selected.includes(j.id))??here[0];
       if(j) select(j.id); else openPage('town',id);
       break;
@@ -430,19 +415,36 @@ function act(action,id) {
     case 'priority':s.priority=id;s.teamSet=true;play('stamp');break;
     case 'assist':assist(s,s.jobs[id]);play('stamp');break;
     case 'close':close();break;
-    case 'view':close();if(id>=0)activate(s,{hub:s.home,mode:id});look({hub:s.home,mode:id});break;
+    case 'view':close();look({hub:s.home,mode:id});break;
     case 'follow':close();locate(id);break;
     case 'accelerate':
       if(accelerate(s,id)) {play('horn');look(s.flights.find(f=>f.run===id));close();say('Turbo! Remaining travel time halved.');}
       break;
     case 'watch':close();look(s.flights.find(f=>f.run===id)??base());break;
+    case 'loadOn':{
+      const j=s.jobs[param], problem=loadOn(s,param,id);
+      close();
+      if(problem)say('Vehicle full. Unload a parcel first.');
+      else {
+        if(frame.mode>=0)look(outbound(j));
+        reveal='[data-job="'+j.id+'"]';
+        play('stamp');
+      }
+      break;
+    }
     case 'load': close();select(id);break;
     case 'trace':{
-      const j=s.jobs[param],f=current(j);
-      if(trace(s,param,points(s,f.hub,f.mode)[id])) {
-        close(); if(frame.mode>=0)look(f); play('ding');
-        say(j.mistake?'Label fixed · ready to load':'Parcel found! +35');
-      }else openPage('details',param);
+      const j=s.jobs[param];
+      if(trace(s,param,id)) {
+        play('ding');
+        reveal='[data-job="'+j.id+'"]';
+        if(j.recovery)openPage('pickup',j.id);
+        else {
+          close();
+          if(frame.mode>=0)look(outbound(j));
+          say(j.mistake?'Case solved · ready to load':'Case solved! +35');
+        }
+      } else openPage('details',param);
       break;
     }
     case 'buy':{
@@ -526,7 +528,14 @@ function animate(now) {
   if(live) {
     const n=s.flights.length;
     const events=advance(s,delta*prefs.speed);
-    for(const ev of events) if(ev.type==='drop')drop(ev);
+    for(const ev of events) {
+      if(ev.type==='drop')drop(ev);
+      if(ev.type==='misroute') {
+        reveal='[data-job="'+ev.id+'"]';
+        say(ticket(s,s.jobs[ev.id])+' in '+ev.frame.town+' · Tap ! to trace');
+      }
+      if(ev.type==='recovered')say('Back at '+counties[ev.frame.hub].hub+' · Sort '+current(s.jobs[ev.id]).town+' again');
+    }
     if(events.length || n!==s.flights.length) {
       render();save();
       if(s.result) {
@@ -552,9 +561,16 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 window.addEventListener('pagehide',save);
-render();
-if(s.result)openPage('result');
-else if(s.started)openPage('pause');
+// Returning players see the new controls once on a practice belt.
+// The career is frozen underneath, and Skip immediately restores it.
+if(introduce && (s.day>1 || s.started || s.result || s.sortedCount || s.selected.length || !through(s))) {
+  act('practice',0);
+} else {
+  if(introduce) {s.coaching=true;s.pinned=null;save();}
+  render();
+  if(s.result)openPage('result');
+  else if(s.started)openPage('pause');
+}
 if(!stored)say('Storage unavailable · progress lasts this visit.');
 requestAnimationFrame(animate);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

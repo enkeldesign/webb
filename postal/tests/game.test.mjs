@@ -4,10 +4,13 @@ import { counties, carriers, modes, points, overseas, link } from '../runtime/at
 import {
   accelerate, advance, assist, buy, capacity, current, frameKey, free, goal, load,
   newGame, nextShift, plan, quote, ready, send, slotCount, startShift, toggle, trace,
-  upgrades, workers, activate, arrange, belt, focused, restore, sortParcel, staged, through, ticket, suggested,
+  upgrades, workers, activate, arrange, belt, focused, restore, sortParcel, staged, through, ticket, outbound, loadOn,
 } from '../runtime/game.js';
 
 import { lesson } from '../runtime/depot.js';
+import { assignCase, caseTypes } from '../runtime/cases.js';
+
+const answer=j=>j.caseFile.choices.indexOf(j.caseFile.target);
 
 const depot={hub:0,mode:-1};
 function sort(s,...ids) {
@@ -51,14 +54,13 @@ test('the first belt offers every mode and the crew cannot sort for the player',
   assert.equal(belt(s).length,5);
   assert.deepEqual(new Set(belt(s).map(j=>current(j).mode)),new Set([0,1,2,3]));
   assert.equal(toggle(s,0),'Unavailable');
-  assert.deepEqual(suggested(s,depot),[]);
+  assert.deepEqual(s.selected,[]);
   assert.equal(focused(s),s.jobs[0]);
   sort(s,4);
   assert.equal(sortParcel(s,4,3),null);
-  assert.deepEqual(sortParcel(s,2,0),{ok:false,mode:1});
-  assert.equal(s.errors,1);
-  assert.equal(s.sortChain,0);
-  assert.equal(focused(s),s.jobs[2]);
+  assert.equal(s.errors,0);
+  assert.equal(s.sortChain,1);
+  assert.equal(focused(s),s.jobs[0]);
   sort(s,2,0,1);
   assert.equal(s.sortPay,35);
   assert.equal(s.coins,185);
@@ -76,9 +78,9 @@ test('a shared van collects on its way back and the four handoffs keep one ticke
   assert.deepEqual(j.path.map(f=>[counties[f.hub].hub,f.town]),[
     ['Sundsvall','Söråker'],['Sundsvall','Gävle'],['Gävle','Stockholm'],['Stockholm','København']
   ]);
-  assert.match(lesson(s,depot).title,/1\/3/);
-  sort(s,0); assert.match(lesson(s,depot).title,/2\/3/);
-  sort(s,1); assert.match(lesson(s,depot).title,/3\/3/);
+  assert.match(lesson(s,depot).text,/Tap Local.*Timrå/);
+  sort(s,0); assert.match(lesson(s,depot).text,/Tap Local.*Söråker/);
+  sort(s,1); assert.match(lesson(s,depot).text,/Tap Timrå/);
   s.priority=1;s.teamSet=true;
   pick(s,0,1);
   const before=structuredClone(s);
@@ -134,7 +136,7 @@ test('a double crate fills a van and incompatible loads park independently acros
   s=restore(JSON.parse(JSON.stringify(s)));
   assert.equal(send(s).mode,3);
   assert(staged(s,s.jobs[0]));
-  assert.deepEqual(suggested(s,depot),[]);
+  assert.deepEqual(s.selected,[]);
   assert.equal(arrange(s,0),'');
   assert.deepEqual(s.selected,[1,0]);
   activate(s,current(s.jobs[2]));
@@ -176,7 +178,7 @@ test('an earlier active career keeps trips, timers, upgrades, coins and selected
   for(const field of ['parked','sortedCount','sortChain','sortPay','errors','coaching','teamSet','focusId','pinned'])delete old[field];
   old.version=1;
   const r=restore(old);
-  assert.equal(r.version,2);
+  assert.equal(r.version,3);
   for(const field of ['flights','selected','coins','levels','jobs','day','time'])assert.deepEqual(r[field],s[field]);
   assert.equal(r.coaching,false);
   assert.deepEqual(r.parked,{});
@@ -231,11 +233,12 @@ test('Chicago case keeps an ID, deadline, loss penalty and scan history across S
   sort(s,0);
   assert.equal(toggle(s,0),'Trace parcel');
   const due=j.due;
-  assert(!trace(s,0,'Malmö'));
-  assert(!trace(s,0,'Malmö'));
+  const correct=answer(j),miss=(correct+1)%4;
+  assert(!trace(s,0,miss));
+  assert(!trace(s,0,miss));
   assert.equal(j.due,due-4);
-  assert(trace(s,0,'Sundsvall'));
-  assert(!trace(s,0,'Sundsvall'));
+  assert(trace(s,0,correct));
+  assert(!trace(s,0,correct));
   assert.equal(s.sales,s.sortPay);
   pick(s,0);
   const journey=send(s);
@@ -305,7 +308,7 @@ function play(s) {
     sort(s,...belt(s).map(j=>j.id));
     for(const job of ready(s)) {
       if(!free(s,current(job).mode) || job.status!=='ready')continue;
-      if(job.issue) assert(trace(s,job.id,current(job).town));
+      if(job.issue) assert(trace(s,job.id,answer(job)));
       pick(s,job.id);
       for(const other of ready(s)) if(other!==job && !other.issue &&
         frameKey(current(other))===frameKey(current(job)) &&
@@ -374,17 +377,24 @@ test('long campaign covers every depot, all six circuits, weather and all four l
   assert.equal(weather.size,6);
 });
 
-test('quick load suggests an editable express pair without starting the shift',async()=>{
-  const s=newGame();sort(s,0,1);
-  const picks=suggested(s,{hub:0,mode:0});
-  assert.equal(picks[0].brand,1);
-  assert.equal(picks.length,2);
+test('the automatic tutorial tracks only manual loads and can be dismissed',()=>{
+  const s=newGame();
+  assert(s.coaching);
+  sort(s,0,1);
+  assert.equal(send(s),null);
+  assert.equal(lesson(s,depot).id,0);
+  assert.equal(arrange(s,0),'');
+  assert.deepEqual(s.selected,[0]);
+  assert.equal(lesson(s,depot).id,1);
+  assert.equal(arrange(s,1),'');
+  assert.deepEqual(s.selected,[0,1]);
+  assert.equal(lesson(s,depot).target,'#send');
   assert.equal(s.started,false);
-  assert.deepEqual(s.selected,[]);
-  for(const j of picks)pick(s,j.id);
   assert.equal(plan(s).full,true);
-  pick(s,picks[1].id);
+  pick(s,1);
   assert.equal(plan(s).full,false);
+  s.coaching=false;
+  assert.equal(lesson(s,depot),null);
 });
 
 test('all 21 home depots, contracts and overseas circuits are available at the first day change',()=>{
@@ -398,5 +408,232 @@ test('all 21 home depots, contracts and overseas circuits are available at the f
     assert.equal(next.coaching,false);
     assert.equal(through(next).path.length,4);
     assert.equal(new Set(belt(next).map(j=>current(j).mode)).size,4);
+  }
+});
+
+test('a wrong bay creates a case at the actual stop and a manual round trip back to the original belt',()=>{
+  let s=newGame(2167);
+  const due=s.jobs[0].due;
+  assert(sortParcel(s,0,1).ok);
+  assert.equal(current(s.jobs[0]).town,'Timrå');
+  assert.equal(outbound(s.jobs[0]).town,'Östersund');
+  assert.equal(s.errors,0);
+  pick(s,0);
+  const truck=send(s);
+  assert.equal(truck.mode,1);
+  advance(s,truck.legs[0].end-.05);
+  assert.equal(s.jobs[0].issue,'');
+  assert.equal(s.errors,0);
+  const events=advance(s,.1);
+  assert.equal(events.at(-1).type,'misroute');
+  assert.equal(s.errors,1);
+  assert.equal(s.served,0);
+  assert.equal(s.jobs[0].log.length,0);
+  assert.equal(s.streak,0);
+  assert.equal(s.charge,0);
+  assert.deepEqual(s.collection,{});
+  assert.equal(s.sales,5);
+  assert.equal(toggle(s,0),'Trace parcel');
+  const file=structuredClone(s.jobs[0].caseFile),miss=(answer(s.jobs[0])+1)%4;
+  assert(!trace(s,0,miss));
+  s=restore(JSON.parse(JSON.stringify(s)));
+  const j=s.jobs[0];
+  assert.deepEqual(j.caseFile.choices,file.choices);
+  assert(!trace(s,0,miss));
+  assert.equal(j.due,due-4);
+  assert(trace(s,0,answer(j)));
+  assert.equal(current(j).town,'Östersund');
+  assert.equal(j.recovery.pickup,true);
+  assert.equal(s.selected.length,0);
+  assert.equal(s.sales,5);
+  assert(loadOn(s,0,0));
+  pick(s,0);assert.equal(send(s),null);
+  advance(s,6);
+  const recovery=send(s);
+  assert.equal(recovery.legs[0].collect,0);
+  advance(s,recovery.legs[0].end-s.time+.1);
+  assert.equal(j.status,'moving');
+  assert.equal(j.log.length,0);
+  assert(advance(s,13).some(e=>e.type==='recovered'));
+  assert.equal(j.status,'belt');
+  assert.equal(current(j).town,'Timrå');
+  assert.equal(j.due,due-4);
+  assert.equal(sortParcel(s,0,0).amount,0);
+  assert.equal(s.sales,5);
+  pick(s,0);send(s);advance(s,6);
+  assert.equal(s.served,1);
+  assert.equal(s.onTime,1);
+  assert.equal(j.detours.length,1);
+  assert.equal(j.log.length,1);
+  assert.deepEqual(s.collection,{'Timrå':1});
+});
+
+test('manual vehicle changes work with parked loads, full vehicles and corrections before departure',()=>{
+  const s=newGame(47);
+  sort(s,0,1,2,3,4);
+  assert.equal(loadOn(s,0,1),'');
+  assert.equal(arrange(s,2),'');
+  assert.deepEqual(s.selected,[0,2]);
+  assert.equal(arrange(s,3),'');
+  assert.equal(arrange(s,4),'');
+  const snapshot=structuredClone(s);
+  assert.equal(loadOn(s,3,1),'No room');
+  assert.deepEqual(s,snapshot);
+  assert.equal(loadOn(s,0,0),'');
+  assert.deepEqual(s.parked['0-1'],[2]);
+  assert.deepEqual(s.selected,[0]);
+  assert.equal(outbound(s.jobs[0]),current(s.jobs[0]));
+  assert.equal(loadOn(s,0,0),'');
+  assert.deepEqual(s.selected,[0]);
+  send(s);
+  assert(loadOn(s,0,3));
+  advance(s,5);
+  assert.equal(s.errors,0);
+  assert.equal(s.served,1);
+});
+
+test('two misloaded parcels can share a recovery truck and keep separate deadlines',()=>{
+  const s=newGame();
+  sort(s,0,1);
+  for(const id of [0,1])assert.equal(loadOn(s,id,1),'');
+  assert.equal(send(s).mode,1);advance(s,20);
+  assert.equal(s.errors,2);
+  assert.equal(s.served,0);
+  assert.notEqual(s.jobs[0].caseFile.type,s.jobs[1].caseFile.type);
+  for(const id of [0,1]) {
+    const j=s.jobs[id];
+    assert(trace(s,id,answer(j)));pick(s,id);
+  }
+  const trip=send(s);
+  assert.equal(trip.legs.filter(l=>l.collect!==undefined).length,2);
+  advance(s,trip.end-s.time-1);
+  assert.equal(s.jobs[0].status,'moving');
+  assert.equal(s.jobs[1].status,'moving');
+  advance(s,12);
+  for(const id of [0,1]){
+    assert.equal(s.jobs[id].status,'belt');
+    assert.equal(s.jobs[id].stage,0);
+    assert.equal(s.jobs[id].due,s.jobs[id].window);
+    assert.equal(s.jobs[id].log.length,0);
+  }
+  play(s);
+});
+
+test('all six case families rotate, have a unique answer and survive reopening',()=>{
+  const s=newGame(325);
+  let previous;
+  const sets=new Map(caseTypes.map(key=>[key,new Set()]));
+  for(let n=0;n<100;n++) {
+    const round=new Set();
+    for(let i=0;i<caseTypes.length;i++){
+      const j={};
+      assignCase(s,j);
+      const file=j.caseFile;
+      const snapshot=structuredClone(file);
+      assignCase(s,j);
+      assert.deepEqual(file,snapshot);
+      assert.notEqual(file.type,previous);
+      previous=file.type;
+      round.add(file.type);
+      assert.equal(new Set(file.choices).size,4);
+      assert(file.choices.includes(file.target));
+      sets.get(file.type).add(answer(j));
+      assert(file.evidence.length>=2);
+    }
+    assert.equal(round.size,caseTypes.length);
+  }
+  for(const indices of sets.values())assert.equal(indices.size,4);
+});
+
+test('every distinct guess costs time, no repeat penalty or payout exploit, old case files migrate',()=>{
+  const s=fresh(3);
+  sort(s,0);
+  const j=s.jobs[0];
+  delete j.caseFile;
+  j.issue='Torn label';
+  s.version=2;
+  const migrated=restore(s), due=j.due, cash=s.coins;
+  assert.equal(migrated.version,3);
+  const hit=answer(j);
+  assert(!trace(s,0,-1));
+  assert(!trace(s,0,4));
+  for(let i=1;i<=3;i++) {
+    assert(!trace(s,0,(hit+i)%4));
+    assert(!trace(s,0,(hit+i)%4));
+    assert.equal(j.due,due-i*4);
+  }
+  assert(trace(s,0,hit));
+  assert(!trace(s,0,hit));
+  assert.equal(s.coins,cash);
+  const clean=fresh(3);
+  sort(clean,0);
+  const correct=answer(clean.jobs[0]);
+  assert(trace(clean,0,correct));
+  assert(!trace(clean,0,correct));
+  assert.equal(clean.coins,150+5+35);
+});
+
+test('the route map lets a local parcel ride with a legitimate regional stop',()=>{
+  const s=newGame(531);
+  sort(s,0,2);
+  const regional=current(s.jobs[2]);
+  assert.equal(arrange(s,2,regional),'');
+  assert.equal(arrange(s,0,regional),'');
+  assert.deepEqual(s.selected,[2,0]);
+  assert.equal(current(s.jobs[0]).mode,0);
+  assert.equal(outbound(s.jobs[0]).mode,1);
+  assert.equal(s.errors,0);
+  const f=send(s);
+  assert.equal(f.mode,1);
+  const events=advance(s,15);
+  assert(events.some(e=>e.id===2 && e.type==='drop'));
+  assert(events.some(e=>e.id===0 && e.type==='misroute'));
+  assert.equal(s.jobs[2].stage,1);
+  assert.equal(s.jobs[0].stage,0);
+  assert.equal(s.jobs[0].log.length,0);
+  assert.equal(s.errors,1);
+});
+
+test('each report is solvable from the evidence on screen without the stored answer',()=>{
+  const s=newGame(863);
+  const number=text=>Number(text.match(/[\d.]+/)[0]);
+  const minutes=text=>{const [h,m]=text.split(':').map(Number);return h*60+m;};
+  for(let n=0;n<600;n++) {
+    const j={};
+    assignCase(s,j);
+    const {type,choices,evidence,target}=j.caseFile;
+    const values=evidence.map(row=>row[1]);
+    let matches;
+    switch(type){
+      case 'label': {
+        const [start,,end]=values[0].split(' ');
+        matches=choices.filter(text=>text.startsWith('Bag '+start) && text[6]===end && text.endsWith(values[1]));
+        break;
+      }
+      case 'departure': {
+        const first=minutes(values[0])+number(values[1]);
+        const best=Math.min(...choices.map(minutes).filter(t=>t>=first));
+        matches=choices.filter(t=>minutes(t)===best);
+        break;
+      }
+      case 'cages':
+        matches=choices.filter(c=>c!==values[1] && Math.abs(number(c)-number(values[0]))===1);
+        break;
+      case 'trail': {
+        let bin=values[0].at(-1);
+        for(const scan of values.slice(1))if(scan[0]===bin)bin=scan.at(-1);
+        matches=choices.filter(c=>c==='Bin '+bin);
+        break;
+      }
+      case 'freight':
+        matches=choices.filter(c=>Math.abs(number(c)+number(values[2])+number(values[1])-number(values[0]))<.01);
+        break;
+      case 'seal':{
+        const delta=(number(values[3])-number(values[0]))/3;
+        matches=choices.filter(c=>number(c)===number(values[0])+delta*values.indexOf('?'));
+        break;
+      }
+    }
+    assert.deepEqual(matches,[target],type);
   }
 });
