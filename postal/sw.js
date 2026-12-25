@@ -1,9 +1,8 @@
-const CACHE = 'postal-progressive-music-2026-08-16-v4';
-self.addEventListener('install', event => { self.skipWaiting(); });
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('postal') && key !== CACHE).map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
+// Retire the earlier game's cache. Never touch neighbouring apps at this origin.
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) {
+    if (key.startsWith('postal-')) await caches.delete(key);
+  }
+  await self.registration.unregister();
+})()));
