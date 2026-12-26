@@ -11,7 +11,7 @@ a { color: inherit; text-underline-offset: .2em; }
 a:hover { text-decoration-thickness: .15em; }
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
-:focus-visible { outline: var(--turn-border-default) solid var(--turn-form-control-focus); outline-offset: 4px; }
+:focus-visible { outline: var(--turn-border-default) solid var(--turn-text); outline-offset: 4px; }
 main:focus { outline: none; }
 ::selection { background: var(--turn-action-information); color: var(--turn-ink); }
 h1, h2, h3, p, figure, dl { margin: 0; }
@@ -30,6 +30,7 @@ li + li { margin-top: .35rem; }
    Without script the sections stay listed under the bar. */
 .site-header { padding-top: var(--turn-space-4); }
 .header-bar {
+  color: var(--turn-text);
   position: relative;
   isolation: isolate;
   padding-bottom: var(--turn-space-4);
