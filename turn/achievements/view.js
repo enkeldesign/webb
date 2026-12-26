@@ -148,7 +148,14 @@ function trophyRoadBend({ row, column, rotation }) {
 }
 
 function trophyRoadScenery(layout) {
-  const { name, rewardsPerRow, rowCount, start, finish, bends } = layout;
+  const { name, rewardsPerRow, rowCount, start, finish, bends, rewardSlots } = layout;
+  // Draw each straight once behind its buttons. The final row can be partial.
+  const straights = Array.from({ length: rowCount }, (_, index) => {
+    const slots = rewardSlots.slice(index * rewardsPerRow, (index + 1) * rewardsPerRow);
+    if (!slots.length) return '';
+    const column = Math.min(slots[0].column, slots.at(-1).column);
+    return `<i class="turn-trophy-road-straight" style="grid-row:${index + 1};grid-column:${column} / span ${slots.length}"></i>`;
+  });
   return `<div
     class="turn-trophy-road-scenery is-${name}"
     data-turn-road-rewards-per-row="${rewardsPerRow}"
@@ -156,6 +163,7 @@ function trophyRoadScenery(layout) {
     aria-hidden="true"
   >
     <span class="turn-trophy-road-landmark is-start" style="--turn-road-row:${start.row};--turn-road-column:${start.column}"><b>START</b></span>
+    ${straights.join('')}
     ${bends.map(trophyRoadBend).join('')}
     <span class="turn-trophy-road-landmark is-finish" style="--turn-road-row:${finish.row};--turn-road-column:${finish.column}"><b>FINISH</b></span>
   </div>`;
@@ -254,7 +262,7 @@ function achievementCard(achievement, store, session, disclosure = '') {
         ${context ? `<small>Unlocked · ${context}</small>` : ''}
         ${disclosure}
       </div>
-      <strong class="turn-achievement-status">${status === 'UNLOCKED' ? '✓ UNLOCKED' : status}</strong>
+      <strong class="turn-achievement-status">${unlocked ? '✓ ' : status === 'LOCKED' ? LOCK_ICON : ''}${status}</strong>
     </article>`;
 }
 
@@ -295,16 +303,17 @@ function createDialog() {
           <div class="turn-achievements-summary-header">
             <strong id="turnAchievementsSummaryTitle">0 OF ${AVAILABLE_ACHIEVEMENTS.length} UNLOCKED</strong>
             <div class="turn-achievements-summary-metrics">
-              <p class="turn-achievements-trophy-total"><span>TROPHIES</span><strong><i aria-hidden="true">${TROPHY_ICON}</i><b>0</b></strong></p>
+              <p class="turn-achievements-trophy-total"><strong><i aria-hidden="true">${TROPHY_ICON}</i><b>0</b></strong><span>TROPHIES</span></p>
             </div>
           </div>
+          <button type="button" class="turn-achievements-jump" aria-label="Goals, skip to achievement filters">Goals ↓</button>
           <div class="turn-achievements-summary-main">
             <div class="turn-trophy-road">
               <div class="turn-trophy-road-position">
                 <div>
                   <span>TROPHY ROAD</span>
                   <strong data-trophy-road-position>0 / ${TROPHY_ROAD_MAX_THRESHOLD}</strong>
-                  <small data-trophy-road-next-copy>First reward at 400 trophies.</small>
+                  <small data-trophy-road-next-copy>First reward at ${TROPHY_ROAD_REWARDS[0].threshold} trophies.</small>
                 </div>
                 <div class="turn-trophy-road-progress" role="progressbar" aria-label="Trophy Road progress" aria-valuemin="0" aria-valuemax="${TROPHY_ROAD_MAX_THRESHOLD}" aria-valuenow="0"><i></i></div>
               </div>
@@ -315,8 +324,8 @@ function createDialog() {
               </div>
               <div class="turn-trophy-road-map">
                 <div class="turn-trophy-road-map-heading">
-                  <strong>THE ROAD</strong>
-                  <span>Choose any reward for details.</span>
+                  <strong>REWARDS</strong>
+                  <span>Choose a step for details.</span>
                 </div>
                 <div class="turn-trophy-road-track">
                   <p id="turnTrophyRoadSequence" class="turn-sr-only">The road runs from START through every reward in progression order to FINISH.</p>
@@ -328,9 +337,11 @@ function createDialog() {
           </div>
         </section>
         <p class="turn-achievements-storage-note" hidden>Achievement progress is available for this session but cannot be saved because local storage is unavailable.</p>
+        <h3 class="turn-achievements-goals" tabindex="-1">GOALS</h3>
         <div class="turn-achievements-filters" aria-label="Achievement filters">
           ${filterButtons([['all', 'ALL'], ['onboarding', 'GETTING STARTED'], ['time-trials', 'TIME TRIALS'], ['scoring', 'SCORING'], ['unlocked', 'UNLOCKED']], 'data-achievement-filter')}
         </div>
+        <p class="turn-achievements-empty" role="status"></p>
         <div class="turn-achievements-list"></div>
       </div>
     </article>
@@ -435,6 +446,11 @@ export function createAchievementView({ store, session, utilityGroup }) {
     { actionTitle: 'Open Achievements', showGuide: true }
   );
   const list = dialog.querySelector('.turn-achievements-list');
+  dialog.querySelector('.turn-achievements-jump').addEventListener('click', () => {
+    const heading = dialog.querySelector('.turn-achievements-goals');
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start' });
+  });
   const expandedFamilies = new Set();
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-achievement-disclosure]');
@@ -585,10 +601,11 @@ export function createAchievementView({ store, session, utilityGroup }) {
 
     function renderHighlight(element, label, reward, copy) {
       if (!element) return;
+      element.hidden = !reward && element !== trophyRoadHighlights.next;
       const icon = reward ? TROPHY_ROAD_REWARD_ICONS[reward.icon] : TROPHY_ICON;
       element.innerHTML = `
         <div class="turn-trophy-road-highlight-icon" aria-hidden="true">${icon}</div>
-        <div><span>${label}</span><strong>${reward?.title || 'ROAD OPEN'}</strong><small>${copy}</small></div>`;
+        <div><span>${label}</span><strong>${reward?.title || 'FINISH LINE'}</strong><small>${copy}</small></div>`;
       element.dataset.trophyRewardType = reward?.type || 'complete';
     }
     renderHighlight(
@@ -601,7 +618,7 @@ export function createAchievementView({ store, session, utilityGroup }) {
         ? `${overview.earned.threshold} trophies · ${overview.earnedIsNew
           ? (overview.newRewards.length > 1 ? `Plus ${overview.newRewards.length - 1} more` : 'New on this visit')
           : (grandfatheredIds.has(overview.earned.id) ? 'Kept from Trophy Road 1' : 'Unlocked')}`
-        : 'First reward begins at 400 trophies'
+        : `First reward at ${TROPHY_ROAD_REWARDS[0].threshold} trophies`
     );
     renderHighlight(
       trophyRoadHighlights.next,

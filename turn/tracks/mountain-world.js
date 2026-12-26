@@ -1,3 +1,4 @@
+import { mountainLifts } from './night-scenery.js';
 // Production MOUNTAIN long-course wrapper. Build the established production
 // mountain first, then add the tested bridge/lower-valley extension.
 import { installMountainWorld as installBaseMountainWorld } from './mountain-world-base.js';
@@ -20,6 +21,7 @@ export function installMountainWorld(options = {}) {
   world.ready = Promise.resolve(baseReady)
     .then(() => installMountainLongExtension(world, fullSamples, options.trackWidth))
     .then(() => {
+      mountainLifts(world, fullSamples);
       world.userData.turnMountainSampling = Object.freeze({
         runtimeSamples: fullSamples.length,
         baseWorldSamples: worldSamples.length

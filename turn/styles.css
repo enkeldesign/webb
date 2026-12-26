@@ -445,3 +445,20 @@ h1 {
   .tilt-drive { width: min(34vw, 180px); bottom: 6px; }
   .utility { font-size: max(var(--turn-text-floor, 11px), 0.4425rem); min-height: 28.5px; }
 }
+
+/* The race uses the same map paper as the track sheet. */
+.hud .map-wrap {
+  background-color: var(--turn-surface-page);
+  background-image: var(--turn-map-grid);
+  background-size: 9px 9px;
+}
+
+.hud .stats .chip:not(.is-invalid-lap) {
+  background-color: var(--turn-surface-page);
+  letter-spacing: .065em;
+}
+
+.hud .stats .chip strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}

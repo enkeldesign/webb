@@ -61,7 +61,7 @@ function syncHighlight(element) {
   }
 
   const marker = rewardMarker(reward.id);
-  const eyebrow = element.querySelector('span')?.textContent?.trim() || 'Trophy Road reward';
+  const eyebrow = element.querySelector('div:last-child > span')?.textContent?.trim() || 'Trophy Road reward';
   element.dataset.trophyHighlightReward = reward.id;
   element.setAttribute('role', 'button');
   element.tabIndex = 0;

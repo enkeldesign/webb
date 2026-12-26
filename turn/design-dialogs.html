@@ -6,25 +6,27 @@
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex">
   <title>TURN Design System — Dialogs</title>
-  <link rel="stylesheet" href="./design-tokens.css?revision=r162-social-sharing">
-  <link rel="stylesheet" href="./design-semantic.css?revision=r162-social-sharing">
-  <link rel="stylesheet" href="./dialog-system-r163.css?revision=r163-modal-pattern">
-  <link rel="stylesheet" href="./design-reference.css?revision=r204-current-product-language">
+  <link rel="stylesheet" href="./design-tokens.css?build=20261226-r529">
+  <link rel="stylesheet" href="./design-scale.css?build=20261226-r529" data-turn-responsive>
+  <link rel="stylesheet" href="./design-semantic.css?build=20261226-r529">
+  <link rel="stylesheet" href="./dialog-system-r163.css?build=20261226-r529">
+  <link rel="stylesheet" href="./pre-race.css?build=20261226-r529">
+  <link rel="stylesheet" href="./design-reference.css?build=20261226-r529">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to dialog system</a>
 
   <header class="system-header">
     <div class="system-header__inner">
-      <div class="turn-mark" aria-hidden="true"><span>TURN</span></div>
+      <div class="turn-mark" aria-hidden="true"><img src="./TURNicon.PNG" width="72" height="72" alt=""></div>
       <div class="system-title">
         <p>Design system · dialog architecture</p>
         <h1>DIALOG SYSTEM</h1>
       </div>
       <div class="system-meta" aria-label="Reference baseline">
-        <strong>Production reference</strong>
-        <span>TURN 1.52.0</span>
-        <span>Build 2026.12.24-r522</span>
+        <strong>TURN UI</strong>
+        <span>TURN 1.53.2</span>
+        <span>Build 2026.12.26-r529</span>
       </div>
     </div>
   </header>
@@ -49,14 +51,14 @@
       <div class="lead-board">
         <div class="lead-copy">
           <span class="kicker">TURN dialogs</span>
-          <h2 id="dialogs-title">Standardize the shell, not the content.</h2>
-          <p>TURN has many kinds of dialog content, but they share one production structure: a strong Paper surface, a compact heading region, one scrolling body when needed, optional actions, and an orange close control. Size is chosen from the system scale rather than invented per feature.</p>
+          <h2 id="dialogs-title">One sheet, one task</h2>
+          <p>Lead with a yellow header and an orange close control. Keep the body on Paper. Place the grab handle clear of the title and use the same header on Track sheet, Settings and Achievements.</p>
         </div>
         <aside class="status-board">
           <span class="kicker">Dialog contract</span>
           <strong>One modal at a time.</strong>
           <div class="status-row"><span class="status-dot" aria-hidden="true"></span><span>Heading receives initial focus where appropriate.</span></div>
-          <div class="status-row"><span class="status-dot" aria-hidden="true"></span><span>Body owns scrolling, not the whole viewport.</span></div>
+          <div class="status-row"><span class="status-dot" aria-hidden="true"></span><span>Contain scrolling within the sheet.</span></div>
           <div class="status-row"><span class="status-dot" aria-hidden="true"></span><span>Close returns focus to the trigger.</span></div>
         </aside>
       </div>
@@ -96,22 +98,25 @@
         <p>Size describes content complexity. It should not be used to make a dialog feel important.</p>
       </div>
       <div class="grid">
-        <article class="card"><span class="token-label">Compact</span><h3>≤ 660px</h3><p>Short decisions, simple notices and small About-style content.</p></article>
-        <article class="card"><span class="token-label">Standard</span><h3>≤ 760px</h3><p>Feedback forms, audio settings and medium-complexity tasks.</p></article>
-        <article class="card"><span class="token-label">Wide</span><h3>≤ 1040px</h3><p>Settings, How to Play, Achievements and multi-column configuration.</p></article>
+        <article class="card"><span class="token-label">Compact</span><h3>≤ 495px</h3><p>Short decisions, simple notices and small About-style content.</p></article>
+        <article class="card"><span class="token-label">Standard</span><h3>≤ 570px</h3><p>Feedback forms, audio settings and medium-complexity tasks.</p></article>
+        <article class="card"><span class="token-label">Wide</span><h3>≤ 780px</h3><p>Settings, How to Play, Achievements and multi-column configuration.</p></article>
         <article class="card"><span class="token-label">Reader</span><h3>Near full screen</h3><p>History and changelog. The shell is fixed; the reading pane scrolls.</p></article>
       </div>
     </section>
 
     <section id="inventory" aria-labelledby="inventory-title">
       <div class="section-head">
-        <div><span class="kicker">Production dialog inventory</span><h2 id="inventory-title">Map shipped content to the system.</h2></div>
-        <p>Specialized content is expected. Specialized modal mechanics are not.</p>
+        <div><span class="kicker">Production dialog inventory</span><h2 id="inventory-title">Where each sheet is used</h2></div>
+        <p>Portrait phones dock sheets above the home indicator. Wider screens can show track and car information beside the selection.</p>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table">
         <table>
           <thead><tr><th>Dialog</th><th>Size</th><th>Notes</th></tr></thead>
           <tbody>
+            <tr><td>Track sheet</td><td>Pre-race</td><td>Illustration, map, personal bests, achievements and rivals. Wide layouts use an inline overview.</td></tr>
+            <tr><td>All cars</td><td>Pre-race</td><td>Browse the same catalog shown inline on large screens. Selected and locked cars are labelled.</td></tr>
+            <tr><td>Menu</td><td>Side sheet</td><td>Labelled utilities and theme controls. The race menu only takes controls that do not fit in the row.</td></tr>
             <tr><td>About TURN</td><td>Compact</td><td>Short product summary and History / Changelog entry.</td></tr>
             <tr><td>Development history &amp; changelog</td><td>Reader</td><td>Tabbed reader; one internal body owns scroll.</td></tr>
             <tr><td>Give Feedback</td><td>Standard</td><td>Native form controls and compact heading spacing.</td></tr>
@@ -128,7 +133,7 @@
 
     <section id="behavior" aria-labelledby="behavior-title">
       <div class="section-head">
-        <div><span class="kicker">Behavior</span><h2 id="behavior-title">The interaction model is as normative as the border.</h2></div>
+        <div><span class="kicker">Behavior</span><h2 id="behavior-title">Focus and dismissal</h2></div>
         <p>Modal consistency depends on focus, scrolling and dismissal behavior as much as visual styling.</p>
       </div>
       <div class="grid">

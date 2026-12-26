@@ -43,17 +43,6 @@ const EXTRA_AIRCRAFT = Object.freeze([
     position: [35, 4.2, -228],
     rotation: Math.PI / 2,
     clearance: 44
-  }),
-  Object.freeze({
-    name: 'Airport B787 Overflight',
-    model: 'b787',
-    targetLength: 22,
-    // The minimap maps +X to the right and +Z downward. Put the static overflight deep in
-    // the lower-right world quadrant, high and small enough to read like distant traffic.
-    position: [620, 190, 560],
-    rotation: -0.72,
-    bank: -0.08,
-    airborne: true
   })
 ]);
 
@@ -82,9 +71,7 @@ export function installAirportWorld(options) {
     realAircraftModels: true,
     amvLabAircraftModels: true,
     runwayHeavy: true,
-    highAltitudeOverflight: true,
-    correctedAircraftGroundClearance: true,
-    distantStaticOverflight: true
+    correctedAircraftGroundClearance: true
   });
 
   return world;
@@ -108,13 +95,23 @@ async function installParkedAircraft(world, samples) {
 }
 
 async function installAircraft(world, samples, slot) {
-  if (!slot.airborne && !canPlaceAircraft(samples, slot)) {
+  if (!canPlaceAircraft(samples, slot)) {
     console.warn(`TURN: skipped ${slot.name}; scenery clearance is too small.`);
     return;
   }
 
   const aircraft = await buildAircraft(slot);
   placeAircraft(world, aircraft, slot);
+}
+
+// Only MAYDAY requests this asset. The prepared model goes straight to the
+// hidden crash mount and is never placed in the Airport sky.
+export async function buildMaydayAircraft(targetLength) {
+  const aircraft = await buildAircraft({ name: 'Airport B787 Prepared Wreck', model: 'b787', targetLength });
+  aircraft.position.set(0, 0, 0);
+  aircraft.rotation.y -= 0.72;
+  aircraft.rotation.z -= 0.08;
+  return aircraft;
 }
 
 async function buildAircraft(slot) {
@@ -124,9 +121,7 @@ async function buildAircraft(slot) {
   const source = await loadAircraftModel(slot.model, definition.url);
   const aircraft = prepareAircraftAsset(source, {
     targetLength: slot.targetLength,
-    lengthToSpanRatio: definition.lengthToSpanRatio,
-
-    airborne: Boolean(slot.airborne)
+    lengthToSpanRatio: definition.lengthToSpanRatio
   });
   aircraft.name = slot.name;
   return aircraft;
@@ -139,15 +134,8 @@ function loadAircraftModel(key, url) {
   return modelCache.get(key);
 }
 
-function prepareAircraftAsset(source, {
-  targetLength,
-  lengthToSpanRatio,
-
-  airborne = false
-}) {
+function prepareAircraftAsset(source, { targetLength, lengthToSpanRatio }) {
   const model = source.clone(true);
-
-
   model.traverse((node) => {
     if (!node.isMesh || !node.material) return;
 
@@ -155,22 +143,16 @@ function prepareAircraftAsset(source, {
     const clones = materials.map((entry) => {
       const clone = entry.clone();
       if ('roughness' in clone) clone.roughness = Math.max(clone.roughness ?? 0.72, 0.62);
-      // The distant airborne aircraft intentionally sits beyond the scene's normal fog range.
-      // Keep it visible as a tiny silhouette rather than letting linear fog erase it completely.
-      if (airborne) clone.fog = false;
       return clone;
     });
     node.material = Array.isArray(node.material) ? clones : clones[0];
   });
 
-  alignAndScaleAircraft(model, targetLength, lengthToSpanRatio, airborne);
-
-
-
+  alignAndScaleAircraft(model, targetLength, lengthToSpanRatio);
   return model;
 }
 
-function alignAndScaleAircraft(model, targetLength, lengthToSpanRatio, airborne) {
+function alignAndScaleAircraft(model, targetLength, lengthToSpanRatio) {
   model.updateMatrixWorld(true);
   let bounds = new THREE.Box3().setFromObject(model);
   let size = bounds.getSize(new THREE.Vector3());
@@ -194,13 +176,12 @@ function alignAndScaleAircraft(model, targetLength, lengthToSpanRatio, airborne)
   const center = bounds.getCenter(new THREE.Vector3());
   model.position.x -= center.x;
   model.position.z -= center.z;
-  model.position.y -= airborne ? center.y : bounds.min.y;
+  model.position.y -= bounds.min.y;
 }
 
 function placeAircraft(world, aircraft, slot) {
   aircraft.position.set(...slot.position);
   aircraft.rotation.y += slot.rotation || 0;
-  aircraft.rotation.z += slot.bank || 0;
   world.add(aircraft);
 }
 

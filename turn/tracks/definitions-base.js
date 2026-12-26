@@ -24,8 +24,8 @@ const TRACKS = [
       freeRoamDistance: 170,
       colliders: []
     },
-    sky: 0x38d9ff,
-    fog: 0x74c0fc
+    sky: '--turn-countryside-sky',
+    fog: '--turn-countryside-haze'
   },
   {
     id: 'cliffside',
@@ -46,14 +46,46 @@ const TRACKS = [
       boundaryMinimumRecoverySpeed: 5.5,
       colliders: []
     },
-    sky: 0x63c7ef,
-    fog: 0xb5dded
+    sky: '--turn-cliffside-sky',
+    fog: '--turn-cliffside-haze'
+  },
+  {
+    id: 'lowlands',
+    name: 'Park',
+    difficulty: 'EASY',
+    eyebrow: 'TRACK 3',
+    description: 'Tree-lined straight. Two sweeping rights past the Ferris wheel. A gentle left by the lake.',
+    accent: 'var(--turn-lowlands-accent)',
+    accentSoft: 'var(--turn-lowlands-soft)',
+    storageRevision: 'lowlands',
+    sampleCount: 720,
+    freeRoamDistance: 26,
+    collisionProfile: {
+      freeRoamDistance: 26,
+      shoulderStartDistance: 15,
+      shoulderDrag: 1.24,
+      boundaryBounce: 0.035,
+      boundaryTangentRetention: 0.95,
+      boundaryMinimumRecoverySpeed: 5.5,
+      colliders: []
+    },
+    sky: '--turn-lowlands-sky',
+    fog: '--turn-lowlands-haze',
+    fogNear: 130,
+    fogFar: 640,
+    lighting: {
+      hemisphereSky: '--turn-lowlands-skylight',
+      hemisphereGround: '--turn-lowlands-bounce',
+      hemisphereIntensity: 1.42,
+      directionalColor: '--turn-lowlands-key',
+      directionalIntensity: 3.2
+    }
   },
   {
     id: 'airport',
     name: 'Airport',
     difficulty: 'MEDIUM',
-    eyebrow: 'TRACK 4',
+    eyebrow: 'TRACK 5',
     description: 'Runway speed. Apron precision.',
     accent: '#ffd43b',
     accentSoft: '#fff0a6',
@@ -63,14 +95,14 @@ const TRACKS = [
       freeRoamDistance: 95,
       colliders: []
     },
-    sky: 0x55c9ed,
-    fog: 0x9bdcf2
+    sky: '--turn-airport-sky',
+    fog: '--turn-airport-haze'
   },
   {
     id: 'beachfront',
     name: 'Beachfront',
     difficulty: 'MEDIUM',
-    eyebrow: 'TRACK 3',
+    eyebrow: 'TRACK 4',
     description: 'Bright beachfront island. Seaside sweepers. Hotel skyline. Tropical interior.',
     accent: '#25b97a',
     accentSoft: '#d8ffd8',
@@ -86,8 +118,8 @@ const TRACKS = [
       boundaryMinimumRecoverySpeed: 5,
       colliders: []
     },
-    sky: 0x74ccf4,
-    fog: 0x9edff4,
+    sky: '--turn-beachfront-sky',
+    fog: '--turn-beachfront-haze',
     fogNear: 480,
     fogFar: 880,
     lighting: {
@@ -99,10 +131,42 @@ const TRACKS = [
     }
   },
   {
+    id: 'savanna',
+    name: 'Savanna',
+    difficulty: 'MEDIUM',
+    eyebrow: 'TRACK 6',
+    description: 'A left around the watering hole. A linked right and left through acacia country.',
+    accent: 'var(--turn-savanna-accent)',
+    accentSoft: 'var(--turn-savanna-soft)',
+    storageRevision: 'savanna',
+    sampleCount: 1080,
+    freeRoamDistance: 24,
+    collisionProfile: {
+      freeRoamDistance: 24,
+      shoulderStartDistance: 15,
+      shoulderDrag: 1.46,
+      boundaryBounce: 0.035,
+      boundaryTangentRetention: 0.95,
+      boundaryMinimumRecoverySpeed: 5.5,
+      colliders: []
+    },
+    sky: '--turn-savanna-sky',
+    fog: '--turn-savanna-haze',
+    fogNear: 152,
+    fogFar: 735,
+    lighting: {
+      hemisphereSky: '--turn-savanna-skylight',
+      hemisphereGround: '--turn-savanna-bounce',
+      hemisphereIntensity: 1.46,
+      directionalColor: '--turn-savanna-key',
+      directionalIntensity: 2.4
+    }
+  },
+  {
     id: 'harbor',
     name: 'Harbor',
     difficulty: 'ADVANCED',
-    eyebrow: 'TRACK 5',
+    eyebrow: 'TRACK 7',
     description: 'Switchbacks. Container canyons. Quayside speed.',
     accent: '#ff8f3d',
     accentSoft: '#ffd0a8',
@@ -112,14 +176,14 @@ const TRACKS = [
       freeRoamDistance: HARBOR_COLLISION_RULES.freeRoamDistance,
       colliders: HARBOR_COLLIDERS
     },
-    sky: 0x79c3d3,
-    fog: 0xb6d6d4
+    sky: '--turn-harbor-sky',
+    fog: '--turn-harbor-haze'
   },
   {
     id: 'dead-canyon',
     name: 'Dead Canyon',
     difficulty: 'ADVANCED',
-    eyebrow: 'TRACK 6',
+    eyebrow: 'TRACK 8',
     description: 'Canyon road. Dust haze. One chicane. Long desert speed.',
     // LAB's #df3045, lifted just enough for WCAG AA black text on the selected card.
     accent: '#e5404f',
@@ -136,8 +200,8 @@ const TRACKS = [
       boundaryMinimumRecoverySpeed: 6,
       colliders: []
     },
-    sky: 0xe4ad8b,
-    fog: 0xe4ad8b,
+    sky: '--turn-dead-canyon-sky',
+    fog: '--turn-dead-canyon-haze',
     fogNear: 260,
     fogFar: 900,
     lighting: {
@@ -149,10 +213,42 @@ const TRACKS = [
     }
   },
   {
+    id: 'caldera',
+    name: 'Caldera',
+    difficulty: 'ADVANCED',
+    eyebrow: 'TRACK 9',
+    description: 'Black basalt. Lava lakes. Two tightening turns around the crater.',
+    accent: 'var(--turn-caldera-accent)',
+    accentSoft: 'var(--turn-caldera-soft)',
+    storageRevision: 'caldera',
+    sampleCount: 1440,
+    freeRoamDistance: 21.5,
+    collisionProfile: {
+      freeRoamDistance: 21.5,
+      shoulderStartDistance: 15,
+      shoulderDrag: 1.6,
+      boundaryBounce: 0.035,
+      boundaryTangentRetention: 0.95,
+      boundaryMinimumRecoverySpeed: 5.5,
+      colliders: []
+    },
+    sky: '--turn-caldera-sky',
+    fog: '--turn-caldera-haze',
+    fogNear: 146,
+    fogFar: 815,
+    lighting: {
+      hemisphereSky: '--turn-caldera-skylight',
+      hemisphereGround: '--turn-caldera-bounce',
+      hemisphereIntensity: 1.54,
+      directionalColor: '--turn-caldera-key',
+      directionalIntensity: 1.98
+    }
+  },
+  {
     id: 'midnight-city',
     name: 'Midnight City',
     difficulty: 'EXPERT',
-    eyebrow: 'TRACK 7',
+    eyebrow: 'TRACK 10',
     description: 'District avenues. Neon corners. A full-city endurance lap.',
     accent: '#9d7cff',
     accentSoft: '#d8ccff',
@@ -184,7 +280,7 @@ const TRACKS = [
     id: 'mountain',
     name: 'Mountain',
     difficulty: 'EXPERT',
-    eyebrow: 'TRACK 8',
+    eyebrow: 'TRACK 11',
     description: 'Village climb. Snow line. Hairpin descent.',
     accent: '#4dabf7',
     accentSoft: '#d7efff',
@@ -216,7 +312,7 @@ const TRACKS = [
     id: 'polaris',
     name: 'Polaris',
     difficulty: 'EXPERT',
-    eyebrow: 'TRACK 9',
+    eyebrow: 'TRACK 12',
     description: 'Icebreaker quay. Glacier S-bends. A polar station under the northern lights.',
     accent: 'var(--turn-polaris-aurora)',
     accentSoft: 'var(--turn-polaris-frost)',

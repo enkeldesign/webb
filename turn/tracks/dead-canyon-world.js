@@ -1,3 +1,4 @@
+import { canyonStrata } from './valley-scenery.js';
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
@@ -18,7 +19,6 @@ const STEEL = 0x615d62;
 const RUST = 0x7e493f;
 const CONCRETE = 0xbba990;
 const RETRO_GREEN = 0x4f8d7d;
-const SUN = 0xffb25f;
 const ROAD_HEIGHT = 0.16;
 const RETRO_ROOT = '/turn/assets/scenery/retro-urban/';
 
@@ -59,7 +59,7 @@ export function installDeadCanyonWorld({ scene, samples, trackWidth = 27, runtim
   makeRockFormations(world, samples, trackWidth);
   makeSolarField(world);
   makeTracksideRocks(world, samples, trackWidth);
-  makeSun(world);
+  canyonStrata(world, samples);
 
   const metrics = {
     version: 'dead-canyon-polish',
@@ -397,7 +397,10 @@ function makeStartLine(world, samples, trackWidth) {
     post.position.y += 4.6;
     arch.add(post);
   }
-  const beam = new THREE.Mesh(beamGeometry, archMaterial);
+  const beam = new THREE.Mesh(beamGeometry, new THREE.MeshBasicMaterial({
+    color: getComputedStyle(document.documentElement).getPropertyValue('--turn-start-bar').trim(),
+    toneMapped: false
+  }));
   beam.position.copy(sample.point);
   beam.position.y += 8.9;
   beam.rotation.y = Math.atan2(sample.tangent.x, sample.tangent.z);
@@ -814,15 +817,6 @@ function makeTracksideRocks(world, samples, trackWidth) {
   world.add(rocks);
 }
 
-function makeSun(world) {
-  const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(25, 16, 10),
-    new THREE.MeshBasicMaterial({ color: SUN, fog: false })
-  );
-  sun.position.set(-720, 150, -680);
-  sun.name = 'Dead Canyon setting sun';
-  world.add(sun);
-}
 
 async function installRetroUrbanSites(world, samples, trackWidth) {
   const loader = new OBJLoader();

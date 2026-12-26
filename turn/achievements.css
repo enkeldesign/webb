@@ -202,10 +202,10 @@
 
 .turn-achievement-card {
   display: grid;
-  grid-template-columns: 58.5px minmax(0, 1fr) auto;
-  gap: 11.25px;
-  align-items: center;
-  padding: 10.5px;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  align-items: start;
+  padding: 14px;
   border: var(--turn-border-default, 4px) solid var(--turn-outline);
   border-radius: var(--turn-radius-default, 18px);
   background: var(--turn-surface-raised);
@@ -317,24 +317,66 @@
   border-radius: var(--turn-radius-micro, 4px);
 }
 
+.turn-achievements-goals {
+  scroll-margin-block-start: 1rem;
+  padding-top: 18px;
+  border-top: 2px solid var(--turn-outline);
+}
+
+.turn-achievements-dialog .turn-achievements-filter-row button {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: .75rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .turn-achievement-card.is-unlocked {
-  background: color-mix(in srgb, var(--turn-green-200, #d9f5c2) 72%, var(--turn-surface-raised));
+  background: color-mix(in srgb, var(--turn-green-200) 48%, var(--turn-surface-raised));
+}
+
+.turn-achievement-card.is-locked {
+  border: 2px solid var(--turn-outline-muted);
+  box-shadow: none;
 }
 
 .turn-achievement-icon {
   display: grid;
-  width: 58.5px;
-  height: 58.5px;
-  padding: 11.25px;
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  padding: 8px;
   place-items: center;
-  border: var(--turn-border-default, 4px) solid var(--turn-outline);
-  border-radius: var(--turn-radius-default, 18px);
-  background: var(--turn-action-success, #8ce99a);
-  box-shadow: var(--turn-shadow-compact, 2.25px 2.25px 0 var(--turn-shadow-color));
+  border: 2px solid var(--turn-outline);
+  border-radius: 50%;
+  color: var(--turn-ink);
+  background: var(--turn-green-500);
 }
 
 .turn-achievement-card.is-locked .turn-achievement-icon {
-  background: var(--turn-muted, #d6d0c2);
+  background: var(--turn-paper);
+}
+
+.turn-achievement-card[data-achievement-status="in-progress"] .turn-achievement-icon {
+  background: var(--turn-yellow-200);
+}
+
+.turn-achievement-card .turn-achievement-tag:not([data-achievement-tag="hidden"], [data-achievement-tag="new"]) {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  letter-spacing: .04em;
+}
+
+.turn-achievement-card .turn-achievement-tag + .turn-achievement-tag:not([data-achievement-tag="hidden"], [data-achievement-tag="new"])::before {
+  content: "·";
+  margin-inline-end: 4px;
+}
+
+.turn-achievement-card .turn-achievement-trophies {
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+  letter-spacing: .01em;
 }
 
 .turn-achievement-copy {
@@ -342,9 +384,10 @@
 }
 
 .turn-achievement-copy h4 {
-  margin: 3px 0 3.75px;
-  font-size: max(var(--turn-text-floor, 11px), clamp(0.7875rem, 2.2vw, 1.0875rem));
-  line-height: 1;
+  margin: 4px 0;
+  font: 900 1.08rem/1.12 var(--turn-pr-font-display);
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
 }
 
 .turn-achievement-copy p,
@@ -355,8 +398,8 @@
 }
 
 .turn-achievement-copy small {
-  margin-top: 4.5px;
-  font-size: max(var(--turn-text-floor, 11px), 0.5625rem);
+  margin-top: 6px;
+  font-size: .82rem;
 }
 
 /* A collection master's PERK reward (#1274): a row of its own that wraps, never one
@@ -391,14 +434,25 @@
 }
 
 .turn-achievement-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   justify-self: end;
-  padding: 3.75px 6px;
-  border: var(--turn-border-compact, 3px) solid var(--turn-outline);
-  border-radius: var(--turn-radius-pill, 999px);
-  background: var(--turn-surface-page);
-  font-size: max(var(--turn-text-floor, 11px), 0.4875rem);
-  letter-spacing: .07em;
-  white-space: nowrap;
+  font-size: .75rem;
+  line-height: 1.2;
+  letter-spacing: .04em;
+}
+
+.turn-achievement-status svg { width: 1em; height: 1em; }
+.turn-achievement-card.is-unlocked .turn-achievement-status,
+.turn-achievement-card[data-achievement-status="in-progress"] .turn-achievement-status {
+  padding: 4px 7px;
+  background: var(--turn-green-500);
+  border-radius: var(--turn-radius-pill);
+  color: var(--turn-ink);
+}
+.turn-achievement-card[data-achievement-status="in-progress"] .turn-achievement-status {
+  background: var(--turn-yellow-200);
 }
 
 .turn-achievement-progress {
@@ -479,19 +533,13 @@
 }
 
 @media (max-width: 540px) {
-  .turn-achievements-summary {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .turn-achievements-summary > div {
-    grid-column: 1 / -1;
-  }
-
   .turn-achievements-summary p {
     text-align: left;
   }
 
   .turn-achievement-card {
+    gap: 10px;
+    padding: 12px;
     grid-template-columns: 48px minmax(0, 1fr);
   }
 

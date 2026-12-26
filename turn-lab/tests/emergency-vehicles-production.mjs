@@ -158,8 +158,14 @@ assert.match(airportEmergency, /preloadCarModels\(\['firetruck', 'ambulance'\]\)
   'Ambulance Airport runs should preload both medical responder models');
 assert.doesNotMatch(airportEmergency, /globalThis\.requestIdleCallback\s*\(/,
   'iOS must not defer responder preparation until the finish line');
-assert.match(airportEmergency, /wreckAircraft = aircraft\.clone\(true\)/,
-  'The B787 wreck must be cloned and prepared before the finish instead of reparenting the live plane then');
+const aircraftSource = await fs.readFile(new URL('../../turn/tracks/airport-world-r53.js', import.meta.url), 'utf8');
+assert.doesNotMatch(aircraftSource, /overflight|airborne/i, 'The distant silhouette must not load a full aircraft model');
+assert.match(airportEmergency, /distantAircraft\.visible = false;\s*crashScene\.visible = true;/,
+  'The distant plane disappears when the MAYDAY scene appears');
+assert.match(aircraftSource, /export async function buildMaydayAircraft[\s\S]*model: 'b787'[\s\S]*const model = source\.clone\(true\)/,
+  'The MAYDAY factory must build a separate B787 without reparenting a live plane');
+assert.match(airportEmergency, /function mountWreckAircraft[\s\S]*wreckAircraft\.visible = false;[\s\S]*aircraftMount\.add\(wreckAircraft\)/,
+  'The staged B787 remains hidden until the rescue event');
 assert.match(airportEmergency, /startWreckPrewarm\(\)/,
   'The B787 wreck preparation should start during the first lap');
 assert.match(airportEmergency, /renderer\.compileAsync\(staging, camera\)/,
@@ -167,7 +173,7 @@ assert.match(airportEmergency, /renderer\.compileAsync\(staging, camera\)/,
 assert.match(airportEmergency, /setTimeout\(revealCrashVisuals, 120\)/,
   'The prepared crash scene should still reveal after the lap-transition frame');
 assert.doesNotMatch(airportEmergency, /aircraftMount\.add\(aircraft\)/,
-  'The finish path must not reparent the live overflight B787');
+  'The finish path must not reparent a live plane');
 assert.match(airportEmergency, /WRECK_GROUND_Y - bounds\.min\.y/,
   'The tilted wreck must first be fitted to measured geometry before deliberate penetration');
 assert.match(airportEmergency, /playMaydayCrashSound\(\);[\s\S]*session\.crashActive = true/,

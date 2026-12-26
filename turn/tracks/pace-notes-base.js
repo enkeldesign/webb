@@ -20,6 +20,90 @@ function createPaceNote(id, triggerStart, triggerEnd, groups) {
   });
 }
 
+const LOWLANDS_PACE_NOTES = Object.freeze([
+  createPaceNote('lowlands-1', 0.032, 0.114, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('lowlands-2', 0.252, 0.335, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('lowlands-3', 0.397, 0.480, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('lowlands-4', 0.675, 0.757, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ])
+]);
+
+const SAVANNA_PACE_NOTES = Object.freeze([
+  createPaceNote('savanna-1', 0.037, 0.092, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('savanna-2', 0.127, 0.182, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('savanna-3', 0.209, 0.264, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('savanna-4', 0.343, 0.398, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('savanna-5', 0.556, 0.611, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('savanna-6', 0.668, 0.723, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('savanna-7', 0.748, 0.802, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ])
+]);
+
+const CALDERA_PACE_NOTES = Object.freeze([
+  createPaceNote('caldera-1', 0.009, 0.046, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('caldera-2', 0.139, 0.175, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('caldera-3', 0.262, 0.299, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('caldera-4', 0.326, 0.363, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('caldera-5', 0.396, 0.433, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('caldera-6', 0.480, 0.517, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 3, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('caldera-7', 0.616, 0.653, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('caldera-8', 0.745, 0.782, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.LONG }
+  ]),
+  createPaceNote('caldera-9', 0.808, 0.845, [
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 3, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.LEFT, severity: 3, length: PACE_NOTE_LENGTH.MEDIUM }
+  ]),
+  createPaceNote('caldera-10', 0.862, 0.899, [
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM },
+    { direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2, length: PACE_NOTE_LENGTH.MEDIUM }
+  ])
+]);
+
 const COUNTRYSIDE_PACE_NOTES = Object.freeze([
   createPaceNote('countryside-1', 0.918, 0.968, [{ direction: PACE_NOTE_DIRECTION.RIGHT, severity: 2 }]),
   createPaceNote('countryside-2', 0.300, 0.368, [{ direction: PACE_NOTE_DIRECTION.RIGHT, severity: 1 }]),
@@ -184,6 +268,9 @@ export const TRACK_PACE_NOTE_MAPS = Object.freeze({
   'dead-canyon': DEAD_CANYON_PACE_NOTES,
   'midnight-city': MIDNIGHT_CITY_PACE_NOTES,
   mountain: MOUNTAIN_PACE_NOTES,
+  lowlands: LOWLANDS_PACE_NOTES,
+  savanna: SAVANNA_PACE_NOTES,
+  caldera: CALDERA_PACE_NOTES,
   polaris: POLARIS_PACE_NOTES
 });
 assertTrackConfigCoverage(TRACK_PACE_NOTE_MAPS, 'track pace-note maps');
