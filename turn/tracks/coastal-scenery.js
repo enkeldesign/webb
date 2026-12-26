@@ -1,9 +1,10 @@
+import { graphicsProfile } from '../graphics-profile.js';
 import { scenery } from './classic-scenery.js';
 import { point, ring } from './scenery-batch.js';
 import { ellipse } from './landscape.js';
 
 function whitecaps({ b, p, random }, y, rx, rz, cx, cz) {
-  for (let i = 0; i < 430; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 90 : 280); i++) {
     const angle = random() * Math.PI * 2, distance = 1 + random() ** 2 * 0.81;
     const pos = (a, r, h) => point(cx + Math.cos(a) * rx * r, y + h, cz + Math.sin(a) * rz * r);
     const width = 0.009 + random() * 0.079;
@@ -81,7 +82,7 @@ export function headlands(world, samples, seaLevel) {
   return p.sea;
 }
 
-function pierWheel({ b, p }) {
+function boardwalk({ b, p }) {
   // Diagonal boardwalk leading out from the northwest beach.
   const at = (u, h, d = 0) => point(-268 + 0.707 * (u + d), h, -266 + 0.707 * (d - u));
   // This bend runs right to the sand. Bring the walkway in from the
@@ -97,23 +98,6 @@ function pierWheel({ b, p }) {
   for (let i = -44; i <= 44; i += 11) {
     for (const d of [-10, 10]) b.beam(at(i, -1, d), at(i, 2, d), 2, 2, p.bark);
   }
-  for (const d of [-5, 5]) {
-    for (const sign of [-1, 1]) b.beam(at(sign * 23, 3, 1.75 * d), at(0, 48, d), 3, 3, p.steel);
-  }
-  const rim = (i, r, d) => at(r * Math.cos(i * Math.PI / 10), 48 + r * Math.sin(i * Math.PI / 10), d);
-  for (let i = 0; i < 20; i++) {
-    const c = [p.lemon, p.coral, p.sea, p.coral][i % 4];
-    for (const d of [-3, 3]) {
-      b.beam(rim(i, 38, d), rim(i + 1, 38, d), 1.6, 1.6, p.cream);
-      b.beam(rim(i, 34, d), rim(i + 1, 34, d), 0.9, 0.9, p.coral);
-      b.beam(at(0, 48, d), rim(i, 38, d), 0.68, 0.68, p.cream);
-    }
-    const v = rim(i, 38, 0);
-    b.box(v.x, v.y - 2.6, v.z, 6.2, 3.2, 5.3, c, -Math.PI / 4);
-    b.box(v.x, v.y, v.z, 5.5, 2.2, 4.7, p.steel, -Math.PI / 4);
-    b.box(v.x, v.y + 1.4, v.z, 6.5, 0.7, 5.6, c, -Math.PI / 4);
-  }
-  b.beam(at(0, 48, -7), at(0, 48, 7), 8, 8, p.lemon);
 }
 
 function palm(b, p, x, z, h, angle) {
@@ -135,8 +119,8 @@ export function beachfrontPier(world, samples, waterLevel) {
     'sea surf foam jungle leaf frond bark dune coral lemon cream steel', [565, 78, 27, 0.87]);
   const { b, p, random, clear } = coast;
   whitecaps(coast, waterLevel, 377, 330, 20, -8);
-  pierWheel(coast);
-  for (let i = 0; i < 60; i++) {
+  boardwalk(coast);
+  for (let i = 0; i < 60; i += graphicsProfile.lowGraphics ? 2 : 1) {
     const a = i * Math.PI / 30;
     const x = 20 + 332 * Math.cos(a), z = -8 + 284 * Math.sin(a);
     if (!clear(x, z, 11) || (x > 306 && Math.abs(z - 84) < 27)) continue;

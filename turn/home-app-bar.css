@@ -756,10 +756,6 @@ html body .turn-home-sheet :is(.m8-home-menu, .turn-race-menu) > button:is(
   mask: var(--menu-symbol) center / contain no-repeat;
 }
 
-.turn-home-sheet-head {
-  background-image: var(--turn-print-stripes);
-}
-
 @media (forced-colors: active) {
   html body .turn-home-sheet :is(.m8-home-menu, .turn-race-menu) > button::before {
     background-color: ButtonText;

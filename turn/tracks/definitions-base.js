@@ -51,10 +51,10 @@ const TRACKS = [
   },
   {
     id: 'lowlands',
-    name: 'Lowlands',
+    name: 'Park',
     difficulty: 'EASY',
     eyebrow: 'TRACK 3',
-    description: 'Canal straight. Broad bends through tulip fields. A gentle left between the mills.',
+    description: 'Tree-lined straight. Two sweeping rights past the Ferris wheel. A gentle left by the lake.',
     accent: 'var(--turn-lowlands-accent)',
     accentSoft: 'var(--turn-lowlands-soft)',
     storageRevision: 'lowlands',

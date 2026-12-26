@@ -1,3 +1,4 @@
+import { graphicsProfile } from '../graphics-profile.js';
 import * as THREE from 'three';
 import { makeBatch, point, ring } from './scenery-batch.js';
 
@@ -11,7 +12,7 @@ export function landscape(id, scene, samples, palette, seed) {
   scene.add(world);
   const css = window.getComputedStyle(document.documentElement);
   const read = (token) => new THREE.Color(css.getPropertyValue('--turn-' + token).trim());
-  const colors = { white: read('white'), ink: read('ink'), yellow: read('yellow-600') };
+  const colors = { white: read('white'), ink: read('ink') };
   for (const key of ('sky horizon haze pavement bank verge ' + palette).split(' ')) {
     colors[key] = read(id + '-' + key);
   }
@@ -35,7 +36,7 @@ export function landscape(id, scene, samples, palette, seed) {
 // Very large triangles clipped near the camera can lose depth precision and
 // draw over the road. Keep tiles local and bake them into the scenery mesh.
 export function ground(batch, y, color) {
-  const size = 64;
+  const size = graphicsProfile.lowGraphics ? 128 : 80;
   const extent = 1280;
   for (let x = -extent; x < extent; x += size) {
     for (let z = -extent; z < extent; z += size) {
@@ -57,18 +58,17 @@ export function boulder(b, x, y, z, w, h, d, color, sides = 7) {
   b.cap(base, point(x, y - 0.13 * h, z), color, 0.53);
 }
 
-export function sky({ world, p, random }, sun, altitude, radius, cloudOpacity, compact = false) {
+export function sky({ world, p, random }, sun, altitude, radius, cloudOpacity) {
   const canvas = document.createElement('canvas');
   const w = 2048, h = 1024;
-  // The six daylight classics share a smaller texture budget. Keep just
-  // the band containing the clouds and sun, clamping the solid colours above
-  // and below it. The original full panoramas retain their resolution.
-  const scale = compact ? 0.5 : 0.75;
+  // Keep the band containing clouds and sun. The top and bottom clamp to
+  // solid colours. Low graphics uses a 512 × 128 panorama on every circuit.
+  const scale = graphicsProfile.lowGraphics ? 0.25 : 0.5;
   canvas.width = w * scale;
-  canvas.height = (compact ? 512 : h) * scale;
+  canvas.height = 512 * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  if (compact) ctx.translate(0, -96);
+  ctx.translate(0, -96);
   const g = ctx.createLinearGradient(0, 115, 0, h * 0.51);
   g.addColorStop(0, p.sky.getStyle());
   g.addColorStop(0.82, p.horizon.getStyle());
@@ -108,11 +108,10 @@ export function sky({ world, p, random }, sun, altitude, radius, cloudOpacity, c
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
-  if (compact) {
-    map.repeat.y = 2;
-    map.offset.y = -416 / 512;
-  }
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(640, 48, 24).scale(-1, 1, 1),
+  map.repeat.y = 2;
+  map.offset.y = -416 / 512;
+  const segments = graphicsProfile.lowGraphics ? 20 : 32;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(640, segments, segments / 2).scale(-1, 1, 1),
     new THREE.MeshBasicMaterial({ map, fog: false, depthWrite: false, toneMapped: false }));
   dome.name = world.name + ' sky';
   dome.renderOrder = -10;
@@ -150,48 +149,12 @@ export function road(land, samples, width, outer, baseY) {
   finish();
 }
 
-// The approach to each of these three gates is due east. Vector letters
-// also work on first load, offline and before fonts are ready.
-const GLYPHS = {
-  A: 'M0 80L16 0H50L66 80H45L42 64H24L21 80ZM27 46H39L33 13Z',
-  C: 'M12 0H64V19H20V61H64V80H12L0 68V12Z',
-  D: 'M0 0H49L64 15V65L49 80H0ZM20 19V61H40L44 57V23L40 19Z',
-  E: 'M0 0H62V18H20V31H56V48H20V62H62V80H0Z',
-  L: 'M0 0H20V61H62V80H0Z',
-  N: 'M0 0H20L45 44V0H64V80H44L19 36V80H0Z',
-  O: 'M12 0H52L64 12V68L52 80H12L0 68V12ZM20 18V62H44V18Z',
-  R: 'M0 80V0H52L64 12V42L52 53L67 80H43L30 55H20V80ZM20 18V37H44V18Z',
-  S: 'M64 18H20V31H52L64 43V68L52 80H0V62H44V49H12L0 37V12L12 0H64Z',
-  V: 'M0 0H21L33 57L45 0H66L47 80H19Z',
-  W: 'M0 0H18L22 53L26 13H40L44 53L48 0H66L56 80H37L33 51L29 80H10Z'
-};
-
-export function gate({ world, batch, p }, first, name, reach, color) {
-  const { x, z } = first.point;
-  const { box, finish } = batch('gate');
-  for (const sign of [-1, 1]) {
-    box(x, 6, z + sign * reach, 3.4, 21, 3.4, color);
-    box(x, 17.1, z + sign * reach, 3.5, 1.5, 3.5, p.yellow);
-  }
-  box(x, 14, z, 3.1, 5.2, reach * 2 + 3.4, p.ink);
-  finish();
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 112;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = p.yellow.getStyle();
-  ctx.fillRect(0, 0, 1024, 112);
-  ctx.fillStyle = p.ink.getStyle();
-  [...name].forEach((letter, i) => {
-    ctx.setTransform(1, 0, 0, 1, 518 + 78 * (i - name.length / 2), 16);
-    ctx.fill(new Path2D(GLYPHS[letter]), 'evenodd');
-  });
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(45, 4.7),
-    new THREE.MeshBasicMaterial({ map, toneMapped: false }));
-  banner.name = world.name + ' sign';
-  banner.rotation.y = -Math.PI / 2;
-  banner.position.set(x - 1.59, 14, z);
-  world.add(banner);
+// Match the slim Harbor crossbar. Project onto the local road normal so the
+// posts clear both verges even where the start is on a gradient.
+export function startBar(b, first, reach, color) {
+  const yellow = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--turn-start-bar').trim());
+  const foot = first.point;
+  const at = (side, h) => foot.clone().addScaledVector(first.normal, side).setY(foot.y + h);
+  for (const sign of [-1, 1]) b.beam(at(sign * reach, -4), at(sign * reach, 9.5), 1.35, 1.35, color);
+  b.beam(at(-reach - 1, 9.5), at(reach + 1, 9.5), 1.35, 1.4, yellow);
 }

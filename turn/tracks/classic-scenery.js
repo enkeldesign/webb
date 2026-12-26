@@ -16,7 +16,7 @@ export function scenery(world, samples, id, label, colors, daylight) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  if (daylight) sky({ world, p, random }, ...daylight, true);
+  if (daylight) sky({ world, p, random }, ...daylight);
   function clear(x, z, radius) {
     // At most 4.5 m per sample. Include a whole extra interval at stride 2.
     const limit = (radius + 23) ** 2;

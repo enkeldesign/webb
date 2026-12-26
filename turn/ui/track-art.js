@@ -10,10 +10,10 @@ const at = (x, y, scale, art) => `<g transform="translate(${x} ${y}) scale(${sca
 const clouds = shape('cloud', 'M-2 26h12l6-6h10l10 6h21l7 3H-2zM69 43h8l6-4h22l5 4h39l-13 3H67zM186 22l10-4h9l5-4h17l8 6h8v4z');
 const stars = shape('ice', 'M18 11h2v2h-2zM73 33h2v2h-2zM95 8h1v1h-1zM128 22h2v2h-2zM150 8h2v2h-2zM192 29h2v2h-2zM214 12h1v1h-1zM158 25h1v1h-1zM51 18h2v2h-2z');
 const balloon = shape('red', 'M-4 9L-11 0-12-8-8-15 0-18 8-15 12-8 11 0 4 9z') +
-  shape('cream', 'M-1 9L-5-4-4-13 0-18 4-13 5-4 1 9z') + shape('wood', 'M-3 11h6l-1 4h-4z');
-const mill = shape('roof', 'M-8 0L0-7 8 0 11 30H-11z') + shape('brick', 'M-8 2H2L4 29H-11z') +
+  shape('cloud', 'M-1 9L-5-4-4-13 0-18 4-13 5-4 1 9z') + shape('wood', 'M-3 11h6l-1 4h-4z');
+const mill = shape('slate', 'M-8 0L0-7 8 0 11 30H-11z') + shape('honey', 'M-8 2H2L4 29H-11z') +
   shape('cloud', 'M-2 8h4v5h-4zM-14 17h28v2h-28z') +
-  line('wood', 4, 'M-21-10L21 10M10-21L-10 21') + line('haze', 2, 'M-21-11L21 9M9-21L-11 21') + circle('roof', 0, 0, 3);
+  line('wood', 4, 'M-21-10L21 10M10-21L-10 21') + line('haze', 2, 'M-21-11L21 9M9-21L-11 21') + circle('slate', 0, 0, 3);
 const pine = shape('fir', 'M0 0L-7 20h3l-7 12h5l-8 14h28L6 32h5L4 20h3z');
 const palm = shape('bark', 'M-1 0L-4 22-12 49H-5L0 22 2 0z') +
   shape('jungle', 'M0 0Q-23-14-31 6L-14 1-15 4 0 1Q-19 4-15 22L-7 11-8 8-5 10 0 2 12 13 13 9 20 17Q17 2 0 0') +
@@ -28,10 +28,11 @@ const crane = line('steel', 3, 'M-12 0L-6-12V-30L4-12 4 0M-25-30H27M-8-30V-46') 
 
 const landscapes = {
   countryside: [
-    sun(144, 32, 18), clouds, at(52, 33, .85, balloon), at(180, 32, 1.23, balloon), at(207, 42, .54, balloon),
+    sun(144, 32, 18), clouds,
     shape('ridge', 'M0 45L40 58 79 48 101 53 130 43 169 56 210 50 240 45V96H0z'),
     shape('hill', 'M0 66Q30 34 100 66T240 58V96H0z'),
     shape('meadow', 'M0 57L104 77Q153 45 240 67V96H0z'),
+    at(42, 38, .95, mill), at(122, 42, .56, mill), at(182, 29, 1.15, mill),
     shape('wheat', 'M0 69L120 82 206 62 240 68V96H0z'),
     shape('honey', 'M49 96L197 65 113 96zm99 0 57-30-31 30zm68 0L210 65l27 31z'),
     shape('grove', 'M0 59L13 43 28 65 38 59 59 77 163 96H0zM183 96L209 76 213 57 219 68 227 45 240 62V96z')
@@ -49,14 +50,17 @@ const landscapes = {
     shape('grass', 'M159 68L164 60 202 58 240 42V64z')
   ],
   lowlands: [
-    sun(152, 32, 19), clouds, at(34, 33, 1.05, mill), at(134, 43, .62, mill), at(185, 29, 1.17, mill),
-    shape('hedge', 'M0 55L50 58 87 51 115 56 158 54 171 58 198 60 224 50 240 57V96H0z'),
-    shape('bank', 'M0 61H240V96H0z'), shape('water', 'M0 94L159 61H169L87 96H0z'),
-    shape('spray', 'M0 90L123 68 73 81zM74 92L166 62 88 93z'),
-    shape('red', 'M0 62H142L0 75zM184 62L131 96H77zM207 62L240 76V96z'),
-    shape('rose', 'M0 80L121 69 37 96H0zM186 63L162 96H126z'),
-    shape('gold', 'M194 63L198 96H160zM209 61H240V71z'),
-    shape('lilac', 'M200 64L233 96H195z')
+    sun(133, 27, 16), clouds,
+    shape('tower', 'M0 57V30H15V43H31V24H42V17H49V24H54V57H78V39H90V48H111V33H121V50H149V43H162V59H191V41H204V23H212V16H221V23H226V42H240V69H0z'),
+    shape('glass', 'M24 65V40H43V65H60V30H73V65H94V54H119V65H131V46H140V65H195V33H202V65H216V47H233V65z'),
+    at(81, 25, .79, balloon), at(185, 26, 1.21, balloon),
+    line('tower', 3, 'M134 70L147 43 159 70'), line('cloud', 3, 'M129 43a18 18 0 1 0 36 0 18 18 0 1 0-36 0'),
+    line('cloud', 1.3, 'M129 43h36M147 25v36M134 30l26 26M134 56l26-26'), circle('red', 147, 43, 3),
+    shape('hedge', 'M0 96V43L15 34 29 44 31 56 48 42 57 43 70 58 86 46 99 57 115 51 129 61 153 64 171 51 185 58 203 40 226 49 240 31V96z'),
+    shape('grass', 'M0 65H240V96H0z'), shape('water', 'M0 69H140L44 86H0z'),
+    shape('stone', 'M88 96L165 65H173L238 96z'),
+    shape('wood', 'M193 51h5v24h-5zM216 48h7v36h-7zM100 54h5v26h-5z'),
+    shape('leaf', 'M182 52L188 41 201 43 206 57 195 64 183 60zM205 40L217 32 232 38 237 56 222 68 204 58zM83 47L99 36 114 40 121 56 104 67 86 61z')
   ],
   beachfront: [
     sun(174, 33, 23), clouds,
@@ -72,12 +76,10 @@ const landscapes = {
     shape('steel', 'M0 69H240V96H0zM26 70V34H37V70zM205 72V53H213V72z'),
     shape('glass', 'M20 33L16 22H47L43 33zM201 53L197 45H220L216 53zM82 70L99 59H129L142 70z'),
     shape('amber', 'M16 20h31v3H16zM197 43h23v2h-23zM0 77L165 71 54 81zM54 96L187 71 98 96z'),
-    line('cloud', 1.5, 'M0 83L146 36M0 91L147 39'),
-    '<g transform="translate(170 33) rotate(-23)">',
-    shape('blue', 'M-27 2L-37-15H-30L-18-3H-2L-18-25H-9L16-3 21 2z'),
-    shape('jet', 'M-34-4H26L35-1 38 2 33 5H-19L-35 0z'),
-    shape('glass', 'M26-3L34 0H25zM11 0h9v2h-9zM3 0h5v2H3z'),
-    shape('shell', 'M-6 2H18L-12 21H-23z'), shape('blue', 'M-13 11h10v5h-10z'), '</g>'
+    shape('shell', 'M161 72L166 35H182L187 72zM152 18H196L192 26H156z'),
+    shape('glass', 'M157 36L151 23H197L191 36zM182 36L187 72H176V36z'),
+    shape('jet', 'M155 36H193V40H155zM172 8h3v11h-3zM168 17h12v3h-12z'),
+    shape('cloud', 'M156 25h9l-3 8h-2zM169 25h4l-3 8h-4zM94 82H127L115 86H78zM173 82h28l16 5h-36z')
   ],
   savanna: [
     sun(159, 38, 27), shape('cloud', 'M0 16L70 20 27 23H0zM102 39L147 42H90zM170 14H240V22z'),

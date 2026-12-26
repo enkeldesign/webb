@@ -465,12 +465,12 @@ function makeStartArch(world, samples, trackWidth) {
   arch.name = 'Cliffside Start Arch';
   for (const side of [-1, 1]) {
     const post = boxGroup(1.4, 10, 1.4, material(CREAM, 0.82));
-    post.position.copy(start.point).addScaledVector(start.normal, side * (trackWidth / 2 - 2.2));
+    post.position.copy(start.point).addScaledVector(start.normal, side * (trackWidth / 2 + 2.2));
     post.position.y = start.point.y + 5;
     post.rotation.y = yaw;
     arch.add(post);
   }
-  const banner = boxGroup(trackWidth - 2, 2.7, 1.7, material(0xff6b6b, 0.82));
+  const banner = boxGroup(trackWidth + 6.4, 2.7, 1.7, material(0xff6b6b, 0.82));
   banner.position.copy(start.point);
   banner.position.y = start.point.y + 10;
   banner.rotation.y = yaw;

@@ -238,7 +238,8 @@ assert.match(referenceCss, /\.drive-demo__boost[\s\S]*var\(--turn-control-boost\
 assert.match(referenceCss, /\.drive-demo__gas[\s\S]*var\(--turn-control-gas\)/);
 assert.match(referenceCss, /\.drive-demo__brake[\s\S]*var\(--turn-control-brake\)/);
 assert.match(referenceCss, /\.score-row\.flow \.score-gauge i[\s\S]*var\(--turn-pink-500\)/);
-assert.match(referenceCss, /\.reward-tile\.vehicle\.locked[\s\S]*var\(--turn-blue-100\)/);
+assert.match(referenceCss, /\.progression-key\.vehicle[\s\S]*var\(--turn-blue-100\)/);
+assert.match(referenceCss, /\.reward-tile\.locked \{ background: var\(--turn-paper\)/);
 assert.match(referenceCss, /\.reward-tile\.scoring\.unlocked[\s\S]*var\(--turn-pink-200\)/);
 assert.match(referenceCss, /@media \(prefers-reduced-motion: reduce\)/);
 

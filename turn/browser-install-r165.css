@@ -79,7 +79,7 @@ html.turn-browser:not(.turn-browser-launched) #installGate:not(.turn-startup-loa
     box-shadow: var(--turn-shadow-control);
   }
 
-  :root[data-theme="dark"] .install-print .turn-landscape { filter: brightness(.72); }
+  :root[data-theme="dark"] .install-print .turn-landscape { filter: saturate(var(--turn-print-saturation)) brightness(.72); }
 }
 
 /* Use the same TURN app-mark treatment as the startup/loading screen: the base icon

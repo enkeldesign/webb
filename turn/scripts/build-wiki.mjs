@@ -246,7 +246,7 @@ export async function renderWiki() {
     if (reward.id === 'paintjob') return link('cars', 'GARAGE and cars');
     return link(`skills/${reward.id}`, reward.title);
   };
-  add('progress/trophy-road', { title: 'Trophy Road', group: 'Progress', icon: 'trophy', intro: 'The unlock route, in one place. Earn trophies through achievements and challenges.',
+  add('progress/trophy-road', { title: 'Trophy Road', group: 'Progress', icon: 'trophy', intro: 'Earn trophies through achievements and challenges. A check marks an earned reward, NEXT marks your target and a closed lock marks later steps. Choose any step for details.',
     body: () => paragraph('The starting cars and EASY tracks are available immediately. Older profiles may retain earlier unlocks; this is the current reward order.')
       + `<ol class="reward-road">${rewards.map((reward) => `<li id="${reward.id}"><span class="reward-threshold"><span class="reward-icon" aria-hidden="true">${authored(game.TROPHY_ROAD_REWARD_ICONS[reward.icon] || '')}</span>${reward.threshold.toLocaleString('en-US')}<small>trophies</small></span><div><h2>${escapeHtml(reward.title)}</h2><p>${rewardLinks(reward)}</p><p>${escapeHtml(reward.description.replace(/<[^>]+>/g, ' '))}</p>${reward.id === 'drift-attack' ? paragraph(`Also unlocks the Truck’s ${link('perks/torque', 'TORQUE')}.`) : ''}</div></li>`).join('')}</ol>`,
     related: ['progress/achievements', 'progress/challenges', 'cars', 'tracks', 'perks/builds'] });

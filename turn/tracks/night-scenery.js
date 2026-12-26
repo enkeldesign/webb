@@ -1,23 +1,30 @@
+import { graphicsProfile } from '../graphics-profile.js';
+import { startBar } from './landscape.js';
 import { scenery } from './classic-scenery.js';
 import { point, ring } from './scenery-batch.js';
 
-function elevatedLine(b, p) {
-  // The viaduct crosses the eastern switchback. Piers and both stations sit
-  // in the gaps between streets, well away from the hidden western facade.
-  const z = -80;
-  b.box(-56, 27, z, 620, 4, 12, p.steel);
-  for (const side of [-1, 1]) b.box(-56, 27, z + side * 6.1, 620, 1.4, 0.6, p.cyan);
-  for (const x of [-354, -280, -206, -132, -58, 16, 77, 208, 247]) {
+export const RAIL_Z = -80;
+
+function elevatedLine({ b, p, clear }) {
+  // The line continues beyond both skyline panels. Keep the deck at a
+  // constant grade through the open stations and bridge each road crossing.
+  const z = RAIL_Z;
+  b.box(0, 27, z, 2520, 4, 12, p.steel);
+  for (const side of [-1, 1]) b.box(0, 27, z + side * 6.1, 2520, 1.4, 0.6, p.cyan);
+  for (let x = -1232; x <= 1232; x += 77) {
+    if (!clear(x, z, 5) || Math.abs(x + 355) < 35 || Math.abs(x - 246) < 35) continue;
     b.box(x, 12, z, 4, 26, 4, p.tower);
-    for (const s of [-1, 1]) {
-      b.beam(point(x, 14, z), point(x + s * 12, 26, z), 3, 3, p.steel);
+    if (!graphicsProfile.lowGraphics) {
+      for (const side of [-1, 1]) b.beam(point(x, 14, z), point(x + side * 12, 26, z), 3, 3, p.steel);
     }
   }
   for (const x of [-355, 246]) {
-    b.box(x, 14, z, 60, 29, 34, p.tower);
-    b.box(x, 34, z, 56, 10, 31, p.glass);
-    b.box(x, 39, z, 61, 2, 35, p.pink);
-    for (let j = -2; j <= 2; j++) b.box(x + j * 12, 17, z, 1, 17, 35, p.violet);
+    b.box(x, 12, z, 58, 25, 30, p.tower);
+    for (const side of [-1, 1]) {
+      b.box(x, 27, z + side * 11, 58, 4, 9, p.steel);
+      for (const dx of [-26, 0, 26]) b.box(x + dx, 34, z + side * 13, 2, 11, 2, p.glass);
+    }
+    b.box(x, 40, z, 61, 2, 35, p.pink);
   }
   for (let i = 0; i < 6; i++) {
     const x = 25 + i * 31;
@@ -48,8 +55,8 @@ export function midnightExpress(world, samples) {
   const city = scenery(world, samples, 'midnight-city', 'Night express',
     'tower shade glass steel cyan pink violet gold light');
   const { b, p, random, clear } = city;
-  elevatedLine(b, p);
-  observatory(city, 590, -50);
+  elevatedLine(city);
+  observatory(city, 590, -24);
   // Lit promenades frame the long home straight without adding lights.
   for (let i = 0; i < 10; i++) {
     for (const side of [-1, 1]) {
@@ -90,11 +97,12 @@ export function midnightExpress(world, samples) {
     if (clear(x, z, w * 0.72)) spire(x, z, w, h, color);
   }
   // Fill the view between the original neon high-rises and skyline cards.
-  for (let i = 0; i < 84; i++) {
+  for (let i = 0; i < 84; i += graphicsProfile.lowGraphics ? 2 : 1) {
     const a = i * Math.PI / 42, x = Math.cos(a) * 802, z = Math.sin(a) * 648;
+    if (Math.abs(z - RAIL_Z) < 30) continue;
     const h = random() * 139 + 20;
     b.box(x, h / 2 - 3, z, 46, h + 4, 40, i % 3 ? p.shade : p.tower);
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < (graphicsProfile.lowGraphics ? 1 : 3); j++) {
       b.box(x, h - 5 - 4 * j, z, 46.5, 1.23, 40.5, j === i % 5 ? p.violet : p.glass);
     }
   }
@@ -102,12 +110,17 @@ export function midnightExpress(world, samples) {
 }
 
 function alpineRidge({ b, p, random }) {
+  let summit;
   // A continuous broken snow line. The farther peaks have broad lit facets
   // on one side and narrower, shaded gullies on the other.
   for (let i = 0; i < 34; i++) {
     const a = i * Math.PI / 17, x = 682 * Math.cos(a), z = 666 * Math.sin(a) - 74;
     const r = 104 + random() * 51, h = 98 + random() * 189;
     const peak = point(x + 54 * Math.cos(a + 1), h, z + 28);
+    if (i === 10) {
+      peak.set(-180, 218, 586);
+      summit = peak;
+    }
     const base = ring(x, -9, z, r, 9);
     const ice = base.map((v, j) => v.clone().lerp(peak, 0.53 + 0.23 * random() + 0.1 * (j % 2)));
     for (let j = 0; j < base.length; j++) {
@@ -117,6 +130,7 @@ function alpineRidge({ b, p, random }) {
       b.face(ice[j], ice[k], peak, null, lit ? p.ice : p.snow, 0.56 + 0.42 * random());
     }
   }
+  return summit;
 }
 
 function lodge(b, p, x, y, z) {
@@ -134,10 +148,16 @@ function lodge(b, p, x, y, z) {
   }
 }
 
-function cableway(b, p) {
-  // Two fixed lines, with the cabins following the sag between pylons.
-  const poles = [point(-164, 47, -491), point(-147, 53, -224), point(-133, 87, 30), point(-204, 79, 212)];
-  poles.forEach(v => {
+function cableway(b, p, summit) {
+  // From the lower village over the switchbacks and into the snow ridge.
+  // The last span terminates inside the rock, out of sight of the course.
+  const station = point(-132, 16, -458);
+  const poles = [station, point(-141, 54, -224), point(-151, 81, 30),
+    point(-159, 102, 241), summit.clone().add(point(0, -21, 0))];
+  b.box(station.x, 6, station.z, 32, 18, 30, p.cabin);
+  b.box(station.x, 16, station.z, 32, 5, 30, p.glass);
+  b.box(station.x, 19, station.z, 36, 2, 34, p.snow);
+  poles.slice(1, -1).forEach(v => {
     b.box(v.x, (v.y - 7) / 2, v.z, 3, v.y + 7, 3, p.steel);
     b.box(v.x, v.y, v.z, 22, 2, 3, p.steel);
     b.box(v.x, v.y + 1.6, v.z, 21, 1, 2, p.ember);
@@ -145,9 +165,10 @@ function cableway(b, p) {
   for (let j = 1; j < poles.length; j++) {
     for (const d of [-1, 1]) {
       const at = (t) => poles[j - 1].clone().lerp(poles[j], t).add(point(9 * d, -36 * t * (1 - t), 0));
-      for (let i = 0; i < 12; i++) b.beam(at(i / 12), at((i + 1) / 12), 0.83, 0.83, p.ridge);
-      for (const u of [0.26, 0.72]) {
-        const v = at(u + d * 0.08);
+      const steps = graphicsProfile.lowGraphics ? 4 : 8;
+      for (let i = 0; i < steps; i++) b.beam(at(i / steps), at((i + 1) / steps), 0.83, 0.83, p.ridge);
+      if (d === (j % 2 ? 1 : -1)) {
+        const v = at(0.5);
         b.box(v.x, v.y - 2, v.z, 0.8, 5, 0.8, p.steel);
         b.box(v.x, v.y - 4.3, v.z, 6, 1.7, 7, p.steel);
         b.box(v.x, v.y - 5, v.z, 9, 1.8, 11, p.gondola);
@@ -166,14 +187,15 @@ export function mountainLifts(world, samples) {
     'rock ridge snow ice fir bark cabin ember light gondola glass steel');
   const { b, p, random, clear } = alpine;
   const terrain = world.userData.turnMountainTerrainHeightAt;
-  alpineRidge(alpine);
-  cableway(b, p);
+  startBar(b, samples[0], 18.5, p.steel);
+  cableway(b, p, alpineRidge(alpine));
   for (const [x, z] of [[-145, -4], [-168, 50], [-97, 82], [187, -53],
     [-67, -455], [-16, -470], [52, -454], [113, -474], [165, -459], [309, -451]]) {
     if (clear(x, z, 18)) lodge(b, p, x, z < -430 ? -2 : terrain(x, z), z);
   }
-  for (let i = 0; i < 92; i++) {
+  for (let i = 0; i < 92; i += graphicsProfile.lowGraphics ? 3 : 1) {
     const x = random() * 768 - 366, z = i < 55 ? -467 - random() * 49 : 240 + random() * 49;
+    if (Math.abs(x + 132) < 24 && z < -420) continue;
     const h = random() * 21 + 12;
     const bottom = ring(x, -4, z, 0.33 * h, 5), cap = ring(x, h * 0.33, z, 0.26 * h, 5);
     b.cap(bottom, point(x, h * 0.87, z), p.fir);

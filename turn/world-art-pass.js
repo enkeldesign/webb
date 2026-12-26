@@ -308,7 +308,7 @@ function tuneAtmosphere(scene) {
 export async function installArtPass({ world, scene, samples, trackWidth }) {
   const grassTexture = makeGraphicGrassTexture();
   tuneAtmosphere(scene);
-  const tint = countryOrchards(world, samples);
+  const tint = countryOrchards(world, samples, trackWidth);
   restyleGround(world, grassTexture, tint);
   addLake(world, samples);
   addRoadOuterAsphaltTrim(world, samples, trackWidth);

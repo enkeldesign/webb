@@ -446,8 +446,7 @@ h1 {
   .utility { font-size: max(var(--turn-text-floor, 11px), 0.4425rem); min-height: 28.5px; }
 }
 
-/* The race uses the same map paper as the track sheet. The narrow
-   instrument stripe leaves the full measured space to the figures. */
+/* The race uses the same map paper as the track sheet. */
 .hud .map-wrap {
   background-color: var(--turn-surface-page);
   background-image: var(--turn-map-grid);
@@ -456,11 +455,6 @@ h1 {
 
 .hud .stats .chip:not(.is-invalid-lap) {
   background-color: var(--turn-surface-page);
-  background-image: linear-gradient(117deg, transparent calc(100% - 13px),
-    var(--turn-yellow-600) calc(100% - 13px) calc(100% - 8px),
-    transparent calc(100% - 8px) calc(100% - 6px), var(--turn-yellow-600) calc(100% - 6px));
-  background-size: 100% 11px;
-  background-repeat: no-repeat;
   letter-spacing: .065em;
 }
 

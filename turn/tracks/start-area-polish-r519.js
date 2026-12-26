@@ -2,8 +2,6 @@ import * as THREE from 'three';
 
 const REVISION = 'r519-midnight-full-width-accents';
 const TURN_YELLOW = 0xffbd12;
-const FLAG_RECHECK_DELAYS_MS = Object.freeze([0, 220, 700, 1600, 3200]);
-const scheduledFlagCleanup = new WeakMap();
 
 function currentTrackId(runtime, fallback = '') {
   return globalThis.__turnGetTrackId?.() || runtime?.trackId || fallback;
@@ -74,6 +72,7 @@ function polishCliffside(world, trackWidth) {
   if (!banner) return false;
 
   replaceSurfaceWithSignatureYellow(banner);
+  banner.scale.y = 1.4 / 2.7;
   banner.name = 'Cliffside signature yellow start banner';
   arch.userData.turnStartAreaPolish = REVISION;
   return true;
@@ -191,87 +190,14 @@ function polishMidnightCity(world, trackWidth) {
   return true;
 }
 
-function countrysideFlagCandidates(world, samples, trackWidth) {
-  const start = samples?.[0];
-  if (!world?.children || !start?.point || !start?.tangent || !start?.normal) return [];
-
-  const box = new THREE.Box3();
-  const size = new THREE.Vector3();
-  const centre = new THREE.Vector3();
-  const delta = new THREE.Vector3();
-  const minimumLateral = trackWidth / 2 + 1.5;
-  const maximumLateral = trackWidth / 2 + 11.5;
-  const candidates = [];
-
-  for (const child of world.children) {
-    if (!child?.visible || child.isMesh || child.isInstancedMesh) continue;
-    box.setFromObject(child);
-    if (box.isEmpty()) continue;
-    box.getSize(size);
-    box.getCenter(centre);
-    delta.copy(centre).sub(start.point);
-    const longitudinal = Math.abs(delta.dot(start.tangent));
-    const lateral = delta.dot(start.normal);
-    const horizontalSpan = Math.max(size.x, size.z);
-
-    if (longitudinal > 36) continue;
-    if (Math.abs(lateral) < minimumLateral || Math.abs(lateral) > maximumLateral) continue;
-    if (size.y < 8 || size.y > 11.8) continue;
-    if (horizontalSpan > 10) continue;
-
-    candidates.push({
-      child,
-      side: lateral < 0 ? -1 : 1,
-      longitudinal,
-      startDistance: centre.distanceTo(start.point)
-    });
-  }
-
-  return candidates;
-}
-
-function polishCountryside(world, samples, trackWidth) {
-  const candidates = countrysideFlagCandidates(world, samples, trackWidth);
-  let hidden = 0;
-
-  for (const side of [-1, 1]) {
-    const sideCandidates = candidates
-      .filter((candidate) => candidate.side === side)
-      .sort((a, b) => a.longitudinal - b.longitudinal || a.startDistance - b.startDistance);
-    for (let index = 1; index < sideCandidates.length; index += 1) {
-      sideCandidates[index].child.visible = false;
-      sideCandidates[index].child.userData.turnExtraStartFlagHidden = REVISION;
-      hidden += 1;
-    }
-  }
-
-  if (candidates.length >= 2) world.userData.turnStartFlagCandidates = candidates.length;
-  if (hidden > 0) world.userData.turnStartAreaPolish = REVISION;
-  return { candidates: candidates.length, hidden };
-}
-
 export function applyStartAreaPolish(world, trackId, {
-  samples = [],
   trackWidth = 27
 } = {}) {
   if (!world) return false;
-  if (trackId === 'countryside') return polishCountryside(world, samples, trackWidth).hidden > 0;
   if (trackId === 'cliffside') return polishCliffside(world, trackWidth);
   if (trackId === 'harbor') return polishHarbor(world, trackWidth);
   if (trackId === 'midnight-city') return polishMidnightCity(world, trackWidth);
   return false;
-}
-
-function scheduleCountrysideCleanup(runtime) {
-  const world = activeWorld(runtime, 'countryside');
-  if (!world || scheduledFlagCleanup.has(world)) return;
-
-  const timers = FLAG_RECHECK_DELAYS_MS.map((delay) => setTimeout(() => {
-    if (activeWorld(runtime, currentTrackId(runtime, 'countryside')) !== world) return;
-    if (currentTrackId(runtime, 'countryside') !== 'countryside') return;
-    polishCountryside(world, runtime?.samples || [], runtime?.trackWidth || 27);
-  }, delay));
-  scheduledFlagCleanup.set(world, timers);
 }
 
 function polishRuntime(runtime, fallbackTrackId = '') {
@@ -279,10 +205,8 @@ function polishRuntime(runtime, fallbackTrackId = '') {
   const trackId = currentTrackId(runtime, fallbackTrackId);
   const world = activeWorld(runtime, trackId);
   applyStartAreaPolish(world, trackId, {
-    samples: runtime.samples || [],
     trackWidth: runtime.trackWidth || 27
   });
-  if (trackId === 'countryside') scheduleCountrysideCleanup(runtime);
 }
 
 function bootstrap() {

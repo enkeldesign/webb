@@ -716,7 +716,7 @@ html body .turn-pr-app-logo {
   padding: 12px 14px 12px 16px;
   box-sizing: border-box;
   border-bottom: var(--turn-pr-rule);
-  background: var(--turn-print-stripes) var(--turn-yellow-600, #ffbd12);
+  background: var(--turn-yellow-600, #ffbd12);
 }
 
 .turn-pr-panel-title,
@@ -1036,9 +1036,14 @@ html body .turn-pr-app-logo {
   z-index: -1;
 }
 
-.turn-pr-card.is-locked:not(.is-selected) .turn-landscape {
-  opacity: .66;
-  filter: saturate(.55);
+/* Keep the focus ring and selection shadow outside the monochrome art. */
+.turn-pr-card.is-locked > :is(.turn-pr-card-tab, .turn-pr-card-art, .turn-pr-card-body),
+.turn-pr-detail-route.is-locked {
+  filter: grayscale(1);
+}
+.turn-pr-card.is-locked .turn-landscape,
+.turn-pr-detail-route.is-locked .turn-landscape {
+  filter: none;
 }
 
 .turn-pr-card-tab:has(.turn-landscape) .turn-pr-card-ordinal,
@@ -1135,30 +1140,8 @@ html body .turn-pr-app-logo {
   }
 }
 
-/* Punch-cut direction mark on the single forward action. */
-.turn-pr-button .turn-pr-button-arrow {
-  display: block;
-  width: 30px;
-  height: 20px;
-  font-size: 0;
-  background: currentColor;
-  clip-path: polygon(0 0, 20% 0, 45% 50%, 20% 100%, 0 100%, 25% 50%,
-    0 0, 40% 0, 64% 0, 90% 50%, 64% 100%, 40% 100%, 66% 50%, 40% 0);
-}
-
-/* Angled stripes from the TURN sign. Stay behind the controls and logo. */
-html body :is(.garage-bar, .m8-home.turn-app-bar-layout .m8-home-head)::before {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: 0;
-  z-index: -1;
-  background: var(--turn-speed-stripes);
-}
-
 @media (forced-colors: active) {
   .turn-landscape { visibility: hidden; }
-  .turn-pr-button .turn-pr-button-arrow { background: ButtonText; }
   .turn-pr-card .turn-pr-route-outline { stroke: CanvasText; }
   .turn-pr-card .turn-pr-route-line { stroke: Canvas; }
 }

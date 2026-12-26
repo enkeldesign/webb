@@ -406,7 +406,10 @@ function makeStartArea(world, samples, trackWidth) {
     post.position.y += 4.0;
     arch.add(post);
   }
-  const beam = new THREE.Mesh(beamGeometry, standardMaterial(0xffffff, 0.94));
+  const beam = new THREE.Mesh(beamGeometry, new THREE.MeshBasicMaterial({
+    color: getComputedStyle(document.documentElement).getPropertyValue('--turn-start-bar').trim(),
+    toneMapped: false
+  }));
   beam.position.copy(sample.point);
   beam.position.y += 7.35;
   beam.rotation.y = yaw;

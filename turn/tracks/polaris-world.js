@@ -1,4 +1,6 @@
+import { graphicsProfile } from '../graphics-profile.js';
 import * as THREE from 'three';
+import { startBar } from './landscape.js';
 import { computeRouteGeometry } from '../audio/route-geometry.js';
 import { makeBatch, point, ring } from './scenery-batch.js';
 import { icebreaker, telescope, lab, beacon } from './polaris-models.js';
@@ -7,7 +9,6 @@ import { makePolarSky } from './polaris-sky.js';
 
 const ROAD_Y = 0.16;
 const WATER_Y = -4;
-const QUAY_Z = -410;
 
 function readPalette() {
   const styles = window.getComputedStyle(document.documentElement);
@@ -80,63 +81,6 @@ function road(world, samples, half, p) {
   asphalt.finish({ lit: true });
 }
 
-function grid(world, samples, p) {
-  const { box, beam, finish } = makeBatch(world, 'start gate');
-  const x = samples[0].point.x;
-  for (const side of [-1, 1]) {
-    const z = QUAY_Z + side * 23.5;
-    box(x, 5.5, z, 3.2, 19, 2.6, p.shadow);
-    box(x, 6.5, z, 3.3, 10, 1, p.aurora);
-    beam(point(x, 7, z), point(x, 13, z - side * 7), 1.1, 1.1, p.snow);
-    box(x, 17.5, z, 1.8, 1.5, 1.8, p.signal);
-  }
-  box(x, 14.5, QUAY_Z, 3, 5, 50, p.ink);
-  box(x, 11.9, QUAY_Z, 3.2, 0.55, 50, p.aurora);
-  finish();
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 112;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = p.board.getStyle();
-  ctx.fillRect(0, 0, 1024, 112);
-  ctx.fillStyle = p.ink.getStyle();
-  // Cut lettering stays legible while the web fonts are still loading.
-  const letters = [
-    'M0 80V0H52L64 12V44L52 56H20V80ZM20 18V38H44V18Z',
-    'M12 0H52L64 12V68L52 80H12L0 68V12ZM20 18V62H44V18Z',
-    'M0 0H20V61H62V80H0Z',
-    'M0 80L16 0H50L66 80H45L42 64H24L21 80ZM27 46H39L33 13Z',
-    'M0 80V0H52L64 12V42L52 53L67 80H43L30 55H20V80ZM20 18V37H44V18Z',
-    'M0 0H40V16H30V64H40V80H0V64H10V16H0Z',
-    'M64 18H20V31H52L64 43V68L52 80H0V62H44V49H12L0 37V12L12 0H64Z'
-  ];
-  letters.forEach((path, i) => {
-    ctx.setTransform(1, 0, 0, 1, 254 + 77 * i - (i === 6 ? 24 : 0), 16);
-    ctx.fill(new Path2D(path), 'evenodd');
-  });
-  ctx.resetTransform();
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const u = 512 + side * (304 + i * 41);
-      ctx.beginPath();
-      ctx.moveTo(u, 12);
-      ctx.lineTo(u + 25, 12);
-      ctx.lineTo(u + 25 - side * 36, 100);
-      ctx.lineTo(u - side * 36, 100);
-      ctx.fill();
-    }
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(46, 4.8),
-    new THREE.MeshBasicMaterial({ map, toneMapped: false }));
-  sign.name = 'Polaris · grid sign';
-  sign.rotation.y = -Math.PI / 2;
-  sign.position.set(x - 1.55, 14.5, QUAY_Z);
-  world.add(sign);
-}
-
 // A dark submerged base, a striated blue face and an irregular snow cap.
 // The same outline makes small floes and the high wall of the western cut.
 function ice(batch, p, random, x, z, radius, height, depth = radius) {
@@ -169,10 +113,11 @@ function ice(batch, p, random, x, z, radius, height, depth = radius) {
 function sea(world, samples, p, random) {
   const batch = makeBatch(world, 'sound and pack ice');
   const { face, finish } = batch;
+  startBar(batch, samples[0], 23.5, p.shadow);
   const water = (x, z) => point(x, WATER_Y, z);
   face(water(-1600, -1500), water(1600, -1500), water(1600, 1500), water(-1600, 1500), p.water);
   // Bands of reflected light, below all road decks and islands.
-  for (let i = 0; i < 970; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 165 : 625); i++) {
     const x = random() * 1600 - 800;
     const z = random() * 1200 - 600;
     const v = point(x, WATER_Y + 0.16, z);
@@ -190,7 +135,7 @@ function sea(world, samples, p, random) {
     }
     return true;
   }
-  for (let i = 0; i < 320; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 92 : 235); i++) {
     const x = 1720 * random() - 860, z = 1300 * random() - 650;
     const r = 4 + 28 * random();
     if (!clear(x, z, r) || (Math.abs(x + 12) < 140 && Math.abs(z + 496) < 70)) continue;
@@ -308,7 +253,6 @@ export function installPolarisWorld({ scene, samples, trackWidth = 27, runtime }
   world.add(makePolarSky(p, random));
   sea(world, samples, p, random);
   road(world, samples, trackWidth / 2, p);
-  grid(world, samples, p);
   landmarks(world, samples, p, random);
   installNightPlayerSpotlight(runtime?.playerCar, runtime);
   scene.add(world);

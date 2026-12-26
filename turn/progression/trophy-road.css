@@ -1,84 +1,120 @@
-@import url('../design-semantic.css?build=20261226-r525');
+@import url('../design-semantic.css?build=20261226-r526');
 
-/* Give the road the complete summary width. Totals stay in their own header row. */
+/* A single header for the profile, then the current road and goals. */
 .turn-achievements-dialog .turn-achievements-summary {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 9px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+
+.turn-achievements-summary-main {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .turn-achievements-summary-header {
   display: flex;
+  flex-direction: column-reverse;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 13.5px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .turn-achievements-summary-header > strong {
-  display: block;
-  font-size: max(var(--turn-text-floor, 11px), clamp(0.75rem, 2.4vw, 1.0125rem));
-}
-
-.turn-achievements-summary-metrics {
-  display: flex;
-  flex: 0 0 auto;
-  gap: clamp(15px, 4vw, 31.5px);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .turn-achievements-dialog .turn-achievements-summary-metrics p {
-  min-width: 66px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.turn-achievements-summary .turn-achievements-trophy-total strong {
+  display: flex;
+  align-items: center;
+  font-size: 1.65rem;
+  font-family: var(--turn-pr-font-display);
+  gap: 6px;
+}
+
+.turn-achievements-summary .turn-achievements-trophy-total i {
+  display: grid;
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.turn-achievements-trophy-total svg {
+  color: var(--turn-text);
+}
+
+.turn-achievements-dialog .turn-achievements-jump {
+  min-height: 44px;
+  width: auto;
+  padding: 6px 12px;
+  border: 2px solid var(--turn-outline);
+  border-radius: var(--turn-radius-compact);
+  background: var(--turn-surface-card);
+  color: var(--turn-text);
+  font-weight: 900;
+  font-size: .75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 .turn-trophy-road {
   display: grid;
-  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   min-width: 0;
 }
 
 .turn-trophy-road-position {
   display: grid;
-  grid-template-columns: minmax(142.5px, .62fr) minmax(165px, 1.38fr);
-  gap: 12px;
-  align-items: center;
-  padding: 9px 10.5px;
-  border: var(--turn-border-default, 4px) solid var(--turn-outline);
-  border-radius: var(--turn-radius-default, 18px);
-  background: var(--turn-surface-raised);
-  box-shadow: var(--turn-shadow-compact, 2.25px 2.25px 0 var(--turn-shadow-color));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px solid var(--turn-outline);
 }
 
 .turn-trophy-road-position > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
   min-width: 0;
 }
 
-.turn-trophy-road-position span,
-.turn-trophy-road-position strong,
-.turn-trophy-road-position small {
-  display: block;
-}
-
-.turn-trophy-road-position span {
-  font-size: max(var(--turn-text-floor, 11px), 0.4875rem);
-  font-weight: 950;
-  letter-spacing: .11em;
+.turn-trophy-road-position span, .turn-achievements-goals {
+  margin: 0;
+  font: 900 1.35rem/1.1 var(--turn-pr-font-display);
+  letter-spacing: -.03em;
 }
 
 .turn-trophy-road-position strong {
-  margin-block: 0.75px;
-  font-size: max(var(--turn-text-floor, 11px), clamp(1.0125rem, 3.2vw, 1.5rem));
-  line-height: 1;
+  font-weight: 900;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .turn-trophy-road-position small {
-  overflow: hidden;
-  font-size: max(var(--turn-text-floor, 11px), 0.54rem);
-  font-weight: 800;
-  line-height: 1.15;
-  text-overflow: ellipsis;
+  flex-basis: 100%;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 .turn-trophy-road-progress {
-  height: 16.5px;
+  height: 12px;
   overflow: hidden;
   border: var(--turn-border-compact, 3px) solid var(--turn-outline);
   border-radius: var(--turn-radius-pill, 999px);
@@ -91,19 +127,22 @@
   height: 100%;
   overflow: hidden;
   border-radius: inherit;
-  background: #2f9e44;
-  background: color-mix(in srgb, var(--turn-action-success, #8ce99a) 62%, var(--turn-ink));
+  background: var(--turn-text);
 }
 
 .turn-trophy-road-highlights {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6.75px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 8px;
+}
+
+.turn-trophy-road-highlights > article[hidden] {
+  display: none;
 }
 
 .turn-trophy-road-highlights > article {
   display: grid;
-  grid-template-columns: 40.5px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr);
   gap: 6.75px;
   align-items: center;
   min-height: 57px;
@@ -115,14 +154,13 @@
 
 .turn-trophy-road-highlight-icon {
   display: grid;
-  width: 40.5px;
-  height: 34.5px;
+  width: 50px;
+  height: 38px;
   padding: 3px;
   place-items: center;
 }
 
-/* A difficulty tier's two tracks (#1267): the pair gets twice the width at the same
-   height, so each pictogram is as large as a single reward icon. */
+/* A tier needs room for three track pictograms. */
 .turn-trophy-road-highlights > article:has(.turn-track-pair) {
   grid-template-columns: 75px minmax(0, 1fr);
 }
@@ -144,24 +182,21 @@
 }
 
 .turn-trophy-road-highlights strong {
-  margin-block: 1.5px;
-  overflow: hidden;
-  font-size: max(var(--turn-text-floor, 11px), clamp(0.54rem, 1.35vw, 0.69rem));
-  line-height: 1;
-  text-overflow: ellipsis;
+  margin-block: 2px;
+  font-size: .94rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .turn-trophy-road-highlights small {
-  font-size: max(var(--turn-text-floor, 11px), 0.4575rem);
-  font-weight: 800;
-  line-height: 1.12;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .turn-trophy-road-map {
-  padding: 8.25px;
-  border: var(--turn-border-default, 4px) solid var(--turn-outline);
-  border-radius: var(--turn-radius-default, 18px);
-  background: color-mix(in srgb, var(--turn-surface-raised) 88%, var(--turn-action-information, #38d9ff));
+  min-width: 0;
+  padding-block: 4px;
 }
 
 .turn-trophy-road-map-heading {
@@ -193,7 +228,7 @@
 
 .turn-trophy-road-scenery,
 .turn-trophy-road-markers {
-  --turn-road-row-size: clamp(61.5px, 11vw, 81px);
+  --turn-road-row-size: clamp(80px, 5.3rem, 100px);
   grid-area: 1 / 1;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -260,7 +295,6 @@
   align-content: center;
   justify-items: center;
   gap: 2.25px;
-  background: url('../assets/trophy-road/road-sand-straight.png') center / 100% 100% no-repeat;
   color: var(--turn-text);
   text-align: center;
 }
@@ -316,7 +350,15 @@
   grid-column: var(--turn-road-narrow-column);
   display: grid;
   min-width: 0;
+  position: relative;
+}
+
+.turn-trophy-road-straight {
   background: url('../assets/trophy-road/road-sand-straight.png') center / 100% 100% no-repeat;
+}
+
+.turn-trophy-road-scenery {
+  filter: saturate(.28);
 }
 
 .turn-trophy-road-markers > li[data-trophy-reward-major="true"] .turn-trophy-road-marker {
@@ -326,27 +368,22 @@
 .turn-trophy-road-marker {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(21px, 1fr) auto auto;
+  grid-template-rows: 1fr auto;
   gap: 1.5px;
   align-items: center;
   align-self: center;
   justify-self: center;
-  width: calc(100% - 3px);
-  height: calc(100% - 10.5px);
+  width: max(44px, calc(100% - 10px));
+  height: calc(100% - 16px);
   min-width: 0;
   min-height: 48px;
-  padding: 3.75px 3px 3px;
+  padding: 7px 3px 5px;
   border: 3px solid var(--turn-outline);
   border-radius: 7.5px;
   background: var(--turn-surface-raised);
   color: var(--turn-text);
   box-shadow: 0 2.25px 0 var(--turn-shadow-color);
   cursor: pointer;
-}
-
-.turn-trophy-road-marker:focus-visible {
-  outline: 4px solid var(--turn-focus-ring, #ffd43b);
-  outline-offset: 1.5px;
 }
 
 .turn-achievements-dialog .turn-trophy-road-marker:hover,
@@ -368,8 +405,8 @@
 .turn-trophy-road-marker-icon {
   display: grid;
   justify-self: center;
-  width: min(100%, 36px);
-  height: 21px;
+  width: min(100%, 50px);
+  height: 26px;
   place-items: center;
 }
 
@@ -435,7 +472,10 @@
 }
 
 .turn-trophy-road-marker > b {
-  font-size: max(var(--turn-text-floor, 11px), 0.54rem);
+  justify-self: center;
+  white-space: nowrap;
+  font-size: clamp(13px, 4cqi, 16px);
+  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
@@ -449,37 +489,17 @@
   white-space: nowrap;
 }
 
-.turn-trophy-road-marker.is-unlocked {
-  background: var(--turn-action-success, #8ce99a);
+.turn-trophy-road-marker[aria-expanded="true"] {
+  outline: 3px solid var(--turn-ink);
+  outline-offset: 1px;
 }
 
-.turn-trophy-road-marker.is-locked {
-  background: var(--turn-muted, #d6d0c2);
-}
-
-.turn-trophy-road-marker.is-next {
-  outline: 4px solid var(--turn-action-warning, #ffd43b);
-  outline-offset: -5.25px;
-}
-
-.turn-trophy-road-marker-lock {
-  position: absolute;
-  top: -6.75px;
-  right: -6.75px;
-  display: grid;
-  width: 16.5px;
-  height: 16.5px;
-  padding: 2.25px;
-  place-items: center;
-  border: 2px solid var(--turn-outline);
-  border-radius: 50%;
-  background: var(--turn-action-warning, #ffd43b);
-  box-shadow: 1.5px 1.5px 0 var(--turn-shadow-color);
-}
-
-.turn-trophy-road-marker.is-selected {
-  outline: 4px solid var(--turn-action-information, #38d9ff);
-  outline-offset: 1.5px;
+.turn-trophy-road-marker:focus-visible,
+.turn-achievements-jump:focus-visible {
+  outline: 3px solid var(--turn-text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--turn-surface-page);
+  z-index: 3;
 }
 
 @container turn-trophy-road (min-width: 560px) {
@@ -603,7 +623,7 @@
   max-height: calc(100vh - 15px);
   min-height: 91.5px;
   margin: 0;
-  padding: 9px 39px 9px 12px;
+  padding: 12px 56px 12px 12px;
   overflow: auto;
   border: var(--turn-border-default, 4px) solid var(--turn-outline);
   border-radius: var(--turn-radius-default, 18px);
@@ -623,6 +643,7 @@
 
 .turn-trophy-road-detail-content > div:last-child {
   min-width: 0;
+  overflow-wrap: anywhere;
   align-self: center;
   justify-self: stretch;
   text-align: left;
@@ -634,8 +655,8 @@
   top: 6px;
   right: 6px;
   display: grid;
-  width: 27px;
-  height: 27px;
+  width: var(--turn-target-min, 44px);
+  height: var(--turn-target-min, 44px);
   padding: 0;
   place-items: center;
   border: var(--turn-border-compact, 3px) solid var(--turn-outline);
@@ -699,14 +720,14 @@
 
 .turn-trophy-road-detail span {
   display: block;
-  font-size: max(var(--turn-text-floor, 11px), 0.465rem);
+  font-size: max(var(--turn-text-floor, 11px), 0.75rem);
   font-weight: 950;
-  letter-spacing: .1em;
+  letter-spacing: .04em;
 }
 
 .turn-trophy-road-detail h3 {
   margin: 2.25px 0 3.75px;
-  font-size: max(var(--turn-text-floor, 11px), clamp(0.75rem, 2vw, 1.0125rem));
+  font-size: max(var(--turn-text-floor, 11px), 1rem);
   line-height: 1;
   text-align: left;
 }
@@ -714,8 +735,8 @@
 .turn-trophy-road-detail p {
   max-width: 66ch;
   margin: 0;
-  font-size: max(var(--turn-text-floor, 11px), 0.615rem);
-  line-height: 1.24;
+  font-size: max(var(--turn-text-floor, 11px), 0.875rem);
+  line-height: 1.32;
   text-align: left;
 }
 
@@ -864,24 +885,6 @@
 }
 
 @media (max-width: 540px) {
-  .turn-achievements-summary-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .turn-achievements-summary-metrics {
-    justify-content: space-between;
-  }
-
-  .turn-achievements-dialog .turn-achievements-summary-metrics p {
-    text-align: left;
-  }
-
-  .turn-trophy-road-position {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
   .turn-trophy-road-highlights {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -913,26 +916,19 @@
   }
 
   .turn-trophy-road-marker-icon {
-    width: min(100%, 36px);
-    height: 21px;
+    width: min(100%, 50px);
+    height: 26px;
   }
 }
 
 @media (max-width: 540px) and (orientation: portrait) {
-  .turn-achievements-dialog .turn-achievements-summary {
-    padding: 6.75px;
-  }
-
-  .turn-trophy-road-map {
-    padding: 5.25px;
-  }
-
   .turn-trophy-road-scenery,
   .turn-trophy-road-markers {
-    --turn-road-row-size: clamp(61.5px, 22vw, 72px);
+    --turn-road-row-size: clamp(80px, 5.25rem, 100px);
   }
 
   .turn-trophy-road-marker {
+    padding-inline: 1px;
     border-width: 1.5px;
     border-radius: 6.75px;
   }
@@ -966,113 +962,21 @@
   }
 }
 
+@media (max-width: 360px) {
+  .turn-trophy-road-detail-content {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .turn-trophy-road-detail-icon {
+    width: 52px;
+    padding: 0;
+  }
+}
+
 @media (max-height: 322.5px) and (orientation: landscape) {
-  .turn-achievements-summary-header {
-    align-items: flex-start;
-    flex-direction: row;
-  }
-
-  .turn-trophy-road {
-    gap: 6px;
-  }
-
-  .turn-trophy-road-position {
-    grid-template-columns: minmax(127.5px, .55fr) minmax(165px, 1.45fr);
-    gap: 7.5px;
-    padding: 5.25px 7.5px;
-  }
-
-  .turn-trophy-road-position strong {
-    font-size: max(var(--turn-text-floor, 11px), 0.9rem);
-  }
-
-  .turn-trophy-road-position small {
-    font-size: max(var(--turn-text-floor, 11px), 0.4575rem);
-  }
-
-  .turn-trophy-road-progress {
-    height: 12.75px;
-    border-width: 1.5px;
-  }
-
-  .turn-trophy-road-highlights {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4.5px;
-  }
-
-  .turn-trophy-road-highlights > article {
-    grid-template-columns: 28.5px minmax(0, 1fr);
-    min-height: 40.5px;
-    padding: 3.75px 5.25px;
-    border-width: 1.5px;
-  }
-
-  .turn-trophy-road-highlight-icon {
-    width: 28.5px;
-    height: 24.75px;
-    padding: 1.5px;
-  }
-
-  .turn-trophy-road-highlights > article:has(.turn-track-pair) {
-    grid-template-columns: 51px minmax(0, 1fr);
-  }
-
-  .turn-trophy-road-highlight-icon:has(> .turn-track-pair) {
-    width: 51px;
-  }
-
-  .turn-trophy-road-highlights small {
-    font-size: max(var(--turn-text-floor, 11px), 0.39rem);
-  }
-
-  .turn-trophy-road-map {
-    padding: 5.25px;
-    border-width: 2.25px;
-  }
-
-  .turn-trophy-road-map-heading {
-    align-items: baseline;
-    flex-direction: row;
-    margin-bottom: 4.5px;
-  }
-
-  .turn-trophy-road-scenery,
-  .turn-trophy-road-markers {
-    --turn-road-row-size: 66px;
-  }
-
-  .turn-trophy-road-marker {
-    width: calc(100% - 3px);
-    height: calc(100% - 13.5px);
-    min-height: 48px;
-    padding: 3px;
-    border-width: 1.5px;
-  }
-
-  .turn-trophy-road-marker-icon {
-    width: min(100%, 36px);
-    height: 21px;
-  }
-
-  .turn-trophy-road-marker-lock {
-    top: -5.25px;
-    right: -5.25px;
-    width: 13.5px;
-    height: 13.5px;
-  }
-
-  .turn-trophy-road-marker-state,
-  .turn-trophy-road-marker > small {
-    font-size: max(var(--turn-text-floor, 11px), 0.3225rem);
-  }
-
-  .turn-trophy-road-marker > b {
-    font-size: max(var(--turn-text-floor, 11px), 0.45rem);
-  }
-
   .turn-trophy-road-detail {
     min-height: 66px;
-    padding: 6px 36px 6px 9px;
+    padding: 8px 56px 8px 9px;
   }
 
   .turn-trophy-road-detail-content {
@@ -1084,20 +988,6 @@
   .turn-trophy-road-detail-icon {
     width: 81px;
     height: 52.5px;
-  }
-
-  .turn-trophy-road-detail span {
-    font-size: max(var(--turn-text-floor, 11px), 0.405rem);
-  }
-
-  .turn-trophy-road-detail h3 {
-    margin-block: 1.5px 3px;
-    font-size: max(var(--turn-text-floor, 11px), 0.75rem);
-  }
-
-  .turn-trophy-road-detail p {
-    font-size: max(var(--turn-text-floor, 11px), 0.5175rem);
-    line-height: 1.18;
   }
 
   .turn-unlock-notice {
@@ -1118,4 +1008,25 @@
 .turn-unlock-notice {
     transition: none;
   }
+}
+
+@media (max-width: 540px) {
+  .turn-trophy-road-highlights > article { padding: 9px; }
+  .turn-trophy-road-map-heading { flex-direction: row; flex-wrap: wrap; }
+}
+.turn-achievements-empty:empty { display: none; }
+.turn-achievements-empty:not(:empty) {
+  padding: 16px;
+  margin: 0;
+  background: var(--turn-surface-raised);
+  border: 2px solid var(--turn-outline-muted);
+  border-radius: var(--turn-radius-compact);
+}
+
+@media (max-width: 360px) {
+  .turn-trophy-road-landmark:is(.is-start, .is-finish) b::before { display: none; }
+}
+
+@media (forced-colors: active) {
+  .turn-trophy-road-marker-earned, .turn-trophy-road-marker-lock { border: 2px solid ButtonText; }
 }

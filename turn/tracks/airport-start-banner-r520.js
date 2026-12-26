@@ -48,6 +48,7 @@ export function applyAirportStartBannerYellow(world, trackWidth = 27) {
     color: TURN_YELLOW,
     toneMapped: false
   });
+  banner.scale.y = 1.4 / 2.4;
   banner.material.needsUpdate = true;
   banner.name = 'Airport signature yellow start banner';
   banner.userData.turnAirportStartBannerYellow = REVISION;

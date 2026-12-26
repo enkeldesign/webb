@@ -17,8 +17,8 @@ export const TIME_TRIALS = Object.freeze([
     id: 'lowlands-sprint',
     trackId: 'lowlands',
     targetSeconds: 15,
-    title: 'LOWLANDS SPRINT',
-    description: 'Finish Lowlands in under 15 seconds.'
+    title: 'PARK SPRINT',
+    description: 'Finish Park in under 15 seconds.'
   }),
   Object.freeze({
     id: 'airport-sprint',

@@ -1,12 +1,13 @@
+import { graphicsProfile } from '../graphics-profile.js';
 import { scenery } from './classic-scenery.js';
 import { point, ring } from './scenery-batch.js';
 import { ellipse } from './landscape.js';
 
 // Fuselage sections are measured from the wing root. Keep the nose glazing,
 // nacelles and tail legible at the scale of the long runway approach.
-function airliner({ b, p }, x, y, z, heading, livery, airborne = false) {
+function airliner({ b, p }, x, y, z, heading, livery) {
   const co = Math.cos(heading), si = Math.sin(heading);
-  const pos = (u, h, v) => point(x + u * co - v * si, y + h + (airborne ? 0.13 * u - 0.18 * v : 0), z + u * si + v * co);
+  const pos = (u, h, v) => point(x + u * co - v * si, y + h, z + u * si + v * co);
   function circle(u, h, v, r) {
     return ring(0, 0, 0, r, 12).map(a => pos(u, a.z + h, a.x + v));
   }
@@ -38,20 +39,16 @@ function airliner({ b, p }, x, y, z, heading, livery, airborne = false) {
       b.cap(circle(u + 0.4, 5, v * d, 2.12), wing(u, 5, v), p.glass);
       b.beam(wing(u - 4, 6, v), wing(u - 6, 9, v), 1.2, 1, p.steel);
     }
-    for (let u = -13; u <= 22; u += 2.3) {
+    for (let u = -13; u <= 22; u += graphicsProfile.lowGraphics ? 7 : 3.5) {
       b.beam(wing(u, 9.4, 4.1), wing(u + 1.14, 9.4, 4.1), 0.29, 1.02, p.glass);
     }
-    if (!airborne) {
-      b.beam(wing(-4, 1, 5), wing(-4, 7, 5), 1.2, 1.2, p.steel);
-      b.beam(wing(-6, 1.3, 5), wing(-2, 1.3, 5), 2.4, 2.6, p.glass);
-    }
+    b.beam(wing(-4, 1, 5), wing(-4, 7, 5), 1.2, 1.2, p.steel);
+    b.beam(wing(-6, 1.3, 5), wing(-2, 1.3, 5), 2.4, 2.6, p.glass);
   }
   b.face(pos(-32, 10, 0), pos(-37, 26, 0), pos(-31, 26, 0), pos(-15, 10, 0), livery);
   b.face(pos(-37, 26, 0), pos(-37.6, 28, 0), pos(-33, 28, 0), pos(-31, 26, 0), p.shell);
-  if (!airborne) {
-    b.beam(pos(24, 1, 0), pos(24, 6, 0), 0.92, 0.92, p.steel);
-    b.beam(pos(24, 1, -0.91), pos(24, 1, 0.91), 2.1, 2.1, p.glass);
-  }
+  b.beam(pos(24, 1, 0), pos(24, 6, 0), 0.92, 0.92, p.steel);
+  b.beam(pos(24, 1, -0.91), pos(24, 1, 0.91), 2.1, 2.1, p.glass);
 }
 
 export function departureHall(world, samples) {
@@ -82,9 +79,8 @@ export function departureHall(world, samples) {
     b.box(x, y - 3, 283, 56, 1.5, 1.5, p.blue);
   }
   airliner(airport, 179, 0.12, 227, -1.88, p.jet);
-  airliner(airport, 48, 0.12, 225, -1.32, p.blue);
+  if (!graphicsProfile.lowGraphics) airliner(airport, 48, 0.12, 225, -1.32, p.blue);
   airliner(airport, -127, 0.12, 229, -2.05, p.jet);
-  airliner(airport, 162, 46, -157, -2.69, p.jet, true);
 
   for (const [x, z] of [[-267, -169], [308, -177], [301, 72], [-151, 185], [-305, 83]]) {
     b.box(x, 9, z, 0.74, 18, 0.74, p.steel);
@@ -156,9 +152,9 @@ export function docklands(world, samples) {
   // A low western refinery, with warm windows between the storage tanks.
   for (let i = 0; i < 12; i++) {
     const x = -318 - (i % 3) * 17, z = -158 + i * 37, h = 24 + random() * 20;
-    drum(x, -1, z, 16, 16, h, p.tank, 12);
-    drum(x, h - 9, z, 16.3, 16.3, 4, p.iron, 12);
-    drum(x, h - 1, z, 16.3, 5, 4, p.pipe, 12);
+    drum(x, -1, z, 16, 16, h, p.tank, 8);
+    drum(x, h - 9, z, 16.3, 16.3, 4, p.iron, 8);
+    drum(x, h - 1, z, 16.3, 5, 4, p.pipe, 8);
     if (i % 3) continue;
     for (let j = 0; j < 6; j++) {
       drum(-396, j * 17 - 1, z, 8 - 0.6 * j, 7.4 - 0.6 * j, 17, j % 2 ? p.iron : p.tank);
@@ -167,12 +163,12 @@ export function docklands(world, samples) {
     b.box(-359, 24, z, 3, 3, 54, p.glow);
     b.beam(point(-376, 20, z), point(x, 20, z), 6, 6, p.pipe);
   }
-  for (let i = 0; i < 68; i++) {
+  for (let i = 0; i < 68; i += graphicsProfile.lowGraphics ? 2 : 1) {
     const x = -495 + (i % 34) * 31, z = i < 34 ? -488 : 315;
     const h = 19 + 79 * random(), d = z + random() * 110;
     b.box(x, h / 2 - 3, d, 29, h + 4, 41, i % 2 ? p.siding : p.shade);
     b.box(x, h - 2, d, 22, 9, 33, p.steel);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < (graphicsProfile.lowGraphics ? 1 : 2); j++) {
       const v = d + (i < 34 ? 20.8 : -20.8);
       b.box(x, h - 9 - j * 4, v, 24, 1.45, 1.3, j === i % 3 ? p.glow : p.pipe);
     }

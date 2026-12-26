@@ -1,10 +1,11 @@
-import { landscape, ground, point, ring, ellipse, boulder, sky, gate, road } from './landscape.js';
+import { graphicsProfile } from '../graphics-profile.js';
+import { landscape, ground, point, ring, ellipse, boulder, sky, startBar, road } from './landscape.js';
 
 function acacia(b, p, x, z, h, baobab) {
   const size = h * (baobab ? 0.19 : 0.059);
   b.band(ring(x, -1, z, size * 1.3, 7), ring(x, h * 0.54, z, size, 7), p.bark);
-  for (let i = 0; i < 4; i++) {
-    const a = i * 1.7 + h;
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 2 : 3); i++) {
+    const a = i * 2.1 + h;
     const spread = h * (baobab ? 0.27 : 0.48);
     const dx = Math.cos(a) * spread, dz = Math.sin(a) * spread;
     const fork = point(x + dx * 0.6, h * 0.62, z + dz * 0.6);
@@ -12,7 +13,7 @@ function acacia(b, p, x, z, h, baobab) {
     b.beam(point(x, h * 0.46, z), fork, h * 0.085, h * 0.075, p.bark);
     b.beam(fork, point(x + dx, y, z + dz), h * 0.06, h * 0.05, p.bark);
     boulder(b, x + dx, y, z + dz, spread * 1.05, h * (baobab ? 0.33 : 0.19),
-      spread * 0.85, i % 2 ? p.leaf : p.canopy, 7);
+      spread * 0.85, i % 2 ? p.leaf : p.canopy, 5);
   }
   b.cap(ellipse(x + h * 0.18, 0.038, z, h * 0.81, h * 0.32), point(x, 0.038, z), p.shadow);
 }
@@ -77,8 +78,8 @@ export function installSavannaWorld({ scene, samples, trackWidth }) {
   const { random, p, clear, batch } = land;
   sky(land, 1994, 57, 48, 0.45);
   road(land, samples, trackWidth, 26.5, 0);
-  gate(land, samples[0], 'SAVANNA', 27.5, p.bark);
   const hills = batch('escarpment');
+  startBar(hills, samples[0], 27.5, p.bark);
   ground(hills, 0, p.grass);
   for (let i = 0; i < 54; i++) {
     const a = i * Math.PI / 27;
@@ -93,7 +94,7 @@ export function installSavannaWorld({ scene, samples, trackWidth }) {
     for (let i = 0; i < 10; i++) {
       const r = 30 + random() * 42;
       const u = x + random() * 92 - 46, v = z + random() * 72 - 36;
-      if (clear(u, v, r)) boulder(hills, u, -6, v, r, 26 + 51 * random(), r * 0.72, i % 2 ? p.bluff : p.rock);
+      if (Math.hypot(u + 85, v - 384) > r + 37 && clear(u, v, r)) boulder(hills, u, -6, v, r, 26 + 51 * random(), r * 0.72, i % 2 ? p.bluff : p.rock);
     }
   }
   hills.finish();
@@ -102,26 +103,30 @@ export function installSavannaWorld({ scene, samples, trackWidth }) {
   const shore = ellipse(0, 0.032, 2, 129, 112, 23);
   lake.cap(shore, point(0, 0.032, 2), p.earth);
   lake.cap(ellipse(0, 0.056, 2, 121, 104, 23), point(0, 0.056, 2), p.water);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 12 : 32); i++) {
     const x = 170 * random() - 85, z = 135 * random() - 64;
     lake.box(x, 0.072, z, 5 + random() * 25, 0.018, 0.92, i % 6 ? p.ripple : p.sun);
   }
-  // Parents and calves, along the bank that runs beside the open straight.
-  for (const spec of [[-13, 144, 2.37, -2.35], [21, 129, 1.24, -2.38], [58, 122, 2.64, -2.25],
-    [147, 18, 1.88, 2.72], [163, 46, 1.25, 3.07]]) elephant(lake, p, ...spec);
-  for (const spec of [[83, -182, 2.03, 1.1], [51, -200, 1.6, 1.4], [23, -213, 2.34, 0.88],
-    [-163, -67, 1.98, 0.34], [-158, -37, 1.41, 0.87]]) giraffe(lake, p, ...spec);
+  // Herds in the open between the ridges. Keep the whole group well
+  // beyond the road, facing across the driver’s sightline.
+  for (const spec of [[-114, 385, 1.27, 0.18], [-91, 379, 0.76, 0.21], [-59, 388, 1.38, 0.1]]) {
+    elephant(lake, p, ...spec);
+  }
+  for (const spec of [[362, -251, 1.32, 2.67], [379, -234, 0.9, 2.84], [394, -220, 1.22, 3.05]]) {
+    giraffe(lake, p, ...spec);
+  }
   lake.finish();
 
   const plains = batch('grass and thorn trees');
   for (const spec of [[-76, 134, 43], [120, 281, 52], [259, 11, 33], [-96, -192, 44],
     [-416, -26, 47], [-266, 151, 34]]) acacia(plains, p, ...spec, false);
-  for (let i = 0; i < 118; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 42 : 86); i++) {
     const x = random() * 1060 - 530, z = random() * 840 - 472, h = random() * 30 + 18;
+    if (Math.hypot(x + 85, z - 384) < 57 || Math.hypot(x - 379, z + 234) < 54) continue;
     if (Math.hypot(x, z) < 225 || !clear(x, z, h * 0.6)) continue;
     acacia(plains, p, x, z, h, i % 5 === 0);
   }
-  for (let i = 0; i < 1900; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 280 : 1150); i++) {
     const x = random() * 920 - 460, z = random() * 766 - 410;
     if (Math.hypot(x, z) < 131 || !clear(x, z, 1)) continue;
     const h = 1.9 + random() * 3.6;

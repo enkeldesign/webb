@@ -184,7 +184,7 @@ function renderDetail(track, { idPrefix }) {
       </span>
     </li>`).join('');
   return `
-    <div class="turn-pr-detail-route" style="--turn-pr-accent:${escapeHtml(track.accent)}">
+    <div class="turn-pr-detail-route${lock ? ' is-locked' : ''}" style="--turn-pr-accent:${escapeHtml(track.accent)}">
       ${trackArt(track.id)}
       ${difficultyChip(track)}
       <span class="turn-pr-icon is-large" aria-hidden="true">${trackIconMarkup(track.id)}</span>

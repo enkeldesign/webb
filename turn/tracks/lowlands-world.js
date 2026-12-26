@@ -1,144 +1,128 @@
-import { landscape, ground, point, ring, boulder, sky, gate, road } from './landscape.js';
+import { graphicsProfile } from '../graphics-profile.js';
+import { landscape, ground, point, ring, ellipse, sky, startBar, road } from './landscape.js';
 
-// A brick smock mill. All four sails lie in the same inclined rotor plane.
-function mill(b, p, x, z, s, yaw, rotation) {
-  const pos = (u, y, v) => point(x + s * (u * Math.cos(yaw) - v * Math.sin(yaw)),
-    y * s, z + s * (u * Math.sin(yaw) + v * Math.cos(yaw)));
-  const base = (h, r) => ring(x, s * h, z, s * r, 8);
-  b.band(base(-1, 12), base(14, 11), p.brick);
-  b.band(base(14, 11), base(35, 7.3), p.wood);
-  b.band(base(34, 8.5), base(36, 8.5), p.white);
-  b.cap(base(36, 10.1), pos(0, 47, 0), p.roof);
-  b.band(base(13, 14), base(14.5, 14), p.white);
-  b.cap(base(14.5, 14), pos(0, 14.5, 0), p.wood);
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4;
-    const radial = (h, r) => point(x + Math.cos(a) * r * s, h * s, z + Math.sin(a) * r * s);
-    b.beam(radial(7, 11), radial(13, 14), s, s, p.wood);
-    b.beam(radial(14, 13.5), radial(18, 13.5), 0.6 * s, 0.6 * s, p.white);
-    const top = base(18, 13.5);
-    b.beam(top[i], top[(i + 1) % 8], 0.7 * s, 0.7 * s, p.white);
-    b.beam(radial(23, 9.5), radial(27, 8.9), 2.2 * s, 1.3 * s, p.gold);
+function balloon(b, p, x, y, z, size, fabric) {
+  // Seams run continuously from the skirt to the crown, with a bright belt.
+  const sides = graphicsProfile.lowGraphics ? 8 : 12;
+  let lower = ring(x, y, z, size * 0.16, sides);
+  for (const [rise, radius, belt] of [[0.7, 0.81], [1.01, 0.97, true],
+    [1.36, 1], [1.87, 0.82], [2.16, 0.43], [2.23, 0]]) {
+    const upper = ring(x, y + rise * size, z, radius * size, sides);
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      const color = belt ? p.gold : i % 4 < 2 ? fabric : p.white;
+      b.face(lower[i], lower[j], upper[j], upper[i], color, 0.74 + 0.26 * Math.cos(i * 2 * Math.PI / sides));
+    }
+    lower = upper;
   }
-  b.beam(pos(0, 34, 0), pos(0, 34, 14), 3.2 * s, 3.2 * s, p.ink);
-  for (let i = 0; i < 4; i++) {
-    const angle = rotation + Math.PI * i / 2;
-    const xy = (r, t) => pos(Math.cos(angle) * r - Math.sin(angle) * t,
-      34 + Math.sin(angle) * r + Math.cos(angle) * t, 13);
-    b.beam(xy(0, 0), xy(30, 0), s, 1.4 * s, p.ink);
-    b.face(xy(7, 0), xy(26, 0), xy(26, 4.65), xy(7, 3), p.white);
-    b.face(xy(26, 0), xy(30, 0), xy(30, 5), xy(26, 4.65), p.red);
-    b.beam(xy(7, 3), xy(30, 5), 0.55 * s, 0.55 * s, p.wood);
+  for (const d of [-1, 1]) {
+    b.beam(point(x + d * size * 0.14, y, z), point(x + d * size * 0.09, y - size * 0.28, z), 0.35, 0.35, p.wood);
   }
+  b.box(x, y - size * 0.31, z, size * 0.25, size * 0.18, size * 0.21, p.wood);
 }
 
-function balloon(b, p, x, y, z, s, color) {
-  const profile = [[10, 4], [17, 9], [29, 15], [40, 15], [47, 11], [50, 5]];
-  let base = ring(x, y + 7 * s, z, s * 3, 12);
-  for (const [h, r] of profile) {
-    const rim = ring(x, y + h * s, z, s * r, 12);
-    base.forEach((v, i) => {
-      const j = (i + 1) % base.length;
-      b.face(v, base[j], rim[j], rim[i], i % 2 ? color : p.white, 0.8 + 0.18 * Math.sin(i / 2));
-    });
-    base = rim;
-  }
-  b.cap(base, point(x, y + 51 * s, z), color);
-  b.box(x, y, z, 5 * s, 4.2 * s, 5 * s, p.wood);
-  for (const dx of [-2, 2]) b.box(x + s * dx, y + s * 5, z, s * 0.45, 7 * s, s * 0.45, p.ink);
-}
-
-function farmhouse(b, p, x, z, color) {
-  b.box(x, 6, z, 29, 13, 16, color);
+// The wheel faces the first avenue. One rim with spokes in the plane of
+// the cabins keeps it readable from both sides of the lake.
+function wheel(b, p) {
+  const at = (u, h, d = 0) => point(302 + 0.28 * u + 0.96 * d, h, -162 + 0.96 * u - 0.28 * d);
+  const count = graphicsProfile.lowGraphics ? 12 : 20;
+  const rim = (i, r) => at(r * Math.cos(i * 2 * Math.PI / count), 49 + r * Math.sin(i * 2 * Math.PI / count));
+  b.beam(at(-48, 0.45), at(48, 0.45), 36, 1, p.stone);
   for (const side of [-1, 1]) {
-    const end = x + side * 14.5;
-    b.face(point(end, 12, z - 8), point(end, 12, z + 8), point(end, 20, z), null, color);
-    b.face(point(x - 16, 20.5, z), point(x + 16, 20.5, z),
-      point(x + 16, 11.6, z + side * 9.6), point(x - 16, 11.6, z + side * 9.6), p.roof, side > 0 ? 1 : 0.67);
-    for (const dx of [-9, 0, 9]) {
-      b.box(x + dx, dx ? 7 : 4, z + side * 8, 5, dx ? 5 : 8, 0.6, p.white);
-      b.box(x + dx, dx ? 7 : 4, z + side * 8.3, 4, dx ? 4 : 7, 0.4, p.wood);
+    for (const d of [-1, 1]) b.beam(at(side * 22, 1, 12 * d), at(0, 49, 5 * d), 3, 3, p.tower);
+  }
+  for (let i = 0; i < count; i++) {
+    const v = rim(i, 39);
+    const color = [p.gold, p.red, p.water, p.rose][i % 4];
+    b.beam(v, rim(i + 1, 39), 1.9, 1.9, p.white);
+    if (!graphicsProfile.lowGraphics) b.beam(rim(i, 34), rim(i + 1, 34), 1, 1, p.red);
+    b.beam(at(0, 49), v, 0.78, 0.78, p.white);
+    b.box(v.x, v.y - 2.8, v.z, 6.4, 3.6, 6.4, color);
+    b.box(v.x, v.y, v.z, 5.7, 2.2, 5.7, p.tower);
+  }
+  b.beam(at(0, 49, -7), at(0, 49, 7), 8, 8, p.gold);
+}
+
+function avenueTree(b, p, x, z, h, color) {
+  // Faceted crowns share one shadow polygon. No light, alpha or shadow map.
+  const r = h * 0.36;
+  const sides = graphicsProfile.lowGraphics ? 4 : 6;
+  b.cap(ellipse(x + r * 0.32, 0.035, z, r, r * 0.66, sides), point(x, 0.035, z), p.shade);
+  b.band(ring(x, 0, z, 1.25, 4), ring(x, h * 0.54, z, 0.8, 4), p.wood);
+  const waist = ring(x, h * 0.61, z, r, sides);
+  b.cap(waist, point(x, h * 0.25, z), color, 0.58);
+  const crown = ring(x, h * 0.87, z, r * 0.81, sides);
+  b.band(waist, crown, color);
+  b.cap(crown, point(x, h, z), color, 1.28);
+}
+
+function skyline(b, p, random) {
+  const count = graphicsProfile.lowGraphics ? 30 : 56;
+  for (let i = 0; i < count; i++) {
+    const a = i * Math.PI * 2 / count;
+    const x = 432 * Math.cos(a), z = 321 * Math.sin(a);
+    const w = 27 + random() * 21, h = 47 + 95 * random();
+    b.box(x, h / 2 - 1, z, w, h + 2, w, i % 3 ? p.tower : p.stone);
+    if (i % 3) b.box(x, h + 7, z, w * 0.68, 15, w * 0.71, p.glass);
+    // Only the two elevations facing into the park have windows.
+    const dx = Math.sign(-x) * (w / 2 + 0.1), dz = Math.sign(-z) * (w / 2 + 0.1);
+    for (let y = h - 6; y > 24; y -= graphicsProfile.lowGraphics ? 19 : 10) {
+      const color = i % 3 ? p.glass : p.tower;
+      const edge = w * 0.41;
+      b.face(point(x + dx, y, z - edge), point(x + dx, y, z + edge),
+        point(x + dx, y + 3, z + edge), point(x + dx, y + 3, z - edge), color);
+      b.face(point(x - edge, y, z + dz), point(x + edge, y, z + dz),
+        point(x + edge, y + 3, z + dz), point(x - edge, y + 3, z + dz), color);
     }
   }
-  b.box(x + 9, 18, z + 2, 3.3, 10, 3.7, p.brick);
-}
-
-function canal(b, p, x, z, length) {
-  b.box(x, -0.46, z, length, 1, 22, p.water);
-  for (const sign of [-1, 1]) b.box(x, 0.26, z + sign * 11, length + 1, 0.7, 1.4, p.wood);
-  for (let i = 0; i < 26; i++) {
-    const u = x + length * 0.44 * Math.sin(i * 5.3);
-    b.box(u, 0.06, z + Math.sin(i * 4.2) * 9.4, 9, 0.025, 0.4, p.spray);
-  }
-  // Mooring and a white drawbridge beside the mill.
-  const at = x - length * 0.21;
-  b.box(at, 2.2, z, 9, 1, 25, p.wood);
-  for (const dx of [-4, 4]) {
-    b.box(at + dx, 6, z - 11, 1.3, 14, 1.3, p.white);
-    b.beam(point(at + dx, 9, z - 19), point(at + dx, 14, z - 3), 1.6, 1.5, p.white);
-    b.beam(point(at + dx, 14, z - 3), point(at + dx, 2, z + 11), 0.5, 0.5, p.wood);
-    b.box(at + dx, 4, z, 0.6, 0.6, 23, p.white);
-    for (const dz of [-9, 0, 9]) b.box(at + dx, 2, z + dz, 0.7, 4.5, 0.7, p.white);
-  }
-  b.box(x + 27, 1, z, 26, 2.4, 7.5, p.wood);
-  b.box(x + 29, 3, z, 16, 3.5, 6.7, p.white);
-  b.box(x + 29, 5, z, 17, 0.8, 7, p.red);
-  for (let i = 0; i < 3; i++) b.box(x + 24 + i * 5, 3, z, 3.4, 1.8, 6.9, p.water);
 }
 
 export function installLowlandsWorld({ scene, samples, trackWidth }) {
+  // The stored Lowlands key owns the original times, ghosts and race geometry.
   const land = landscape('lowlands', scene, samples,
-    'cloud sun grass leaf hedge gold red rose lilac brick roof wood water spray', 101);
+    'cloud sun grass leaf hedge gold red rose lilac stone tower glass shade wood water spray', 101);
+  land.world.name = 'TURN Park';
+  const low = graphicsProfile.lowGraphics;
   const { p, random, clear, batch } = land;
   sky(land, 1900, 141, 27, 0.88);
   road(land, samples, trackWidth, 28, 0);
-  gate(land, samples[0], 'LOWLANDS', 29, p.wood);
-  const meadow = batch('meadows');
-  ground(meadow, 0, p.grass);
-  for (let i = 0; i < 44; i++) {
-    const a = i * Math.PI / 22;
-    boulder(meadow, 590 * Math.sin(a), -4, 485 * Math.cos(a), 128, 18 + random() * 44, 99, p.hedge);
+  const b = batch('park and skyline');
+  ground(b, 0, p.grass);
+  startBar(b, samples[0], 29, p.tower);
+  skyline(b, p, random);
+  wheel(b, p);
+  balloon(b, p, 237, 58, -89, 21, p.red);
+  balloon(b, p, -341, 53, 56, 20, p.rose);
+  if (!low) {
+    balloon(b, p, 196, 74, -56, 13, p.lilac);
+    balloon(b, p, -202, 64, 248, 17, p.red);
   }
-  // Raised furrows stop short of the road, inlet and village.
-  const flowers = [p.red, p.rose, p.lilac, p.gold, p.white];
-  for (let row = -52; row < 52; row++) {
-    const z = row * 6;
-    if ((z > -227 && z < -194) || (z > 188 && z < 226)) continue;
-    const color = flowers[Math.floor((row + 53) / 4) % flowers.length];
-    const y = 0.55 + random() * 0.55;
-    for (let x = -408; x <= 408; x += 24) {
-      if (!clear(x, z, 7)) continue;
-      const a = point(x - 12, y, z), b = point(x + 12, y, z);
-      for (const side of [-1, 1]) {
-        meadow.face(point(x - 12, 0, z + side * 2.75), point(x + 12, 0, z + side * 2.75),
-          b, a, color, side > 0 ? 1 : 0.78);
-      }
+  // Formal reflecting pool with a stone walk and two fountains.
+  for (const [y, rx, rz, color] of [[0.08, 151, 66, p.stone], [0.14, 142, 57, p.water]]) {
+    b.cap(ellipse(0, y, -16, rx, rz, 24), point(0, y, -16), color);
+  }
+  for (const x of [-76, 76]) {
+    b.band(ring(x, 0, -16, 3), ring(x, 22, -16, 0.65), p.spray);
+    for (let j = 0; j < 8; j++) {
+      const a = j * Math.PI / 4;
+      const jet = (r, y) => point(x + Math.sin(a) * r, y, -16 + Math.cos(a) * r);
+      b.face(jet(0, 12), jet(7, 14), jet(15, 0), jet(7, 12), p.white);
     }
   }
-  meadow.finish();
-
-  const village = batch('canals and mills');
-  canal(village, p, 22, -210, 334);
-  canal(village, p, -31, 205, 303);
-  for (const spec of [[19, -249, 1.3, 0.76, 0.61], [143, -266, 1, 0.9, 0.28],
-    [-196, 243, 1.08, -2.6, 1], [70, 264, 1.21, -2, 0.4], [372, 33, 1.42, 1.7, 0.92]]) {
-    mill(village, p, ...spec);
+  // Double rows open up for views across the water and onto the wheel.
+  for (let i = 0; i < samples.length; i += low ? 18 : 12) {
+    const s = samples[i];
+    for (const side of [-1, 1]) {
+      const v = s.point.clone().addScaledVector(s.normal, side * 37);
+      if ((v.x > 205 && v.z < -92) || (side === 1 && Math.abs(v.x) < 70)) continue;
+      avenueTree(b, p, v.x, v.z, 19 + 6 * random(), (i + side) % 5 ? p.leaf : p.hedge);
+    }
   }
-  for (const [x, z] of [[-98, -252], [-53, -254], [85, -277], [24, 5], [-28, 8],
-    [-320, -142], [-347, -107], [-351, -68], [-360, -34], [-63, 253]]) {
-    farmhouse(village, p, x, z, x < 0 ? p.brick : p.white);
+  for (let i = 0; i < (low ? 42 : 115); i++) {
+    const x = random() * 710 - 355, z = random() * 500 - 250;
+    if (!clear(x, z, 25) || (x / 171) ** 2 + ((z + 16) / 85) ** 2 < 1 || (x > 239 && z < -82)) continue;
+    avenueTree(b, p, x, z, 20 + random() * 15, i % 4 ? p.hedge : p.leaf);
   }
-  village.finish();
-  const trees = batch('poplar groves');
-  for (let i = 0; i < 155; i++) {
-    const x = random() * 860 - 430, z = random() * 680 - 340;
-    if (!clear(x, z, 9) || Math.abs(z + 224) < 52 || Math.abs(z - 223) < 57 || Math.abs(z) < 21) continue;
-    const h = random() * 16 + 13;
-    trees.box(x, 4, z, 2, 9, 2, p.wood);
-    boulder(trees, x, 5, z, h * 0.21, h - 4, h * 0.21, i % 3 ? p.leaf : p.hedge, 6);
-  }
-  for (const spec of [[329, 73, -236, 1.6, p.red], [275, 49, -93, 1.05, p.lilac],
-    [-395, 61, 69, 1.6, p.gold], [-213, 87, 336, 1.1, p.rose]]) balloon(trees, p, ...spec);
-  trees.finish();
+  b.finish();
   return land.world;
 }

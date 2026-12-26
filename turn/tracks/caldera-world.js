@@ -1,9 +1,10 @@
-import { landscape, ground, point, ring, boulder, sky, gate, road } from './landscape.js';
+import { graphicsProfile } from '../graphics-profile.js';
+import { landscape, ground, point, ring, boulder, sky, startBar, road } from './landscape.js';
 
 // Lava channels share the cone's vertices. The hot centre and progressively
 // colder crust occupy separate faces, including along the lip of the crater.
 function volcano(b, p, x, z, radius, height, phase) {
-  const count = 40;
+  const count = graphicsProfile.lowGraphics ? 24 : 36;
   const circle = (y, r, ripple) => Array.from({ length: count }, (_, i) => {
     const a = i * 2 * Math.PI / count + phase;
     const d = radius * r * (1 + 0.084 * Math.sin(7 * a) + 0.04 * Math.cos(11 * a));
@@ -42,11 +43,9 @@ function volcano(b, p, x, z, radius, height, phase) {
 // Columnar basalt with a warm face toward the lava and cool broken tops.
 function column(b, p, x, z, r, h) {
   const foot = ring(x, -6, z, r, 6);
-  const waist = ring(x, h * 0.15, z, r, 6);
   const lip = ring(x, h - 1.1, z, r, 6);
   const rim = ring(x, h, z, r * 0.91, 6);
-  b.band(foot, waist, p.ember);
-  b.band(waist, lip, p.basalt);
+  b.band(foot, lip, p.basalt);
   b.band(lip, rim, p.rock);
   b.cap(rim, point(x, h + 0.26, z), p.ash);
 }
@@ -57,8 +56,8 @@ export function installCalderaWorld({ scene, samples, trackWidth }) {
   const { p, random, clear, batch } = land;
   sky(land, 116, 95, 34, 0.55);
   road(land, samples, trackWidth, 24.7, -4);
-  gate(land, samples[0], 'CALDERA', 25.8, p.basalt);
   const crater = batch('summits');
+  startBar(crater, samples[0], 25.8, p.basalt);
   volcano(crater, p, 292, -547, 211, 190, 0.83);
   volcano(crater, p, -31, -23, 143, 111, 1.25);
   volcano(crater, p, -734, 72, 152, 144, 0.38);
@@ -72,9 +71,9 @@ export function installCalderaWorld({ scene, samples, trackWidth }) {
 
   const lake = batch('magma and cooling rock');
   ground(lake, -4, p.lava);
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < (graphicsProfile.lowGraphics ? 180 : 780); i++) {
     const x = random() * 1400 - 700, z = random() * 1160 - 580;
-    const r = 3 + random() * 16;
+    const r = 5 + random() * (graphicsProfile.lowGraphics ? 30 : 20);
     const base = ring(x, -4.5, z, r, 5);
     const top = base.map((v) => point(v.x, -3.72 + random() * 0.64, z + 0.74 * (v.z - z)));
     lake.band(base, top, p.ember);
@@ -89,8 +88,9 @@ export function installCalderaWorld({ scene, samples, trackWidth }) {
   for (const [x, z, height] of [[-98, -389, 32], [97, -87, 42], [201, -368, 58],
     [537, -161, 67], [329, -109, 59], [369, 190, 45], [80, 196, 41],
     [-91, 337, 66], [-351, 84, 36], [-543, 143, 68], [-171, -111, 55], [-385, -271, 57]]) {
-    for (let i = -4; i <= 4; i++) {
-      for (let j = -3; j <= 3; j++) {
+    const span = graphicsProfile.lowGraphics ? 2 : 3;
+    for (let i = -span; i <= span; i++) {
+      for (let j = -span; j <= span; j++) {
         const u = x + 12 * i, v = z + (j + (i % 2) * 0.5) * 13.86;
         const h = height * (1 - 0.18 * Math.hypot(i, j)) * (0.62 + 0.6 * random());
         if (h > 4 && clear(u, v, 8)) column(shelf, p, u, v, 7.93, h);

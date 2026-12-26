@@ -397,7 +397,10 @@ function makeStartLine(world, samples, trackWidth) {
     post.position.y += 4.6;
     arch.add(post);
   }
-  const beam = new THREE.Mesh(beamGeometry, archMaterial);
+  const beam = new THREE.Mesh(beamGeometry, new THREE.MeshBasicMaterial({
+    color: getComputedStyle(document.documentElement).getPropertyValue('--turn-start-bar').trim(),
+    toneMapped: false
+  }));
   beam.position.copy(sample.point);
   beam.position.y += 8.9;
   beam.rotation.y = Math.atan2(sample.tangent.x, sample.tangent.z);

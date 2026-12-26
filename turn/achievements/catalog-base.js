@@ -1,3 +1,4 @@
+import { TROPHY_ICON } from '../progression/trophy-road.js';
 // Internal foundation for TURN's production achievement catalog.
 // Runtime code should import ./catalog.js; this file intentionally contains only
 // the base achievements that the production catalog extends.
@@ -56,24 +57,28 @@ export const VEHICLE_NAMES = Object.freeze({
   van: 'Van'
 });
 
+function symbol(path) {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="${path}"/></svg>`;
+}
+
 export const ICONS = Object.freeze({
-  flag: '<svg viewBox="0 0 24 24"><path d="M5 21V4"></path><path d="M6 5h11l-2.5 3L17 11H6"></path><path d="M3 21h6"></path></svg>',
-  restart: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3"></path><path d="M3 3.8v4.5h4.5"></path><path d="M12 7.5V12l3 2"></path></svg>',
+  flag: symbol('M4 28V4m0 1c9-7 13 5 24-1l-4 7 4 7c-10 6-14-6-24 0M1 28h8'),
+  restart: symbol('M5 13A12 12 0 1 1 6 23M4 5v9h9M16 10v7l5 3'),
   charge: '<svg viewBox="0 0 24 24"><path d="M7 4h8v16H7Z"></path><path d="M9 2h4"></path><path d="m13 7-3 5h3l-2 5"></path><path d="M18 9c2 1 3 3 3 5"></path></svg>',
   wind: '<svg viewBox="0 0 24 24"><path d="M4 8h10c3 0 3-4 0-4-2 0-2 2-2 2"></path><path d="M3 12h14c4 0 4 6 0 6-2 0-3-2-2-3"></path><path d="M5 16h6"></path></svg>',
   drift: '<svg viewBox="0 0 24 24"><path d="M4 5c8 1 11 5 10 14"></path><path d="M10 4c8 2 11 7 9 15"></path><path d="M3 9h3M8 12h3M12 16h3M16 20h3"></path></svg>',
-  spectate: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.5"></circle><path d="m17 17 4 4"></path></svg>',
+  spectate: symbol('M2 16q14-21 28 0-14 21-28 0zm19 0a5 5 0 1 1-10 0 5 5 0 0 1 10 0z'),
   rival: '<svg viewBox="0 0 24 24"><path d="M3 15h8l2-5h5l3 5v4h-2"></path><path d="M5 19H3v-4"></path><circle cx="7" cy="19" r="2"></circle><circle cx="17" cy="19" r="2"></circle><path d="M4 10h6l1-3h4"></path></svg>',
   level: '<svg viewBox="0 0 24 24"><rect x="2.75" y="5.75" width="18.5" height="12.5" rx="2.5" transform="rotate(-16 12 12)"></rect><path d="M2.2 11.3h19.2"></path><path d="M10.6 11.3h4l2.7 5.68-8.9 2.55ZM12.35 12.7h.6v.7h-.6ZM12.3 14.1h.8v.9h-.8ZM12.25 15.7h1v1.2h-1Z" fill="currentColor" fill-rule="evenodd" stroke="none"></path></svg>',
-  wheel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 3v6M4.2 8.2l5.2 3M19.8 8.2l-5.2 3M7 19l3-5.2M17 19l-3-5.2"></path></svg>',
-  map: '<svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"></path><path d="M9 3v15M15 6v15"></path></svg>',
-  blind: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.5"></circle><path d="M4 4l16 16"></path></svg>',
-  listen: '<svg viewBox="0 0 24 24"><path d="M15.5 16.5c0 3-1.7 5-4.5 5-2.4 0-4-1.6-4-4V9a5 5 0 0 1 10 0c0 2.4-1.2 3.8-3.3 5.1-1.1.7-1.7 1.5-1.7 2.9"></path><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.2-.6 1.9-1.8 2.7"></path><path d="M19 7c1 1.3 1.5 2.7 1.5 4.5"></path></svg>',
+  wheel: symbol('M29 16a13 13 0 1 1-26 0 13 13 0 0 1 26 0Zm-9 0a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 13l8 2m8 0 8-2M16 20v8'),
+  map: symbol('M3 7l8-4 10 4 8-4v22l-8 4-10-4-8 4zM11 3v22M21 7v22'),
+  blind: symbol('M3 4l26 24M4 12l-2 4q8 11 17 9M12 7q9-2 18 9l-3 4M12 15q-1 5 5 5'),
+  listen: symbol('M8 16v-4a9 9 0 1 1 16 6l-4 5q-4 10-10 3m3-12q-1-8 6-5 4 3-1 7l-3 4'),
   blindRoute: '<svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"></circle><circle cx="19" cy="6" r="2"></circle><path d="M7 18h3c3 0 3-5 6-5h1M17 6h-3c-3 0-3 4-6 4H5"></path><path d="M4 4l16 16"></path></svg>',
-  trophy: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4c0 4-2 7-5 8-3-1-5-4-5-8V4Z"></path><path d="M7 6H4v2c0 2 1 3 4 4M17 6h3v2c0 2-1 3-4 4M9 20h6M12 16v4"></path></svg>',
-  stopwatch: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"></circle><path d="M9 2h6M12 5V2M18 7l2-2M12 13l3-3"></path></svg>',
+  trophy: TROPHY_ICON,
+  stopwatch: symbol('M27 18a11 11 0 1 1-22 0 11 11 0 0 1 22 0zM12 2h8m-4 1v4m9 2 2-2m-11 5v7h5'),
   cat: '<svg viewBox="0 0 24 24"><path d="M7 8 5 3l5 3h4l5-3-2 5c1.3 1.2 2 2.8 2 4.8A7 7 0 0 1 12 20a7 7 0 0 1-7-7.2C5 10.8 5.7 9.2 7 8Z"></path><path d="M9 12h.01M15 12h.01M10 15c1.3 1 2.7 1 4 0M4 17c-1 0-2 .5-2 1.5M20 17c1 0 2 .5 2 1.5"></path></svg>',
-  secret: '<svg viewBox="0 0 24 24"><path d="M9.2 9a3 3 0 1 1 4.9 2.3c-1.4 1-2.1 1.7-2.1 3.2"></path><path d="M12 18h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>'
+  secret: symbol('M16 2l12 5v10q0 8-12 13Q4 25 4 17V7zm-4 10c0-6 9-5 8 0-.5 3-4 3-4 6m0 4v.5')
 });
 
 export const ACHIEVEMENTS = Object.freeze([

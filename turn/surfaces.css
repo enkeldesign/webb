@@ -193,7 +193,7 @@
   margin: calc(-1 * var(--sheet-gutter)) calc(-1 * var(--sheet-gutter)) var(--turn-space-6);
   padding: 14px var(--sheet-gutter) 12px;
   align-items: center;
-  background: var(--turn-print-stripes) var(--turn-yellow-600);
+  background: var(--turn-yellow-600);
   border-bottom: var(--turn-border-control) solid var(--turn-outline);
   color: var(--turn-ink);
 }

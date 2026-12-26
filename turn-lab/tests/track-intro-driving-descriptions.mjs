@@ -16,7 +16,7 @@ assert.match(intro, /clip:rect\(0 0 0 0\)/,
 const expectedDescriptions = new Map([
   ['countryside', 'Fast, flowing and forgiving.'],
   ['cliffside', 'Linked curves. Mountain rhythm. Ocean flow.'],
-  ['lowlands', 'Canal straight. Broad bends through tulip fields. A gentle left between the mills.'],
+  ['lowlands', 'Tree-lined straight. Two sweeping rights past the Ferris wheel. A gentle left by the lake.'],
   ['airport', 'Runway speed. Apron precision.'],
   ['beachfront', 'Bright beachfront island. Seaside sweepers. Hotel skyline. Tropical interior.'],
   ['savanna', 'A left around the watering hole. A linked right and left through acacia country.'],

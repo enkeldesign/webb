@@ -1,6 +1,6 @@
-@import url('./trophy-road.css?build=20261226-r525');
+@import url('./trophy-road.css?build=20261226-r526');
 
-/* Trophy Road locked/unlocked states use the primitive TURN palette directly. */
+/* Category fills for earned steps and the expanded reward sheet. */
 :root {
   --turn-reward-vehicle-locked: var(--turn-blue-100, #bdeeff);
   --turn-reward-vehicle-unlocked: var(--turn-blue-500, #38d9ff);
@@ -12,79 +12,42 @@
   --turn-reward-scoring-unlocked: var(--turn-pink-200, #ff8caf);
 }
 
-/* State must be readable without comparing the locked/unlocked colour shades.
-   The silhouettes deliberately differ: an earned reward gets a large inset
-   transparent check ring inside the card, letting the reward colour show
-   through, while a locked reward keeps the smaller lock badge perched on the
-   outside corner. NEXT stays textual. */
+/* Earned steps have a solid check tab. Closed locks sit on quiet paper.
+   The next target has its own label independent of the selected reward. */
 .turn-trophy-road-marker-state.is-badge-only {
   visibility: hidden;
 }
 
-/* Earned: a large, faint Ink check watermark behind the card's content. The icon,
-   threshold and name draw over it, the category colour shows through, and it has
-   no badge silhouette, so it never reads as the round lock. */
-.turn-trophy-road-marker.is-unlocked {
-  isolation: isolate;
-}
-
-/* Only the visible icon and threshold are lifted: the state and name labels stay
-   absolutely positioned where responsive.css hides them on phone tiles. */
-.turn-trophy-road-marker.is-unlocked > :is(.turn-trophy-road-marker-icon, b) {
-  position: relative;
-  z-index: 1;
-}
-
 .turn-trophy-road-marker-earned {
   position: absolute;
-  z-index: 0;
-  inset: 0;
+  top: -5px;
+  right: -4px;
   display: grid;
   place-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--turn-text);
-  opacity: .16;
-  font-size: max(var(--turn-text-floor, 11px), 2.55rem);
-  font-style: normal;
-  font-weight: 950;
-  line-height: 1;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  background: var(--turn-ink);
+  color: var(--turn-white);
+  font: 950 16px/1 system-ui, sans-serif;
   pointer-events: none;
 }
 
 .turn-trophy-road-marker-lock {
   position: absolute;
-  top: -7.5px;
-  right: -7.5px;
+  top: -5px;
+  right: -4px;
   display: grid;
-  box-sizing: border-box;
-  width: 22.5px;
-  height: 22.5px;
-  padding: 3px;
   place-items: center;
-  border: 3px solid var(--turn-outline);
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border: 2px solid var(--turn-ink);
   border-radius: 50%;
-  background: var(--turn-action-warning, #ffd43b);
-  box-shadow: 1.5px 1.5px 0 var(--turn-shadow-color);
+  background: var(--turn-white);
   color: var(--turn-ink);
   pointer-events: none;
-}
-
-@media (max-height: 322.5px) and (orientation: landscape) {
-  .turn-trophy-road-marker-earned {
-    font-size: max(var(--turn-text-floor, 11px), 1.95rem);
-  }
-
-  .turn-trophy-road-marker-lock {
-    top: -5.25px;
-    right: -5.25px;
-    width: 18px;
-    height: 18px;
-    padding: 2.25px;
-    border-width: 1.5px;
-  }
 }
 
 /* The 2300 reward uses Erik's supplied Supercar silhouette rather than the
@@ -99,69 +62,62 @@
   display: none;
 }
 
-.turn-trophy-road-marker:is(
-  [data-trophy-reward-type="vehicle"],
-  [data-trophy-reward-type="vehicle-pack"]
-).is-locked {
-  background: var(--turn-reward-vehicle-locked);
-}
-
-.turn-trophy-road-marker:is(
-  [data-trophy-reward-type="vehicle"],
-  [data-trophy-reward-type="vehicle-pack"]
-).is-unlocked {
+.turn-trophy-road-marker:is([data-trophy-reward-type="vehicle"], [data-trophy-reward-type="vehicle-pack"]).is-unlocked {
   background: var(--turn-reward-vehicle-unlocked);
-  color: var(--turn-ink);
-}
-
-.turn-trophy-road-marker[data-trophy-reward-type="track"].is-locked {
-  background: var(--turn-reward-track-locked);
 }
 
 .turn-trophy-road-marker[data-trophy-reward-type="track"].is-unlocked {
   background: var(--turn-reward-track-unlocked);
 }
 
-.turn-trophy-road-marker:is(
-  [data-trophy-reward-type="feature"],
-  [data-trophy-reward-type="vehicle-perk"]
-).is-locked {
-  background: var(--turn-reward-feature-locked);
-}
-
-.turn-trophy-road-marker:is(
-  [data-trophy-reward-type="feature"],
-  [data-trophy-reward-type="vehicle-perk"]
-).is-unlocked {
+.turn-trophy-road-marker:is([data-trophy-reward-type="feature"], [data-trophy-reward-type="vehicle-perk"]).is-unlocked {
   background: var(--turn-reward-feature-unlocked);
-}
-
-.turn-trophy-road-marker[data-trophy-reward-type="scoring-system"].is-locked {
-  background: var(--turn-reward-scoring-locked);
 }
 
 .turn-trophy-road-marker[data-trophy-reward-type="scoring-system"].is-unlocked {
   background: var(--turn-reward-scoring-unlocked);
 }
 
-.turn-trophy-road-highlights > article[data-trophy-reward-type="vehicle"],
-.turn-trophy-road-highlights > article[data-trophy-reward-type="vehicle-pack"] {
-  background: var(--turn-reward-vehicle-unlocked);
+.turn-trophy-road-marker.is-locked {
+  background: var(--turn-surface-card);
+  color: var(--turn-ink);
+  box-shadow: none;
 }
 
-.turn-trophy-road-highlights > article[data-trophy-reward-type="track"] {
-  background: var(--turn-reward-track-unlocked);
+.turn-trophy-road-marker.is-next {
+  background: var(--turn-yellow-200);
 }
 
-.turn-trophy-road-highlights > article:is(
-  [data-trophy-reward-type="feature"],
-  [data-trophy-reward-type="vehicle-perk"]
-) {
-  background: var(--turn-reward-feature-unlocked);
+.turn-trophy-road-marker.is-next .turn-trophy-road-marker-lock {
+  display: none;
 }
 
-.turn-trophy-road-highlights > article[data-trophy-reward-type="scoring-system"] {
-  background: var(--turn-reward-scoring-unlocked);
+:root body .turn-trophy-road-marker.is-next .turn-trophy-road-marker-state {
+  position: absolute;
+  inset: -9px auto auto 50%;
+  transform: translateX(-50%);
+  width: auto;
+  height: auto;
+  padding: 3px 4px;
+  font-size: 11px;
+  clip-path: none;
+  background: var(--turn-ink);
+  color: var(--turn-white);
+  border-radius: 5px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.turn-trophy-road-highlights > article[data-trophy-road-highlight="earned"] {
+  background: var(--turn-green-200);
+}
+
+.turn-trophy-road-highlights > article[data-trophy-road-highlight="next"] {
+  background: var(--turn-yellow-200);
+}
+
+.turn-trophy-road-highlights > article[data-trophy-road-highlight="horizon"] {
+  background: var(--turn-surface-card);
 }
 
 /* Keep the selected reward detail in the same semantic family as its road marker. */

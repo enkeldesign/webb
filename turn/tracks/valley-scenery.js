@@ -1,27 +1,41 @@
+import { graphicsProfile } from '../graphics-profile.js';
 import { scenery } from './classic-scenery.js';
 import { point, ring } from './scenery-batch.js';
-import { boulder, ellipse } from './landscape.js';
+import { boulder, ellipse, startBar } from './landscape.js';
 
-function balloon(b, p, x, y, z, size, fabric) {
-  // Seams run continuously from the skirt to the crown, with a bright belt.
-  let lower = ring(x, y, z, size * 0.16, 16);
-  for (const [rise, radius, belt] of [[0.7, 0.81], [1.01, 0.97, true],
-    [1.36, 1], [1.87, 0.82], [2.16, 0.43], [2.23, 0]]) {
-    const upper = ring(x, y + rise * size, z, radius * size, 16);
-    for (let i = 0; i < 16; i++) {
-      const j = (i + 1) % 16;
-      const color = belt ? p.wheat : i % 4 < 2 ? fabric : p.cream;
-      b.face(lower[i], lower[j], upper[j], upper[i], color, 0.74 + 0.26 * Math.cos(i * 0.393));
-    }
-    lower = upper;
+// A brick smock mill. All four sails lie in the same inclined rotor plane.
+function mill(b, p, x, z, s, yaw, rotation) {
+  const pos = (u, y, v) => point(x + s * (u * Math.cos(yaw) - v * Math.sin(yaw)),
+    y * s, z + s * (u * Math.sin(yaw) + v * Math.cos(yaw)));
+  const base = (h, r) => ring(x, s * h, z, s * r, 8);
+  b.band(base(-1, 12), base(14, 11), p.honey);
+  b.band(base(14, 11), base(35, 7.3), p.wood);
+  b.band(base(34, 8.5), base(36, 8.5), p.cream);
+  b.cap(base(36, 10.1), pos(0, 47, 0), p.slate);
+  b.band(base(13, 14), base(14.5, 14), p.cream);
+  b.cap(base(14.5, 14), pos(0, 14.5, 0), p.wood);
+  const top = base(18, 13.5);
+  for (let i = 0; i < 8 && !graphicsProfile.lowGraphics; i++) {
+    const a = i * Math.PI / 4;
+    const radial = (h, r) => point(x + Math.cos(a) * r * s, h * s, z + Math.sin(a) * r * s);
+    b.beam(radial(7, 11), radial(13, 14), s, s, p.wood);
+    b.beam(radial(14, 13.5), radial(18, 13.5), 0.6 * s, 0.6 * s, p.cream);
+    b.beam(top[i], top[(i + 1) % 8], 0.7 * s, 0.7 * s, p.cream);
+    b.beam(radial(23, 9.5), radial(27, 8.9), 2.2 * s, 1.3 * s, p.wheat);
   }
-  for (const d of [-1, 1]) {
-    b.beam(point(x + d * size * 0.14, y, z), point(x + d * size * 0.09, y - size * 0.28, z), 0.35, 0.35, p.wood);
+  b.beam(pos(0, 34, 0), pos(0, 34, 14), 3.2 * s, 3.2 * s, p.slate);
+  for (let i = 0; i < 4; i++) {
+    const angle = rotation + Math.PI * i / 2;
+    const xy = (r, t) => pos(Math.cos(angle) * r - Math.sin(angle) * t,
+      34 + Math.sin(angle) * r + Math.cos(angle) * t, 13);
+    b.beam(xy(0, 0), xy(30, 0), s, 1.4 * s, p.slate);
+    b.face(xy(7, 0), xy(26, 0), xy(26, 4.65), xy(7, 3), p.cream);
+    b.face(xy(26, 0), xy(30, 0), xy(30, 5), xy(26, 4.65), p.red);
+    if (!graphicsProfile.lowGraphics) b.beam(xy(7, 3), xy(30, 5), 0.55 * s, 0.55 * s, p.wood);
   }
-  b.box(x, y - size * 0.31, z, size * 0.25, size * 0.18, size * 0.21, p.wood);
 }
 
-export function countryOrchards(world, samples) {
+export function countryOrchards(world, samples, width = 27) {
   const { b, p, random, clear } = scenery(world, samples, 'countryside', 'Harvest valley',
     'meadow hill ridge grove leaf wheat honey cream red slate wood', [983, 82, 26, 0.88]);
   // Rounded overlapping hills replace the old ring of pointed cones.
@@ -43,11 +57,11 @@ export function countryOrchards(world, samples) {
     if (i !== 12 && i !== 14 && clear(x, z, 47)) {
       const c = [p.wheat, p.meadow, p.honey][i % 3];
       b.box(x, 0.22, z, 68, 0.6, 48, c, a);
-      for (let j = -20; j <= 20; j += 5) {
+      for (let j = -20; j <= 20; j += graphicsProfile.lowGraphics ? 20 : 8) {
         b.box(x - Math.sin(a) * j, 0.75, z + Math.cos(a) * j, 66, 0.75, 2.4, i % 3 ? p.wheat : p.honey, a);
       }
     }
-    for (let j = 0; j < 6; j++) {
+    for (let j = 0; j < (graphicsProfile.lowGraphics ? 2 : 4); j++) {
       const dx = x * 1.04 + random() * 90 - 45, dz = z * 1.05 + random() * 84 - 42;
       const h = random() * 19 + 10;
       if (clear(dx, dz, 26)) boulder(b, dx, -1, dz, h * 0.53, h, h * 0.52, j % 3 ? p.grove : p.leaf, 5);
@@ -55,8 +69,9 @@ export function countryOrchards(world, samples) {
   }
   // Golden round bales with a smaller, pale cut face on each end.
   for (const [x, z] of [[-60, 170], [166, 152], [-195, -164], [256, -46], [0, -202]]) {
+    if (graphicsProfile.lowGraphics) continue;
     for (const [ox, oy] of [[0, 0], [8, 0], [4, 6.4], [22, 0]]) {
-      const rim = (d, r) => ring(0, 0, 0, r, 9).map(v => point(x + ox + v.x, oy + 3.8 + v.z, z + d));
+      const rim = (d, r) => ring(0, 0, 0, r, 6).map(v => point(x + ox + v.x, oy + 3.8 + v.z, z + d));
       b.band(rim(-4.5, 3.9), rim(4.5, 3.9), p.wheat);
       for (const d of [-4.5, 4.5]) {
         b.band(rim(d, 3.9), rim(d, 3.1), p.honey);
@@ -64,11 +79,10 @@ export function countryOrchards(world, samples) {
       }
     }
   }
-  balloon(b, p, 60, 37, 241, 17, p.red);
-  balloon(b, p, 11, 68, 298, 13, p.slate);
-  balloon(b, p, -324, 58, 60, 19, p.red);
-  balloon(b, p, 201, 49, -208, 22, p.slate);
-  balloon(b, p, 258, 69, -252, 13, p.red);
+  // Sails stand above the field belts on both approaches to the farm.
+  for (const spec of [[217, 153, 1.08, -2.04, 0.44], [136, 204, 0.78, -2.15, 0.87],
+    [-123, -208, 1.06, 0.88, 0.32], [68, -224, 0.92, 1.54, 0.93]]) mill(b, p, ...spec);
+  startBar(b, samples[0], width / 2 + 5, p.wood);
   b.finish();
   return p.meadow;
 }
@@ -116,7 +130,7 @@ export function canyonStrata(world, samples) {
     }
     b.cap(rim, point(x, height + 1, z), p.rim);
   }
-  for (let i = 15; i < samples.length; i += 29) {
+  for (let i = 15; i < samples.length; i += graphicsProfile.lowGraphics ? 87 : 36) {
     const s = samples[i], side = random() < 0.5 ? -1 : 1;
     const { x, y, z } = s.point.clone().addScaledVector(s.normal, side * (29 + random() * 27));
     if (!clear(x, z, 6)) continue;

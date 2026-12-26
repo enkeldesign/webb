@@ -1467,8 +1467,6 @@ html[data-theme="dark"] .garage-bar {
   --studio-sky: var(--turn-studio-sky);
   --studio-floor: var(--turn-studio-floor);
   --studio-backdrop:
-    linear-gradient(118deg, transparent 16%, color-mix(in srgb, var(--turn-white) 14%, transparent) 16% 34%,
-      transparent 34% 39%, color-mix(in srgb, var(--turn-white) 14%, transparent) 39% 45%, transparent 45%),
     radial-gradient(ellipse 52% 9% at 50% 77%, color-mix(in srgb, var(--turn-ink) 46%, transparent), transparent),
     linear-gradient(var(--studio-sky) 0 58%, var(--studio-floor) 58%);
 }
@@ -1483,15 +1481,14 @@ html[data-theme="dark"] .garage-bar {
 }
 
 :root[data-theme="dark"] .garage-stage .turn-landscape {
-  filter: brightness(.68);
+  filter: saturate(var(--turn-print-saturation)) brightness(.68);
 }
 
 .garage-stage::before {
   position: absolute;
   content: "";
   inset: 58% 0 0;
-  background: linear-gradient(170deg, transparent 30%, var(--studio-floor) 30% 54%, transparent 54%),
-    linear-gradient(8deg, var(--turn-road), transparent 80%);
+  background: linear-gradient(8deg, var(--turn-road), transparent 80%);
 }
 
 .garage-identity .garage-description {

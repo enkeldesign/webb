@@ -40,6 +40,8 @@
 
   --turn-teal-200: #7dd;
 
+  --turn-start-bar: #ffbd12;
+
   /* COUNTRYSIDE */
   --turn-countryside-sky: #188cce;
   --turn-countryside-horizon: #8fe4fd;
@@ -169,7 +171,7 @@
   --turn-mountain-glass: #214264;
   --turn-mountain-steel: #19253d;
 
-  /* LOWLANDS */
+  /* PARK. The storage and palette key stays lowlands. */
   --turn-lowlands-accent: #b2dc38;
   --turn-lowlands-soft: #e7f6bd;
   --turn-lowlands-sky: #2d9fe6;
@@ -178,17 +180,19 @@
   --turn-lowlands-cloud: #fffff2;
   --turn-lowlands-sun: #fffed5;
   --turn-lowlands-pavement: #504e58;
-  --turn-lowlands-bank: #cbe464;
-  --turn-lowlands-verge: #a2c839;
-  --turn-lowlands-grass: #8cc344;
+  --turn-lowlands-bank: #cfdb92;
+  --turn-lowlands-verge: #9dc567;
+  --turn-lowlands-grass: #8dbd60;
   --turn-lowlands-leaf: #438a43;
   --turn-lowlands-hedge: #316347;
   --turn-lowlands-gold: #ffc719;
   --turn-lowlands-red: #f44546;
   --turn-lowlands-rose: #f774aa;
   --turn-lowlands-lilac: #ae60dc;
-  --turn-lowlands-brick: #b24b33;
-  --turn-lowlands-roof: #963631;
+  --turn-lowlands-tower: #607989;
+  --turn-lowlands-glass: #a7cfdb;
+  --turn-lowlands-stone: #eaddbb;
+  --turn-lowlands-shade: #6ea15a;
   --turn-lowlands-wood: #493431;
   --turn-lowlands-water: #249cc3;
   --turn-lowlands-spray: #9fe6ed;
@@ -667,20 +671,10 @@
   }
 }
 
-/* Illustration and print details. Only decorative marks take a tint. */
+/* Shared illustration finish. Leave the car's paint and UI colours alone. */
 :root {
-  --turn-print-stripe: color-mix(in srgb, var(--turn-yellow-400) 54%, transparent);
+  --turn-print-saturation: .65;
   --turn-map-grid: radial-gradient(circle, color-mix(in srgb, currentColor 14%, transparent) .8px, transparent 1px);
-  --turn-print-stripes: linear-gradient(116deg,
-    transparent 0 28%, var(--turn-print-stripe) 28% 41%,
-    transparent 41% 44%, var(--turn-print-stripe) 44% 49%,
-    transparent 49% 52%, var(--turn-print-stripe) 52% 54%, transparent 54%);
-  --turn-speed-stripes: var(--turn-print-stripes);
-}
-:root[data-theme="dark"] {
-  --turn-speed-stripes: linear-gradient(116deg,
-    transparent 0 28%, var(--turn-surface-card) 28% 41%, transparent 41% 44%,
-    var(--turn-surface-card) 44% 49%, transparent 49% 52%, var(--turn-surface-card) 52% 54%, transparent 54%);
 }
 
 /* Decorative print shared by the install shell, pre-race and reference pages. */
@@ -688,6 +682,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  filter: saturate(var(--turn-print-saturation));
   background: linear-gradient(168deg, var(--sky), var(--horizon) 58%);
   pointer-events: none;
   user-select: none;
