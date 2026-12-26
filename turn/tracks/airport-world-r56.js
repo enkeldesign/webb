@@ -9,8 +9,11 @@ import { installAirportEmergency } from './airport-emergency-presentation-r523.j
 export function installAirportWorld(options = {}) {
   const world = installAirportWorldR53(options);
   removeMedicalBayJetBridge(world);
+  world.name = 'TURN Airport r56';
+  const distantAircraft = departureHall(world, options.samples);
   installAirportEmergency({
     world,
+    distantAircraft,
     samples: options.samples,
     runtime: options.runtime || globalThis.__turnRuntime,
     // r494, r496 and r497 used to run three independent first-lap polling loops and
@@ -19,7 +22,6 @@ export function installAirportWorld(options = {}) {
     deferWreckCalibration: true
   });
 
-  world.name = 'TURN Airport r56';
   world.userData.turnAirportArtDirection = Object.freeze({
     ...(world.userData.turnAirportArtDirection || {}),
     version: 'r56',
@@ -45,7 +47,6 @@ export function installAirportWorld(options = {}) {
     maydayLargerCrashFire: true,
     maydaySingleWreckCalibration: true
   });
-  departureHall(world, options.samples);
   return world;
 }
 

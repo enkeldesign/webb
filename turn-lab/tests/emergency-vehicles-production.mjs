@@ -159,7 +159,9 @@ assert.match(airportEmergency, /preloadCarModels\(\['firetruck', 'ambulance'\]\)
 assert.doesNotMatch(airportEmergency, /globalThis\.requestIdleCallback\s*\(/,
   'iOS must not defer responder preparation until the finish line');
 const aircraftSource = await fs.readFile(new URL('../../turn/tracks/airport-world-r53.js', import.meta.url), 'utf8');
-assert.doesNotMatch(aircraftSource, /overflight|airborne/i, 'Airport must have no stationary plane in the sky');
+assert.doesNotMatch(aircraftSource, /overflight|airborne/i, 'The distant silhouette must not load a full aircraft model');
+assert.match(airportEmergency, /distantAircraft\.visible = false;\s*crashScene\.visible = true;/,
+  'The distant plane disappears when the MAYDAY scene appears');
 assert.match(aircraftSource, /export async function buildMaydayAircraft[\s\S]*model: 'b787'[\s\S]*const model = source\.clone\(true\)/,
   'The MAYDAY factory must build a separate B787 without reparenting a live plane');
 assert.match(airportEmergency, /function mountWreckAircraft[\s\S]*wreckAircraft\.visible = false;[\s\S]*aircraftMount\.add\(wreckAircraft\)/,

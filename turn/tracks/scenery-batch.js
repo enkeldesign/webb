@@ -76,6 +76,7 @@ export function makeBatch(world, name) {
     mesh.name = world.name.replace(/^TURN /, '') + ' · ' + name;
     mesh.userData.turnPaletteLocked = true;
     world.add(mesh);
+    return mesh;
   }
 
   return { face, band, cap, box, beam, finish };

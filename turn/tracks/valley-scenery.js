@@ -67,15 +67,22 @@ export function countryOrchards(world, samples, width = 27) {
       if (clear(dx, dz, 26)) boulder(b, dx, -1, dz, h * 0.53, h, h * 0.52, j % 3 ? p.grove : p.leaf, 5);
     }
   }
-  // Golden round bales with a smaller, pale cut face on each end.
-  for (const [x, z] of [[-60, 170], [166, 152], [-195, -164], [256, -46], [0, -202]]) {
-    if (graphicsProfile.lowGraphics) continue;
-    for (const [ox, oy] of [[0, 0], [8, 0], [4, 6.4], [22, 0]]) {
-      const rim = (d, r) => ring(0, 0, 0, r, 6).map(v => point(x + ox + v.x, oy + 3.8 + v.z, z + d));
-      b.band(rim(-4.5, 3.9), rim(4.5, 3.9), p.wheat);
-      for (const d of [-4.5, 4.5]) {
-        b.band(rim(d, 3.9), rim(d, 3.1), p.honey);
-        b.cap(rim(d, 3.1), point(x + ox, oy + 3.8, z + d), p.cream);
+  // Keep the hexagonal bales grounded and stack the upper roll between the lower two.
+  if (!graphicsProfile.lowGraphics) {
+    const radius = 1.4, halfLength = 1.6;
+    const halfHeight = radius * Math.sqrt(3) / 2;
+    const rolls = [[0, 0], [2 * radius, 0], [radius, 2 * halfHeight], [8, 0]];
+    for (const [x, z] of [[-60, 170], [166, 152], [-195, -164], [256, -46], [0, -202]]) {
+      for (const [offset, lift] of rolls) {
+        const y = lift + halfHeight;
+        const rim = (d, r) => ring(0, 0, 0, r, 6).map(v => point(x + offset + v.x, y + v.z, z + d));
+        const ends = [rim(-halfLength, radius), rim(halfLength, radius)];
+        b.band(...ends, p.wheat);
+        for (const [i, d] of [-halfLength, halfLength].entries()) {
+          const face = rim(d, radius * 0.8);
+          b.band(ends[i], face, p.honey);
+          b.cap(face, point(x + offset, y, z + d), p.cream);
+        }
       }
     }
   }

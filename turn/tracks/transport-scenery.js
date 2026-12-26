@@ -1,6 +1,6 @@
 import { graphicsProfile } from '../graphics-profile.js';
 import { scenery } from './classic-scenery.js';
-import { point, ring } from './scenery-batch.js';
+import { makeBatch, point, ring } from './scenery-batch.js';
 import { ellipse } from './landscape.js';
 
 // Fuselage sections are measured from the wing root. Keep the nose glazing,
@@ -51,6 +51,30 @@ function airliner({ b, p }, x, y, z, heading, livery) {
   b.beam(pos(24, 1, -0.91), pos(24, 1, 0.91), 2.1, 2.1, p.glass);
 }
 
+// A small twinjet at the original southeast bearing. Keep it inside the far
+// clip plane and scale its wingspan with distance. No texture or update loop.
+function distantPlane(world, p) {
+  const b = makeBatch(world, 'Distant aircraft');
+  const section = (z, r) => ring(0, 0, 0, r, 6).map(v => point(v.x, v.z, z));
+  const front = section(-6, 1.18), rear = section(6, 1.08);
+  b.cap(front, point(0, 0, -11), p.hull);
+  b.band(front, rear, p.steel);
+  b.cap(rear, point(0, 0.5, 11), p.steel);
+  b.face(point(0, 0, 5), point(0, 4, 9), point(0, 4, 10.5), point(0, 0, 10.5), p.jet);
+  for (const d of [-1, 1]) {
+    const at = (x, y, z) => point(d * x, y, z);
+    b.face(at(0, 0, -3), at(10.5, 1.1, 2), at(10.5, 1.1, 3.2), at(0, 0, 1.5), p.glass);
+    b.face(at(0, 0.5, 6), at(4, 1, 9), at(4, 1, 10), at(0, 0.5, 9), p.steel);
+    b.beam(at(4, -0.5, -2.5), at(4, -0.5, 0.5), 1.8, 1.8, p.glass);
+  }
+  const plane = b.finish();
+  plane.material.fog = false;
+  plane.position.set(420, 129, 380);
+  plane.rotation.set(0, 0.7, -0.08);
+  plane.scale.setScalar(0.68);
+  return plane;
+}
+
 export function departureHall(world, samples) {
   const airport = scenery(world, samples, 'airport', 'Departure hall',
     'hill ridge shell hull steel glass jet blue amber', [70, 53, 32, 0.68]);
@@ -98,6 +122,7 @@ export function departureHall(world, samples) {
     }
   }
   b.finish();
+  return distantPlane(world, p);
 }
 
 function suspensionBridge({ b, p }) {

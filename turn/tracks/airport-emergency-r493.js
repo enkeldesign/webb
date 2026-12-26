@@ -64,7 +64,7 @@ export function qualifiesForAirportCrash(detail, {
     && Number(detail.time) > 5;
 }
 
-export function installAirportEmergency({ world, samples, runtime = globalThis.__turnRuntime } = {}) {
+export function installAirportEmergency({ world, samples, distantAircraft, runtime = globalThis.__turnRuntime } = {}) {
   if (installation) return installation;
   if (!world || !Array.isArray(samples) || !samples.length || !runtime?.state) return null;
 
@@ -227,6 +227,7 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
 
   function revealCrashVisuals() {
     crashRevealTimer = 0;
+    if (distantAircraft) distantAircraft.visible = false;
     crashScene.visible = true;
     if (wreckAircraft) {
       wreckAircraft.visible = true;

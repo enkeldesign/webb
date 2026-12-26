@@ -57,20 +57,6 @@ export function midnightExpress(world, samples) {
   const { b, p, random, clear } = city;
   elevatedLine(city);
   observatory(city, 590, -24);
-  // Lit promenades frame the long home straight without adding lights.
-  for (let i = 0; i < 10; i++) {
-    for (const side of [-1, 1]) {
-      const x = -76 + i * 44, z = -417 + side * 33;
-      if (!clear(x, z, 5)) continue;
-      const color = side === 1 ? p.pink : p.cyan;
-      b.box(x, 0.6, z, 14, 1.4, 5, p.steel);
-      b.box(x, 1.4, z, 14, 0.43, 5.2, color);
-      b.box(x, 5.6, z, 1.1, 9, 1.1, p.tower);
-      const crown = ring(x, 11, z, 6.2, 6);
-      b.cap(crown, point(x + 2, 16, z), p.violet, 0.38);
-      b.cap(crown, point(x, 7, z), color, 0.45);
-    }
-  }
   // Individually stepped silhouettes, with alternating occupied floors.
   function spire(x, z, width, height, hue) {
     for (let i = 0; i < 3; i++) {
