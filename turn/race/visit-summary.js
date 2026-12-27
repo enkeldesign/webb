@@ -145,7 +145,11 @@ export function installVisitSummary({ windowRef = window, documentRef = document
     const gain = improvement(summary);
     if (gain > 0) parts.push(`new best lap, ${gain.toFixed(3)} seconds faster`);
     const earned = earnedCount(summary);
-    if (earned) parts.push(`${earned} earned`);
+    if (earned) parts.push(`${earned} ${earned === 1 ? 'achievement' : 'achievements'}`);
+    const total = trophies(summary);
+    if (total) parts.push(`${total} ${total === 1 ? 'trophy' : 'trophies'}`);
+    const unlocked = summary.rewards.length;
+    if (unlocked) parts.push(`${unlocked} ${unlocked === 1 ? 'reward' : 'rewards'} unlocked`);
     return `This visit: ${parts.join(', ')}.`;
   }
 
@@ -229,6 +233,7 @@ export function installVisitSummary({ windowRef = window, documentRef = document
   const api = Object.freeze({
     dialog,
     compactText: () => compactText(),
+    hasLapSummary: () => Boolean(collector()?.laps),
     current: () => visit
   });
   windowRef[INSTALL_KEY] = api;

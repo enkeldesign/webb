@@ -15,6 +15,9 @@ export const TURN_TUTORIAL_LESSONS = Object.freeze([
     id: 'drive',
     title: 'DRIVE',
     prompt: 'Hold GAS to drive off, then steer into the bend.',
+    spokenPrompt: (action, { steeringHelp }) => steeringHelp
+      ? `TURN steers for you. ${action}.`
+      : `${action}. Steer into the bend.`,
     // With Tutorial steering help on (steering-help.js).
     assistedPrompt: 'Steering help is on: TURN steers. Hold GAS to drive off.',
     from: 0,
@@ -33,6 +36,8 @@ export const TURN_TUTORIAL_LESSONS = Object.freeze([
     prompt: 'Hold DRIFT through the turn. Slide outward into LOCK for a stronger slide.',
     // LOCK has no key (input/qe-drive-controls.js): keyboard players are told only DRIFT.
     keyboardPrompt: 'Hold DRIFT through the turn.',
+    spokenPrompt: (action, { keyboard }) =>
+      `${action}. Keep holding through the turn.${keyboard ? '' : ' Slide outward into LOCK for a stronger slide.'}`,
     from: 0.245,
     to: 0.53,
     targets: ['.drive-drift-zone'],
@@ -44,6 +49,7 @@ export const TURN_TUTORIAL_LESSONS = Object.freeze([
     id: 'boost',
     title: 'BOOST',
     prompt: 'Hold BOOST. Listen to the car accelerate as you use up BOOST.',
+    spokenPrompt: (action) => `${action}. Listen to the car accelerate.`,
     // BOOST starts the lap full, so the refill is said once it has been spent: still in
     // the long curve, where the next slide shows it.
     doneText: 'Drifting refills BOOST.',
@@ -63,6 +69,7 @@ export const TURN_TUTORIAL_LESSONS = Object.freeze([
     title: 'READ THE ROAD',
     // Explain pitch during the teaching hold, before the chime's short steering lead.
     prompt: 'Listen. A chime sweeps toward the next bend. Higher means tighter.',
+    spokenPrompt: (action) => `The chime sweeps toward the bend. Higher means tighter. ${action}.`,
     doneText: 'That chime was the bend ahead.',
     from: 0.63,
     to: 0.8,

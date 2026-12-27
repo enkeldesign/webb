@@ -1,4 +1,4 @@
-import { LEARNING_FEEDBACK_READY_EVENT } from '../achievements/learning-progress.js?revision=r1-learning-achievements';
+import { DRIVE_BY_EAR_ACHIEVEMENT_ID, LEARNING_FEEDBACK_READY_EVENT } from '../achievements/learning-progress.js?revision=r1-learning-achievements';
 import { KEYBOARD_DRIVE_BINDINGS, keyboardDriveActionForEvent } from '../input/keyboard-driving-controls.js';
 import { QE_DRIVE_BINDINGS, qeDriveZoneForEvent } from '../input/qe-drive-controls.js';
 import { beginTutorialRivalLead } from '../race/replay-system.js';
@@ -306,13 +306,15 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
     if (pendingCard) {
       announced.add(pendingCard);
       const instruction = resumeText.textContent || `Choose ${continueButton.textContent}`;
-      unsaid = `${title.textContent}. ${text.textContent} ${instruction}.`;
+      unsaid = lastView.spokenPrompt?.(instruction, { keyboard, steeringHelp: lastView.steeringHelp })
+        || `${title.textContent}. ${text.textContent} ${instruction}.`;
     }
     let message = unsaid;
     unsaid = '';
     if (drivePadUnsaid) {
       drivePadUnsaid = false;
-      const drivePad = drivePadGuidance({ full: !restarted });
+      const learned = globalThis.__turnAchievements?.store?.isUnlocked?.(DRIVE_BY_EAR_ACHIEVEMENT_ID) === true;
+      const drivePad = drivePadGuidance({ full: !restarted && !learned });
       if (drivePad) message = `${drivePad} ${message}`;
     }
     const ms = estimatedSpeechMs(message);
@@ -524,9 +526,10 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
       if (!externallyPaused()) dim.classList.add('is-visible');
     } else {
       closeCard();
-      unsaid = view.kind === 'lesson' && view.hold !== false ? ''
-        : view.kind === 'graduated' ? view.message
-        : `${title.textContent.replace(/ ✓$/, ' done')}. ${text.textContent}`;
+      if (view.kind === 'lesson' && view.hold !== false) unsaid = '';
+      else if (view.speech) unsaid = view.speech;
+      else if (view.kind === 'graduated') unsaid = view.message;
+      else unsaid = `${title.textContent.replace(/ ✓$/, ' done')}. ${text.textContent}`;
     }
     sayWhenFree();
   }
@@ -598,10 +601,21 @@ export function startTurnTutorialCoach({ runtime, events = globalThis, restarted
   function forPlayer(view) {
     if (view.kind === 'lesson') {
       const lesson = TURN_TUTORIAL_LESSONS.find((candidate) => candidate.id === view.id);
-      if (steeringHelp && lesson?.assistedPrompt) return { ...view, prompt: lesson.assistedPrompt };
-      return lesson?.keyboardPrompt ? { ...view, keyboardPrompt: lesson.keyboardPrompt } : view;
+      if (!lesson) return view;
+      return {
+        ...view,
+        prompt: steeringHelp && lesson.assistedPrompt ? lesson.assistedPrompt : view.prompt,
+        keyboardPrompt: lesson.keyboardPrompt,
+        spokenPrompt: lesson.spokenPrompt,
+        steeringHelp
+      };
     }
-    if (view.kind === 'graduated' && helped) return { ...view, message: TUTORIAL_GRADUATION_WITH_HELP_MESSAGE };
+    if (view.kind === 'done') return { ...view, speech: view.text || `${view.title} done.` };
+    if (view.kind === 'graduated') return {
+      ...view,
+      message: helped ? TUTORIAL_GRADUATION_WITH_HELP_MESSAGE : view.message,
+      speech: `Tutorial complete! ${helped ? 'Steering help ends here. ' : ''}Race the ghost of your last lap.`
+    };
     return view;
   }
   function present(view) {

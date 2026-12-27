@@ -2,15 +2,17 @@
   const STATUS_ID = 'turn-screen-reader-status';
   const SKIP_STYLE_ID = 'turn-screen-reader-skip-link-styles';
   const TRAINING_SPEECH_CHANNEL = 'dbe-training';
+  const REWARD_SPEECH_CHANNEL = 'rewards';
+  const earlyAwards = new Set();
   const VIEWPORT_SETTLE_MS = 1200;
-  const NON_VISUAL_ONBOARDING_MESSAGE = 'Non-visual onboarding. To race, choose a track in ROADBOOK, then CHOOSE CAR. DRIVE BY EAR TUTORIAL teaches the sounds that guide you. The first two links here replay this introduction and open DRIVE BY EAR TUTORIAL.';
+  const NON_VISUAL_ONBOARDING_MESSAGE = 'Non-visual onboarding. Choose a track in ROADBOOK, then CHOOSE CAR. The first two links replay this introduction or open DRIVE BY EAR TUTORIAL.';
   const MENU_GLYPHS = new Set(['…', '⋮', '☰']);
   const TRAINING_START_MESSAGES = Object.freeze({
-    'dbe-training-1': 'Part one, Find the ribbon. Steer right toward the warm guiding hum and keep it centred.',
-    'dbe-training-2': 'Part two, Listen ahead. Follow the guiding hum and listen for a left swipe, then later a right swipe.',
-    'dbe-training-3': 'Part three, Leave and return. You start off-road on the left. Steer right toward the warm recovery hum to rejoin, then listen for a slow left swipe.',
-    'dbe-training-4': 'Part four, Trust the sequence. Listen for two linked right swipes before the long right.',
-    'dbe-training-5': 'Part five, Drive by ear. Combine the guiding hum with the left-right swipe sequence, and recover by sound if you leave the road.'
+    'dbe-training-1': 'Part one. Steer right toward the hum. Keep it centred.',
+    'dbe-training-2': 'Part two. Listen for a left swipe, then a right.',
+    'dbe-training-3': 'Part three. Off road on the left. Steer right to rejoin. Listen for a slow left swipe.',
+    'dbe-training-4': 'Part four. Two linked right swipes signal one long right.',
+    'dbe-training-5': 'Part five. Follow the hum. One left, then a linked left and right.'
   });
 
   let speechQueue = [];
@@ -18,7 +20,6 @@
   let activeSpeech = null;
   let speechTimer = 0;
   let positionAnnouncer = null;
-  let pendingPosition = '';
   let homeReadyHandled = false;
   let onboardingTimer = 0;
   let onboardingAnnounced = false;
@@ -124,27 +125,17 @@
     externalPriorityTimer = window.setTimeout(() => {
       externalPriorityTimer = 0;
       externalPriorityUntil = 0;
-      if (!speaking) flushPendingPosition();
+      if (!speaking) resumePositionSpeech();
     }, Math.max(0, externalPriorityUntil - now));
     setPositionSpeechEnabled(false);
   }
 
-  function flushPendingPosition() {
-    if (!positionAnnouncer) return;
-    if (positionSpeechBlocked()) return;
+  function resumePositionSpeech() {
+    if (!positionAnnouncer || positionSpeechBlocked()) return;
     setPositionSpeechEnabled(true);
-    const message = String(pendingPosition || positionAnnouncer.textContent || '').trim();
-    pendingPosition = '';
-    if (!message) return;
-
-    positionAnnouncer.textContent = '';
-    requestAnimationFrame(() => {
-      if (positionSpeechBlocked() || !positionAnnouncer) {
-        pendingPosition = message;
-        return;
-      }
-      positionAnnouncer.textContent = message;
-    });
+    // Race speech owns the latest place. Replaying the region's previous text
+    // here repeated an old overtake after unrelated status messages.
+    positionAnnouncer.dispatchEvent(new Event('turn:position-ready'));
   }
 
   function playNextSpeech() {
@@ -161,7 +152,7 @@
     if (!next) {
       activeSpeech = null;
       speaking = false;
-      flushPendingPosition();
+      resumePositionSpeech();
       return;
     }
 
@@ -224,11 +215,6 @@
     positionAnnouncer = announcer;
     announcer.dataset.turnSrPriorityManaged = 'true';
     setPositionSpeechEnabled(!positionSpeechBlocked());
-    const observer = new MutationObserver(() => {
-      const text = String(announcer.textContent || '').trim();
-      if (positionSpeechBlocked() && text) pendingPosition = text;
-    });
-    observer.observe(announcer, { childList: true, characterData: true, subtree: true });
   }
 
   function announceToastIfVisible(toast) {
@@ -236,7 +222,15 @@
     const message = String(toast.getAttribute('aria-label') || '').trim();
     if (!message || toast.dataset.turnSrAnnouncedLabel === message) return;
     toast.dataset.turnSrAnnouncedLabel = message;
-    speak(message);
+    // The visit sheet gives the totals and lists every award. An early exit
+    // before the first lap has no sheet, so save those messages for Home.
+    const summary = globalThis.__turnVisitSummary;
+    if (summary?.hasLapSummary?.()) return;
+    if (summary?.current?.() && globalThis.__turnRuntime?.state?.running) {
+      earlyAwards.add(message);
+      return;
+    }
+    speak(message, { channel: REWARD_SPEECH_CHANNEL });
   }
 
   function prepareAchievementToast(node) {
@@ -550,14 +544,8 @@
   function trainingMessage(trackId, drivePad = '') {
     const base = TRAINING_START_MESSAGES[trackId];
     if (!base) return '';
-    const pad = drivePad ? ` ${drivePad}` : '';
-    if (trackId !== 'dbe-training-1') return `${base}${pad}`;
-
-    const steeringMode = globalThis.__turnHome?.getSteeringMode?.();
-    const steering = steeringMode === 'manual'
-      ? 'Use the on-screen steering control to steer.'
-      : 'Turn the device like a steering wheel to steer.';
-    return `${base} ${steering}${pad || ' Hold Gas to move. Brake is separate; Drift and Boost are in the drive area.'}`;
+    if (drivePad) return `${base} ${drivePad}`;
+    return trackId === 'dbe-training-1' ? `${base} Hold GAS to move.` : base;
   }
 
   function externalLiveRegionReadable(live) {
@@ -669,6 +657,14 @@
     clearOnboardingTimer();
     removeViewportWatch();
     clearSpeechChannel('onboarding');
+    clearSpeechChannel(REWARD_SPEECH_CHANNEL);
+  });
+
+  window.addEventListener('turn:home-shown', () => {
+    if (!globalThis.__turnVisitSummary?.hasLapSummary?.()) {
+      for (const message of earlyAwards) speak(message, { channel: REWARD_SPEECH_CHANNEL });
+    }
+    earlyAwards.clear();
   });
 
   window.addEventListener('turn:track-changed', () => {

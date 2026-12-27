@@ -269,15 +269,15 @@ assert.match(positionCss, /\.stats \.chip:nth-child\(3\)/, 'The third compact ch
 assert.match(positionCss, /\.stats \.chip:nth-child\(5\)/, 'TIME and BEST must remain sized after inserting POSITION');
 assert.match(positionCss, /\.turn-sr-only \{[\s\S]*clip: rect\(0 0 0 0\)/, 'Dedicated announcers must stay visually hidden without leaving the accessibility tree');
 assert.match(positionCss, /prefers-reduced-motion: reduce/, 'Position-change feedback must respect reduced motion');
-assert.match(raceSpeech, /const positionAnnouncer = createAnnouncer\('race-position-announcer', 'assertive'\)/, 'Passing updates must use one fast assertive ordinal channel outside lap summaries');
+assert.match(raceSpeech, /const positionAnnouncer = createAnnouncer\('race-position-announcer', 'polite'\)/, 'Passing updates must yield to other race audio');
 assert.match(raceSpeech, /const contextAnnouncer = createAnnouncer\('race-context-announcer', 'polite'\)/, 'Start-line rival context must use a separate polite channel');
 assert.match(raceSpeech, /positionLabel\?\.setAttribute\('aria-hidden', 'true'\)/, 'The visual POSITION label must not be repeated beside its spoken value');
 assert.match(raceSpeech, /`Position, \$\{spokenPosition\(normalizedPosition, normalizedTotal\)\}`/, 'The visible 1/5 value must remain inspectable as first of five');
-assert.match(raceSpeech, /lastPosition !== null && normalizedPosition !== lastPosition/, 'Initial placement must stay quiet outside lap-summary handoffs');
-assert.match(raceSpeech, /pendingPositionAnnouncement = normalizedPosition/, 'Position changes during a lap summary must collapse to the latest ordinal');
-assert.match(raceSpeech, /window\.setTimeout\(flushPendingPosition, priorityMs\)/, 'The newest position must be released only after the lap-priority window');
+assert.match(raceSpeech, /lastPosition == null && !lapPriorityActive\(\)\) announcedPosition = normalizedPosition/, 'Initial placement must stay quiet outside lap-summary handoffs');
+assert.match(raceSpeech, /if \(normalizedPosition === lastPosition\) return;\s+cancelPosition\(\);/, 'Only a change of place restarts the wait');
+assert.match(raceSpeech, /if \(lastPosition !== announcedPosition\) \{\s+positionTimer = window\.setTimeout\(flushPendingPosition, POSITION_STABLE_MS\)/, 'A brief pass and return must stay quiet');
 assert.match(raceSpeech, /setLiveAnnouncement\(positionAnnouncer, ordinalWord\(lastPosition\)\)/, 'The deferred handoff must announce only the latest ordinal');
-assert.match(raceSpeech, /beginLapPriority\(lapResultAnnouncement\(event\.detail\)\)/, 'A valid lap result must start the speech priority window');
+assert.match(raceSpeech, /beginLapPriority\(lapResultAnnouncement\(event\.detail\), event\.detail\?\.position\)/, 'A valid lap result must start the speech priority window from the finishing place');
 assert.match(raceSpeech, /beginLapPriority\(lapVoidAnnouncement\(event\.detail\?\.reason\)\)/, 'A void lap must receive the same priority over live position changes');
 assert.match(raceSpeech, /if \(!lapPriorityActive\(\)\) \{[\s\S]*spokenRivalCount\(rivalCount\)/, 'Next-lap rival context must not slip into an active lap summary');
 assert.doesNotMatch(raceSpeech, /LAP_RESULT_HANDOFF_MS|suppressPositionUntil/, 'The retired 450 ms suppression must not return');
@@ -287,8 +287,8 @@ assert.match(controls, /className = 'drive-pad'/, 'Gameplay controls must create
 assert.match(controls, /Double tap and hold, then slide between GAS, DRIFT, BOOST, and BRAKE/, 'The drive group must explain its continuous VoiceOver gesture');
 assert.match(controls, /While holding BRAKE, slide outward into REVERSE/,
   'The drive group must explain the separate attached REVERSE gesture');
-assert.match(controls, /DRIFT charges BOOST and builds OVERCHARGE after the bar is full/);
-assert.match(controls, /GAS catches and holds OVERCHARGE/);
+assert.match(controls, /DRIFT charges BOOST; after the bar is full, it builds OVERCHARGE/);
+assert.match(controls, /GAS\.[^\n]*Catches and holds OVERCHARGE/);
 assert.match(controls, /BOOST spends OVERCHARGE before normal BOOST/);
 assert.match(controls, /caught and held with GAS/,
   'The accessible meter must use the same catch-and-hold vocabulary as the guide');

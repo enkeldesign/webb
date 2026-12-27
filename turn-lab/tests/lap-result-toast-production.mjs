@@ -16,8 +16,8 @@ assert.equal(ordinalWord(5), 'fifth');
 assert.equal(spokenPosition(1, 5), 'first of five');
 assert.equal(spokenLapTime(75.346), 'one minute, fifteen point three four six seconds');
 assert.equal(
-  lapResultAnnouncement({ position: 1, time: 75.346 }),
-  'Lap. Position: first. Time: one minute, fifteen point three four six seconds.'
+  lapResultAnnouncement({ position: 1, total: 1, time: 75.346 }),
+  'Lap, one minute, fifteen point three four six seconds.'
 );
 assert.equal(
   lapResultAnnouncement({
@@ -25,7 +25,7 @@ assert.equal(
     time: 75.346,
     drift: { available: true, score: 8420, bestScore: 8420, newBest: true }
   }),
-  'Lap. Position: first. Time: one minute, fifteen point three four six seconds. Drift score: 8420 points. New best.'
+  'Lap, first, one minute, fifteen point three four six seconds. Drift 8420. New best.'
 );
 assert.equal(
   lapResultAnnouncement({
@@ -34,7 +34,7 @@ assert.equal(
     drift: { available: true, score: 8420, bestScore: 9000 },
     flow: { available: true, score: 19760, bestScore: 19760, newBest: true }
   }),
-  'Lap. Position: first. Time: one minute, fifteen point three four six seconds. Drift score: 8420 points. Best: 9000 points. Flow score: 19760 points. New best.'
+  'Lap, first, one minute, fifteen point three four six seconds. Drift 8420. Flow 19760. New best.'
 );
 
 function makeFrames(count = 25) {
