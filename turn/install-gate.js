@@ -284,6 +284,13 @@
 
     if (isStandalone) {
       gate.hidden = true;
+      // Temporary iOS status-bar background. Remove with the rule in home-app-bar.css (#1334).
+      if (browserContext.ios) {
+        const statusBar = document.createElement('div');
+        statusBar.className = 'turn-ios-status-bar';
+        statusBar.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(statusBar);
+      }
       return;
     }
 

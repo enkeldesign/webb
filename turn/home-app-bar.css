@@ -43,6 +43,25 @@ html:has(.m8-home.turn-app-bar-layout:not([hidden])):has(dialog:modal) {
 
 /* ---------- App bar ---------- */
 
+/* Temporary iOS PWA workaround (#1333). Remove when WebKit no longer blurs
+   the controls (#1334). A fixed, opaque 6px edge lets WebKit sample the
+   header colour. The sticky bars already provide the safe-area padding.
+   https://bugs.webkit.org/show_bug.cgi?id=301994#c17
+   https://modernwebweekly.substack.com/p/so-whats-up-with-the-ios27-blur */
+.turn-ios-status-bar {
+  display: none;
+}
+
+html.turn-home-ready body:is(.turn-home-open, .turn-garage-open):not(.turn-race-active, .turn-track-intro, :has(dialog[open])) > .turn-ios-status-bar {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto;
+  height: 6px;
+  z-index: 1451; /* Above ROADBOOK (1400) and GARAGE (1450). */
+  background: var(--turn-header);
+  pointer-events: none;
+}
+
 html body .m8-home.turn-app-bar-layout .m8-home-shell {
   grid-template-rows: auto minmax(0, 1fr);
 }

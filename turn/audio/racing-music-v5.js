@@ -213,7 +213,7 @@ function installMusicStylesheet() {
   const link = document.createElement('link');
   link.id = 'turn-racing-music-stylesheet';
   link.rel = 'stylesheet';
-  link.href = '/turn/audio/music/music-controls.css?build=20261227-r530';
+  link.href = '/turn/audio/music/music-controls.css?build=20261227-r531';
   document.head.appendChild(link);
 }
 
