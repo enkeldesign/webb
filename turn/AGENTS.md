@@ -3,16 +3,16 @@
 ## Roles and ownership
 
 - **Erik is TURN's product owner, design lead and accessibility lead.** Erik owns product direction, interaction/design decisions, accessibility interpretation and final acceptance.
-- **OPUS is TURN's sole implementation developer.** OPUS owns code changes, fixes, refactors, implementation branches and implementation PRs unless Erik explicitly changes this policy.
-- **CODEX is the independent formal code reviewer.** Review OPUS work for correctness, regressions, architecture, accessibility implementation, performance, test gaps and release integrity. CODEX reviews by default rather than rewriting the implementation; findings go back to OPUS unless Erik explicitly asks CODEX to make a fix.
+- **ASTRA (Astra 6.3) is TURN's sole implementation developer.** ASTRA owns code changes, fixes, refactors, implementation branches and implementation PRs unless Erik explicitly changes this policy.
+- **CODEX is the independent formal code reviewer.** Review ASTRA work for correctness, regressions, architecture, accessibility implementation, performance, test gaps and release integrity. CODEX reviews by default rather than rewriting the implementation; findings go back to ASTRA unless Erik explicitly asks CODEX to make a fix.
 - **SOL / ChatGPT is the product and coordination partner.** SOL supports brainstorming, product/design reasoning, requirements, GitHub issue writing and triage, testing interpretation, repository/PR inspection, research and lightweight advisory review in Chat. SOL does not implement code, create implementation branches/PRs, or merge TURN production changes unless Erik explicitly asks.
 - Current `main` is the source of truth. Issues, comments, mockups and earlier discussions explain intent and history but do not override current repository state.
 
 ## Agent workflow
 
-- Erik + SOL may define, refine and triage work; OPUS implements it; CODEX independently reviews it; findings that require code changes return to OPUS.
-- CODEX review findings use three levels: **blocker** = unsafe to merge/release; **should-fix** = genuine defect or material risk that should normally return to OPUS before merge; **nit** = optional improvement that does not block release.
-- OPUS may merge a CODEX-reviewed, green, noncontroversial PR when the relevant release rules are satisfied. Erik approval is required for unresolved review findings, product/design decisions that materially change the brief, or intentional scope expansion.
+- Erik + SOL may define, refine and triage work; ASTRA implements it; CODEX independently reviews it; findings that require code changes return to ASTRA.
+- CODEX review findings use three levels: **blocker** = unsafe to merge/release; **should-fix** = genuine defect or material risk that should normally return to ASTRA before merge; **nit** = optional improvement that does not block release.
+- ASTRA may merge a CODEX-reviewed, green, noncontroversial PR when the relevant release rules are satisfied. Erik approval is required for unresolved review findings, product/design decisions that materially change the brief, or intentional scope expansion.
 - Do not silently broaden scope. If implementation exposes a product/design decision not covered by the brief or established TURN patterns, surface it to Erik rather than inventing a new product rule.
 - Device-facing work that requires physical-device verification is not considered finished until Erik or the relevant reporter confirms it on device.
 - Branch/PR review URLs for Cloudflare TURN previews must point at the TURN app and include `turn-admin=1` so the session-scoped review/admin tools are available: `https://<branch>.turntest.pages.dev/turn/?turn-admin=1`. Keep the `/turn/` path, since the preview root is not TURN. Take `<branch>` from the Branch Preview URL in Cloudflare's PR comment: Cloudflare shortens long branch names, so a host built from the full branch name may not exist. When the URL already has query parameters, append `&turn-admin=1` instead.
@@ -34,7 +34,7 @@
 - Colours come from the semantic tokens in `turn/design-tokens.css`, never hard-coded.
 - Anything that runs during a race must stop on pause, leave and background: `race/race-pause.js` and `leaveRace()` in `race/session-orchestrator.js`.
 - Mockups show intent. Names, lengths and counts in them may be worst-case placeholders; ask which parts are literal when unsure.
-- **Mockups are not required for implementation.** When Erik provides no mockup or leaves presentation details open, OPUS should make a common-sense implementation using established TURN patterns, the design system, existing form and colour language, the surrounding code and UI as precedent, and recognised best practices across architecture, frontend, backend, performance, security, accessibility and interaction/visual design. Do not stall merely because a visual specification is absent.
+- **Mockups are not required for implementation.** When Erik provides no mockup or leaves presentation details open, ASTRA should make a common-sense implementation using established TURN patterns, the design system, existing form and colour language, the surrounding code and UI as precedent, and recognised best practices across architecture, frontend, backend, performance, security, accessibility and interaction/visual design. Do not stall merely because a visual specification is absent.
 - When a mockup is provided, treat it as design direction rather than permission to ignore system consistency, responsive behaviour, accessibility, sound engineering practice or established interaction patterns.
 
 ## Judgement and coherence
