@@ -1,7 +1,7 @@
 import {
   createKeyboardDriveOwnership,
   installKeyboardDriveOwnershipLossHandlers
-} from './keyboard-drive-ownership.js?build=20261227-r530';
+} from './keyboard-drive-ownership.js?build=20261227-r532';
 
 const STEER_LEFT = 'steer-left';
 const STEER_RIGHT = 'steer-right';
