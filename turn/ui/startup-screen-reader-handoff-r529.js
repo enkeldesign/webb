@@ -3,12 +3,12 @@
   const SKIP_STYLE_ID = 'turn-screen-reader-skip-link-styles';
   const TRAINING_SPEECH_CHANNEL = 'dbe-training';
   const VIEWPORT_SETTLE_MS = 1200;
-  const NON_VISUAL_ONBOARDING_MESSAGE = 'Non-visual onboarding. To race, choose a track on Home, then choose a car. For a guided introduction to Drive By Ear and non-visual gameplay, choose Drive By Ear tutorial. The first two links on Home let you replay this introduction or jump directly to Drive By Ear tutorial.';
+  const NON_VISUAL_ONBOARDING_MESSAGE = 'Non-visual onboarding. To race, choose a track in ROADBOOK, then CHOOSE CAR. DRIVE BY EAR TUTORIAL teaches the sounds that guide you. The first two links here replay this introduction and open DRIVE BY EAR TUTORIAL.';
   const MENU_GLYPHS = new Set(['…', '⋮', '☰']);
   const TRAINING_START_MESSAGES = Object.freeze({
-    'dbe-training-1': 'Part one, Find the ribbon. Steer toward the warm guiding hum and keep it centred.',
+    'dbe-training-1': 'Part one, Find the ribbon. Steer right toward the warm guiding hum and keep it centred.',
     'dbe-training-2': 'Part two, Listen ahead. Follow the guiding hum and listen for a left swipe, then later a right swipe.',
-    'dbe-training-3': 'Part three, Leave and return. You start off-road. Use gravel and the warm recovery hum to rejoin, then listen for a slow left swipe.',
+    'dbe-training-3': 'Part three, Leave and return. You start off-road on the left. Steer right toward the warm recovery hum to rejoin, then listen for a slow left swipe.',
     'dbe-training-4': 'Part four, Trust the sequence. Listen for two linked right swipes before the long right.',
     'dbe-training-5': 'Part five, Drive by ear. Combine the guiding hum with the left-right swipe sequence, and recover by sound if you leave the road.'
   });
@@ -22,7 +22,6 @@
   let homeReadyHandled = false;
   let onboardingTimer = 0;
   let onboardingAnnounced = false;
-  let onboardingDeferred = false;
   let viewportWatchInstalled = false;
   let externalPriorityTimer = 0;
   let externalPriorityUntil = 0;
@@ -52,17 +51,12 @@
       // onboarding follows when it closes, unless the player has left Home for a race.
       const launchDialog = document.querySelector('dialog[open]');
       if (launchDialog) {
-        onboardingDeferred = true;
         launchDialog.addEventListener('close', scheduleNonVisualOnboarding, { once: true });
-        return;
-      }
-      if (onboardingDeferred && !document.body.classList.contains('turn-home-open')) {
-        onboardingAnnounced = true;
         return;
       }
       onboardingAnnounced = true;
       removeViewportWatch();
-      speak(`TURN is ready. ${NON_VISUAL_ONBOARDING_MESSAGE}`, { priority: 'assertive' });
+      speak(`TURN is ready. ${NON_VISUAL_ONBOARDING_MESSAGE}`, { priority: 'assertive', channel: 'onboarding' });
     }, VIEWPORT_SETTLE_MS);
   }
 
@@ -501,14 +495,12 @@
     if (!home || !trainingButton || home.querySelector('.turn-sr-skip-links')) return;
 
     installSkipLinkStyles();
-    trainingButton.id = trainingButton.id || 'turnDbeTrainingHome';
-
     const navigation = document.createElement('nav');
     navigation.className = 'turn-sr-skip-links';
     navigation.setAttribute('aria-label', 'Accessibility shortcuts');
     navigation.innerHTML = `
       <a href="#turnNonVisualOnboarding">Non-visual onboarding</a>
-      <a href="#${trainingButton.id}">Drive By Ear tutorial</a>
+      <a href="#turnDbeTrainingTitle" aria-haspopup="dialog">Drive By Ear tutorial</a>
     `;
 
     const onboardingTarget = document.createElement('div');
@@ -529,11 +521,10 @@
     });
     trainingLink.addEventListener('click', (event) => {
       event.preventDefault();
-      try {
-        trainingButton.focus({ preventScroll: true });
-      } catch (_) {
-        trainingButton.focus?.();
-      }
+      const training = globalThis.__turnDriveByEarTraining;
+      if (!training?.open) return;
+      globalThis.__turnDbeTrainingMusicSilence?.silence?.();
+      void training.open(trainingLink);
     });
 
     home.prepend(onboardingTarget);
@@ -670,6 +661,15 @@
     installViewportWatch();
     scheduleNonVisualOnboarding();
   }, { once: true });
+
+  // A fast player can reach GARAGE before the viewport settles or the speech
+  // queue clears. ROADBOOK instructions no longer apply there or in a race.
+  window.addEventListener('turn:home-hidden', () => {
+    onboardingAnnounced = true;
+    clearOnboardingTimer();
+    removeViewportWatch();
+    clearSpeechChannel('onboarding');
+  });
 
   window.addEventListener('turn:track-changed', () => {
     scanAccessibilityTargets(document);

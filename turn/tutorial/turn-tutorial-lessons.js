@@ -43,7 +43,7 @@ export const TURN_TUTORIAL_LESSONS = Object.freeze([
     // The real burst, without a teaching speed cap. Course rescue remains available.
     id: 'boost',
     title: 'BOOST',
-    prompt: 'Hold BOOST. Feel the acceleration and watch the meter drop.',
+    prompt: 'Hold BOOST. Listen to the car accelerate as you use up BOOST.',
     // BOOST starts the lap full, so the refill is said once it has been spent: still in
     // the long curve, where the next slide shows it.
     doneText: 'Drifting refills BOOST.',

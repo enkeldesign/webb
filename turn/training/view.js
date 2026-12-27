@@ -63,7 +63,9 @@ export function updatePartDialog(dialog, nextIndex) {
   const completedIndex = Math.max(0, nextIndex - 1);
   dialog.querySelector('.turn-dbe-training-part-kicker').textContent =
     `PART ${completedIndex + 1} COMPLETE · NEXT: PART ${nextIndex + 1}`;
-  dialog.querySelector('#turnDbePartTitle').textContent = stage.title.toUpperCase();
+  const heading = dialog.querySelector('#turnDbePartTitle');
+  heading.textContent = stage.title.toUpperCase();
+  heading.setAttribute('aria-label', `Part ${completedIndex + 1} complete. Next, part ${nextIndex + 1}. ${stage.title}.`);
   dialog.querySelector('.turn-dbe-training-part-lead').textContent = stage.lead;
   dialog.querySelector('.turn-dbe-training-visual-hint').textContent = stage.visualHint;
   const repeat = dialog.querySelector('[data-training-repeat]');
@@ -191,7 +193,7 @@ function createDialogs() {
     content: `
       <article class="m8-dialog-card turn-dbe-training-card">
         <header class="m8-dialog-head">
-          <div><span class="turn-dbe-training-part-kicker"></span><h2 id="turnDbePartTitle"></h2></div>
+          <div><span aria-hidden="true" class="turn-dbe-training-part-kicker"></span><h2 id="turnDbePartTitle"></h2></div>
           <button type="button" data-training-leave aria-label="Leave Drive By Ear tutorial">×</button>
         </header>
         <div class="turn-dbe-training-copy">
@@ -212,7 +214,7 @@ function createDialogs() {
     content: `
       <article class="m8-dialog-card turn-dbe-training-card">
         <header class="m8-dialog-head">
-          <div><span>TRAINING</span><h2 id="turnDbeCompleteTitle">DRIVE BY EAR</h2></div>
+          <div><span>DRIVE BY EAR</span><h2 id="turnDbeCompleteTitle">PART 5 COMPLETE</h2></div>
           <button type="button" data-training-return aria-label="Return Home">×</button>
         </header>
         <div class="turn-dbe-training-copy">
@@ -345,6 +347,7 @@ function installBlankScreenSuggestion({ openTraining, isTrainingActive }) {
   });
   const observer = new MutationObserver(() => {
     if (suggested || isTrainingActive() || blankButton.dataset.state !== 'armed') return;
+    if (globalThis.__turnAchievements?.store?.isUnlocked?.('drive-by-ear')) return;
     suggested = true;
     showTrainingDialog(dialog, '[data-blank-training]');
   });

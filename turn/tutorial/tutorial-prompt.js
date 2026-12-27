@@ -305,7 +305,8 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
     }
     if (pendingCard) {
       announced.add(pendingCard);
-      unsaid = `${title.textContent}. ${text.textContent} ${resumeText.textContent ? `${resumeText.textContent}.` : ''}`.trim();
+      const instruction = resumeText.textContent || `Choose ${continueButton.textContent}`;
+      unsaid = `${title.textContent}. ${text.textContent} ${instruction}.`;
     }
     let message = unsaid;
     unsaid = '';

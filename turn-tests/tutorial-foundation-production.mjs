@@ -238,6 +238,12 @@ test('tutorial lifecycle: start, interrupt, stop, complete and replay', () => {
   assert.equal(progress.startsOnLaunch(id), true, 'A new player\'s first launch starts the tutorial');
   assert.equal(memory.has(TUTORIAL_STORAGE_KEY), false, 'Reading a new profile writes nothing');
 
+  // The five sound lessons can earn trophies before the first teaching lap.
+  progress.rememberOffer(id);
+  progress = makeProgress(() => true);
+  assert.equal(progress.startsOnLaunch(id), true, 'Training trophies must not migrate a new player on reload');
+  assert.equal(progress.status(id), TUTORIAL_STATUS.NOT_STARTED);
+
   progress.begin(id);
   progress = makeProgress();
   assert.equal(progress.status(id), TUTORIAL_STATUS.IN_PROGRESS, 'Leaving mid-tutorial keeps it in progress');

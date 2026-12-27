@@ -172,6 +172,11 @@ export async function installDriveByEarTraining(runtime = globalThis.__turnRunti
     if (session.active) return;
     session.returnFocus = trigger;
     session.onClose = typeof onClose === 'function' ? onClose : null;
+    // The first-run card reopens over ROADBOOK. Name the actual destination.
+    view.completeDialog.querySelector('.turn-dbe-training-actions [data-training-return]').textContent =
+      session.onClose ? 'BACK TO TURN TUTORIAL' : 'RETURN HOME';
+    view.completeDialog.querySelector('.m8-dialog-head [data-training-return]').setAttribute('aria-label',
+      session.onClose ? 'Back to TURN tutorial' : 'Return Home');
     closeSourceDialog(trigger);
     if (runtime.state.running || runtime.state.rewardPreview) {
       await home.leaveRaceForHome();
@@ -254,7 +259,9 @@ export async function installDriveByEarTraining(runtime = globalThis.__turnRunti
       mapWrap.classList.add('turn-dbe-training-hidden-map');
       resetButton.textContent = 'Restart Part';
       leaveButton.textContent = 'Leave Training';
-      leaveButton.setAttribute('aria-label', 'Leave Drive By Ear tutorial and return Home');
+      leaveButton.setAttribute('aria-label', session.onClose
+        ? 'Leave Drive By Ear tutorial and return to TURN tutorial'
+        : 'Leave Drive By Ear tutorial and return Home');
       runtime.openGarage = leaveTraining;
 
       const fullscreenPromise = first ? session.preparedAccess?.fullscreenPromise : Promise.resolve(false);

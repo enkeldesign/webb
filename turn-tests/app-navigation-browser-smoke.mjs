@@ -195,7 +195,8 @@ async function backStack(browserType, name) {
     await page.locator('.m8-track-continue').click();
     await page.waitForSelector('.garage');
     await page.waitForTimeout(700);
-    await page.locator('.garage-race').click();
+    // One keyboard activation must get through the steering permission gate.
+    await page.locator('.garage-race').press('Enter');
     await page.waitForSelector('#controls:not([hidden])', { timeout: 60000 });
     await settle(page, 600);
     await back();

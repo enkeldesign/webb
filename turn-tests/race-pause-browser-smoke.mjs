@@ -321,6 +321,7 @@ try {
   await page.waitForFunction(() => document.body.classList.contains('turn-home-open'));
   now = await race(page);
   assert.equal(now.paused, false, 'LEAVE RACE ends the pause');
+  assert.equal(now.status, '', 'ROADBOOK does not keep a stale race announcement');
   assert.equal(await page.evaluate(() => document.body.classList.contains('turn-runtime-paused')), false);
   // #1045: the race world stops drawing behind ROADBOOK; its loop is guarded.
   const frames = () => page.evaluate(() => globalThis.__turnRuntime.renderer.info.render.frame);
