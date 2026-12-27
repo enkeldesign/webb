@@ -107,10 +107,11 @@ export function completeTrackOrder(preferredIds = [], trackIds = TRACK_IDS) {
 }
 
 // #1271: the order players meet the tracks in (ROADBOOK, TRACK n, the wiki). It runs
-// round the colour wheel: pink, cyan, green, yellow, orange, red, violet, blue, mint.
+// round the colour wheel: pink, cyan, lime, green, yellow, gold, orange, red, magenta, violet, blue, mint.
 // TRACK_IDS stays the canonical data order; everything else is keyed by track id.
 export const TRACK_PRESENTATION_ORDER = completeTrackOrder([
-  'countryside', 'cliffside', 'beachfront', 'airport', 'harbor', 'dead-canyon', 'midnight-city', 'mountain', 'polaris'
+  'countryside', 'cliffside', 'lowlands', 'beachfront', 'airport', 'savanna',
+  'harbor', 'dead-canyon', 'caldera', 'midnight-city', 'mountain', 'polaris'
 ]);
 
 export function trackNumber(trackId) {

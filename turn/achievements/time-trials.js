@@ -14,6 +14,13 @@ export const TIME_TRIALS = Object.freeze([
     description: 'Finish Cliffside in under 12 seconds.'
   }),
   Object.freeze({
+    id: 'lowlands-sprint',
+    trackId: 'lowlands',
+    targetSeconds: 15,
+    title: 'PARK SPRINT',
+    description: 'Finish Park in under 15 seconds.'
+  }),
+  Object.freeze({
     id: 'airport-sprint',
     trackId: 'airport',
     targetSeconds: 14,
@@ -28,6 +35,13 @@ export const TIME_TRIALS = Object.freeze([
     description: 'Finish Beachfront in under 22 seconds.'
   }),
   Object.freeze({
+    id: 'savanna-sprint',
+    trackId: 'savanna',
+    targetSeconds: 23,
+    title: 'SAVANNA SPRINT',
+    description: 'Finish Savanna in under 23 seconds.'
+  }),
+  Object.freeze({
     id: 'harbor-sprint',
     trackId: 'harbor',
     targetSeconds: 22,
@@ -40,6 +54,13 @@ export const TIME_TRIALS = Object.freeze([
     targetSeconds: 32,
     title: 'DEAD CANYON SPRINT',
     description: 'Finish Dead Canyon in under 32 seconds.'
+  }),
+  Object.freeze({
+    id: 'caldera-sprint',
+    trackId: 'caldera',
+    targetSeconds: 35,
+    title: 'CALDERA SPRINT',
+    description: 'Finish Caldera in under 35 seconds.'
   }),
   Object.freeze({
     id: 'midnight-sprint',

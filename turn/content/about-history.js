@@ -68,11 +68,12 @@ export const DEVELOPMENT_HISTORY = Object.freeze([
     "milestones": []
   },
   {
-    "period": "26 September–1 October",
+    "period": "26 September–4 October",
     "title": "ROADBOOK and GARAGE",
     "paragraphs": [
       "Portrait support and an eight-track lineup called for a clearer way to choose a race. ROADBOOK brought real route maps, track records and achievements together; GARAGE focused on one car, with ALL CARS for browsing.",
-      "Phone, iPad and enlarged-text testing shaped the layout. The Compact then joined Trophy Road as an early reward, with CLEAN EXIT briefly improving control after a clean drift."
+      "Phone, iPad and enlarged-text testing shaped the layout. The Compact then joined Trophy Road as an early reward, with CLEAN EXIT briefly improving control after a clean drift.",
+      "Dark mode brought a quieter palette to the menus, loading screen and race controls. The Track sheet made it possible to compare rival cars, colours and lap times before racing."
     ],
     "milestones": []
   },
@@ -95,20 +96,20 @@ export const DEVELOPMENT_HISTORY = Object.freeze([
     "milestones": []
   },
   {
-    "period": "2–4 October",
-    "title": "Clearer at a glance",
-    "paragraphs": [
-      "Dark mode carried TURN’s colours into a quieter setting, with System, Light and Dark choices. Testing across menus, controls and loading screens was needed to keep text and state changes readable.",
-      "The Track sheet also gained a rival overview: cars, colours and lap times together before entering the track. The growing game became easier to inspect without starting a race."
-    ],
-    "milestones": []
-  },
-  {
     "period": "9 October",
     "title": "A taste of the next reward",
     "paragraphs": [
       "PATROL follows the HOW TO PLAY challenge with a temporary drive through MIDNIGHT CITY in the POLICE CAR. After the first procedural challenge, EXCURSION takes the MONSTER TRUCK to MOUNTAIN. One valid lap completes each preview, with an optional second lap before returning Home. Unfinished attempts can be retried while normal Trophy Road unlocks stay in charge.",
       "TURN TUTORIAL made the first lap the lesson. A new player drives COUNTRYSIDE in the LEARNER CAR while DRIVE, DRIFT, BOOST and a first pace note are taught on the road, and crossing the line hands straight over to ordinary racing, with that lap as the rival to catch."
+    ],
+    "milestones": []
+  },
+  {
+    "period": "24–26 December",
+    "title": "Twelve places to race",
+    "paragraphs": [
+      "The lights over POLARIS, the Ferris wheel above PARK and the railway through MIDNIGHT CITY give each road a landmark you can recognise from the driver’s seat. With SAVANNA and CALDERA, there are now three tracks at each difficulty.",
+      "The same landmarks help you find your way around ROADBOOK. On the road, Drive by Ear reads the bends from the racing line, so every new track has pace notes from the first lap."
     ],
     "milestones": []
   }
@@ -364,7 +365,7 @@ export const CHANGELOG = Object.freeze([
       ],
       [
         "TURN TUTORIAL",
-        "New players start with one lap of COUNTRYSIDE in the LEARNER CAR that teaches DRIVE, DRIFT, BOOST and reading the road by ear. At the line, that lap becomes the first rival. Replay it from HOW TO PLAY."
+        "Learn DRIVE, DRIFT, BOOST and pace notes on COUNTRYSIDE. Your first lap becomes your rival. Replay from HOW TO PLAY."
       ],
       [
         "Tutorial steering help",
@@ -372,7 +373,7 @@ export const CHANGELOG = Object.freeze([
       ],
       [
         "DRIFT ATTACK TUTORIAL",
-        "One lap of CLIFFSIDE that teaches DRIFT scoring, linked drifts and OVERCHARGE, which now unlocks with DRIFT ATTACK: build it, catch it on GAS, hold it, then spend it with BOOST. Play it from HOW TO PLAY."
+        "Link drifts on CLIFFSIDE. Catch OVERCHARGE on GAS and spend it with BOOST. Replay from HOW TO PLAY."
       ],
       [
         "Unlock introductions",
@@ -385,7 +386,7 @@ export const CHANGELOG = Object.freeze([
     "entries": [
       [
         "FLOW TUTORIAL",
-        "One lap of CLIFFSIDE that points out what earns FLOW and has you chain DRIFT, a clean EXIT and BOOST into COMBO. FLOW's unlock sheet offers it; HOW TO PLAY lists every FLOW technique and example combos."
+        "Chain DRIFT, a clean EXIT and BOOST into a COMBO on CLIFFSIDE. Find more examples in HOW TO PLAY."
       ]
     ]
   },
@@ -403,7 +404,7 @@ export const CHANGELOG = Object.freeze([
     "entries": [
       [
         "Tutorials pause to teach",
-        "TURN, DRIFT ATTACK and FLOW tutorials pause for each new lesson. Read or hear the instruction, then choose TRY IT. RESTART LAP starts the tutorial over too."
+        "Read or hear each lesson, then use the highlighted control to continue. RESTART LAP restarts the tutorial."
       ]
     ]
   },
@@ -435,6 +436,16 @@ export const CHANGELOG = Object.freeze([
   },
   {
     "date": "24 December 2026",
-    "entries": [["POLARIS", "Race 5 km under the northern lights. Unlock with EXPERT TRACKS at 1300 trophies."]]
+    "entries": [
+      ["POLARIS", "Race 5 km under the northern lights. Unlock with EXPERT TRACKS at 1300 trophies."]
+    ]
+  },
+  {
+    "date": "26 December 2026",
+    "entries": [
+      ["Three new roads", "Drive PARK on Easy, SAVANNA on Medium and CALDERA on Advanced. All three include Drive by Ear pace notes."],
+      ["New landmarks", "Follow the railway through MIDNIGHT CITY or climb past the cable cars on MOUNTAIN. LOW GRAPHICS keeps the landmarks with less scenery to draw."],
+      ["Finding your next reward", "Browse illustrated tracks and cars, see your next unlock on TROPHY ROAD and jump to unfinished goals in ACHIEVEMENTS."]
+    ]
   }
 ]);

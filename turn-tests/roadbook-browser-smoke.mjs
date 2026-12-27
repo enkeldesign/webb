@@ -131,7 +131,7 @@ async function phoneFlow(browserType, name) {
     })));
     // #1271: ROADBOOK lists the tracks in presentation order, round the colour wheel.
     assert.deepEqual(cards.map((card) => card.id), [...TRACK_PRESENTATION_ORDER], `${name}: ROADBOOK lists the tracks in presentation order`);
-    assert.deepEqual(cards.slice(2, 4).map((card) => [card.id, card.ordinal]), [['beachfront', '03'], ['airport', '04']]);
+    assert.deepEqual(cards.slice(2, 5).map((card) => [card.id, card.ordinal]), [['lowlands', '03'], ['beachfront', '04'], ['airport', '05']]);
     assert.deepEqual(cards.map((card) => card.ordinal), trackIds.map((_, index) => String(index + 1).padStart(2, '0')));
     assert.ok(cards.every((card) => card.pictogram && card.route && card.difficulty), `${name}: every card has its pictogram, route and difficulty`);
     assert.equal(cards.filter((card) => card.pressed === 'true').length, 1, `${name}: exactly one track is selected`);

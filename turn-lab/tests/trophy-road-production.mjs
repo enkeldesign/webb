@@ -187,9 +187,9 @@ assert.equal(getProductionTrophyRoadReward('supercar')?.threshold, 2300);
 assert.equal(getProductionTrophyRoadReward('invented'), null);
 
 for (const [trackId, rewardId] of [
-  ['countryside', null], ['cliffside', null],
-  ['airport', 'medium-tracks'], ['beachfront', 'medium-tracks'],
-  ['harbor', 'advanced-tracks'], ['dead-canyon', 'advanced-tracks'],
+  ['countryside', null], ['cliffside', null], ['lowlands', null],
+  ['airport', 'medium-tracks'], ['beachfront', 'medium-tracks'], ['savanna', 'medium-tracks'],
+  ['harbor', 'advanced-tracks'], ['dead-canyon', 'advanced-tracks'], ['caldera', 'advanced-tracks'],
   ['midnight-city', 'expert-tracks'], ['mountain', 'expert-tracks'], ['polaris', 'expert-tracks']
 ]) {
   assert.equal(rewardForTrack(trackId)?.id ?? null, rewardId, `${trackId} unlocks with its difficulty tier`);
@@ -221,8 +221,8 @@ assert.equal(rewardForVehiclePerk('race'), null,
 assert.equal(getTrophyRoadReward('invented'), null);
 
 for (const [rewardId, title, trackIds, pattern] of [
-  ['medium-tracks', 'MEDIUM TRACKS', ['beachfront', 'airport'], /BEACHFRONT[\s\S]*AIRPORT/],
-  ['advanced-tracks', 'ADVANCED TRACKS', ['harbor', 'dead-canyon'], /HARBOR[\s\S]*DEAD CANYON/],
+  ['medium-tracks', 'MEDIUM TRACKS', ['beachfront', 'airport', 'savanna'], /BEACHFRONT[\s\S]*AIRPORT[\s\S]*SAVANNA/],
+  ['advanced-tracks', 'ADVANCED TRACKS', ['harbor', 'dead-canyon', 'caldera'], /HARBOR[\s\S]*DEAD CANYON[\s\S]*CALDERA/],
   ['expert-tracks', 'EXPERT TRACKS', ['midnight-city', 'mountain', 'polaris'], /MIDNIGHT CITY[\s\S]*≈4\.7 km[\s\S]*MOUNTAIN[\s\S]*≈3\.8 km[\s\S]*POLARIS[\s\S]*≈5 km/]
 ]) {
   const tier = getProductionTrophyRoadReward(rewardId);
@@ -442,10 +442,10 @@ assert.deepEqual(preRoadTwoMountainProfile.rewards.tracks, [...PRE_TIER_OPEN_TRA
 const freshStorage = createMemoryStorage();
 assert.equal(prepareTrophyRoadProfile(freshStorage), null);
 assert.deepEqual(readTrophyRoadSnapshot(freshStorage).unlockedRewardIds, []);
-for (const trackId of ['countryside', 'cliffside']) {
+for (const trackId of ['countryside', 'cliffside', 'lowlands']) {
   assert.equal(isTrackUnlocked(trackId, freshStorage), true, `EASY ${trackId} is open from the start`);
 }
-for (const trackId of ['airport', 'beachfront', 'harbor', 'dead-canyon', 'midnight-city', 'mountain', 'polaris']) {
+for (const trackId of ['airport', 'beachfront', 'savanna', 'harbor', 'dead-canyon', 'caldera', 'midnight-city', 'mountain', 'polaris']) {
   assert.equal(isTrackUnlocked(trackId, freshStorage), false, `A fresh profile earns ${trackId} with its tier`);
 }
 assert.equal(isVehicleUnlocked('classic', freshStorage), true);
@@ -633,6 +633,7 @@ assert.deepEqual(
   through500
 );
 assert.equal(isTrackUnlocked('airport', progressionStorage), true, 'MEDIUM tracks unlock at 400 trophies');
+assert.equal(isTrackUnlocked('savanna', progressionStorage), true);
 assert.equal(isTrackUnlocked('beachfront', progressionStorage), true, 'MEDIUM tracks unlock at 400 trophies');
 assert.equal(isTrackUnlocked('harbor', progressionStorage), false);
 assert.equal(store.unlock('around-the-turn', { trackId: 'harbor' })?.trophies, 100);
@@ -647,6 +648,7 @@ assert.deepEqual(store.syncRewards().map((reward) => reward.id), ['advanced-trac
 assert.equal(store.unlock('first-turn', { trackId: 'countryside' })?.trophies, 25);
 assert.deepEqual(store.syncRewards(), []);
 assert.equal(isTrackUnlocked('harbor', progressionStorage), true, 'ADVANCED tracks unlock at 700 trophies');
+assert.equal(isTrackUnlocked('caldera', progressionStorage), true);
 assert.equal(isTrackUnlocked('dead-canyon', progressionStorage), true, 'ADVANCED tracks unlock at 700 trophies');
 assert.equal(isTrackUnlocked('midnight-city', progressionStorage), false,
   'MIDNIGHT CITY is EXPERT and waits for 1300 trophies');

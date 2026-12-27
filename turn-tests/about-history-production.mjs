@@ -276,7 +276,7 @@ assert.match(historyCss, /\.m8-about-dialog \.m8-about-content \{[\s\S]*scrollba
   'ABOUT TURN reserves no scrollbar gutter that would narrow its copy');
 
 assert.match(designReference, /TURN dialogs/i);
-assert.match(designReference, /Standardize the shell, not the content/);
+assert.match(designReference, /One sheet, one task/);
 assert.match(designReference, /Production dialog inventory/);
 assert.match(designReference, /About TURN/);
 assert.match(designReference, /Development history &amp; changelog/);
@@ -289,7 +289,7 @@ assert.match(designReference, /href="\.\/design\.html"/,
   'The dialog reference must remain connected to the main design system');
 
 for (const designPage of [designMain, designReference]) {
-  assert.match(designPage, /href="\.\/design-reference\.css\?revision=r204-current-product-language"/,
+  assert.ok(designPage.includes(`href="./design-reference.css?build=${release.cacheKey}"`),
     'Every design-system page must use the shared current-product reference shell');
   assert.match(designPage, /class="system-toolbar" aria-label="Design reference pages"/);
   assert.match(designPage, />Design system<\/a>[\s\S]*>Dialogs<\/a>[\s\S]*>Open TURN<\/a>/,

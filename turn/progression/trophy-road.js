@@ -12,8 +12,8 @@ export const TROPHY_ROAD_STORAGE_KEY = 'turn-achievements-v1';
 export const TROPHY_ROAD_STORAGE_VERSION = 10;
 export const TROPHY_ROAD_MAX_THRESHOLD = 2300;
 
-export const TROPHY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v4c0 4-2 7-5 8-3-1-5-4-5-8V4Z"></path><path d="M7 6H4v2c0 2 1 3 4 4M17 6h3v2c0 2-1 3-4 4M9 20h6M12 16v4"></path></svg>';
-export const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path></svg>';
+export const TROPHY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M5 2h14v2h4v3q0 6-7 7l-2.5 2v3H18l1 3H5l1-3h4.5v-3L8 14Q1 13 1 7V4h4zm0 4H3q0 4 3 5zm14 0-1 5q3-1 3-5zm-7-2 1.2 2.5L16 7l-2 2 .5 2.7L12 10.4l-2.5 1.3L10 9 8 7l2.8-.5z"/></svg>';
+export const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 9V7a6 6 0 0 1 12 0v2h1q2 0 2 2v9q0 2-2 2H5q-2 0-2-2v-9q0-2 2-2zm3 0h6V7a3 3 0 0 0-6 0zm2 7v3h2v-3a2.25 2.25 0 1 0-2 0z"/></svg>';
 
 function authoredRewardIcon(name) {
   return `<span class="turn-trophy-road-authored-icon is-${name}" aria-hidden="true"></span>`;
@@ -25,8 +25,8 @@ function trackTierIcon(...trackIds) {
 }
 
 export const TROPHY_ROAD_REWARD_ICONS = Object.freeze({
-  'medium-tracks': trackTierIcon('beachfront', 'airport'),
-  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon'),
+  'medium-tracks': trackTierIcon('beachfront', 'airport', 'savanna'),
+  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon', 'caldera'),
   'expert-tracks': trackTierIcon('midnight-city', 'mountain', 'polaris'),
   race: authoredRewardIcon('race-car'),
   future: authoredRewardIcon('future-racer'),
@@ -72,18 +72,18 @@ const TROPHY_ROAD_REWARD_DEFINITIONS = Object.freeze([
     title: 'MEDIUM TRACKS',
     shortTitle: 'Medium Tracks',
     type: 'track',
-    trackIds: Object.freeze(['beachfront', 'airport']),
+    trackIds: Object.freeze(['beachfront', 'airport', 'savanna']),
     icon: 'medium-tracks',
-    description: 'Unlock the MEDIUM tracks: BEACHFRONT’s ≈1.9 km of seaside sweepers around a tropical resort island, and AIRPORT’s runway speed and apron precision.'
+    description: 'Unlock the MEDIUM tracks: BEACHFRONT’s seaside sweepers, AIRPORT’s runway and SAVANNA’s curves around a watering hole.'
   }),
   Object.freeze({
     id: 'advanced-tracks',
     title: 'ADVANCED TRACKS',
     shortTitle: 'Advanced Tracks',
     type: 'track',
-    trackIds: Object.freeze(['harbor', 'dead-canyon']),
+    trackIds: Object.freeze(['harbor', 'dead-canyon', 'caldera']),
     icon: 'advanced-tracks',
-    description: 'Unlock the ADVANCED tracks: HARBOR’s switchbacks and container canyons, and DEAD CANYON’s ≈3.3 km desert run through red badlands with one tight chicane.'
+    description: 'Unlock the ADVANCED tracks: HARBOR’s switchbacks, DEAD CANYON’s desert chicane and CALDERA’s volcanic hairpins.'
   }),
   Object.freeze({
     id: 'race-car',

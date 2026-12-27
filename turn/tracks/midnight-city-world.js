@@ -1,3 +1,4 @@
+import { midnightExpress, RAIL_Z } from './night-scenery.js';
 import * as THREE from 'three';
 import { graphicsProfile } from '/turn/graphics-profile.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1080,6 +1081,7 @@ function installDistrictBuildings(world, samples, trackWidth) {
 }
 
 function isBuildingClearOfTrack(x, z, footprintRadius, samples, trackWidth) {
+  if (Math.abs(z - RAIL_Z) < footprintRadius + 8) return false;
   const requiredDistance = trackWidth / 2 + footprintRadius + 6;
   const requiredDistanceSquared = requiredDistance * requiredDistance;
   for (let index = 0; index < samples.length; index += 3) {
@@ -3188,6 +3190,7 @@ function installMidnightCityWorld(options) {
   const playerSpotlight = installNightPlayerSpotlight(options.runtime?.playerCar, options.runtime);
 
   world.name = 'TURN Midnight City r11';
+  midnightExpress(world, options.samples);
   world.userData.turnPlayerLightRig = playerSpotlight;
   world.userData.turnMidnightCityArtDirection = Object.freeze({
     ...(world.userData.turnMidnightCityArtDirection || {}),

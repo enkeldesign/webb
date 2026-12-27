@@ -6,6 +6,21 @@ const INTRO_CAMERA_PRESETS = Object.freeze({
     target: Object.freeze([275, 3, 40]),
     fov: 52
   }),
+  lowlands: Object.freeze({
+    position: Object.freeze([-149, 43, -83]),
+    target: Object.freeze([39, 13, -229]),
+    fov: 51
+  }),
+  savanna: Object.freeze({
+    position: Object.freeze([-102, 29, 249]),
+    target: Object.freeze([55, 21, 139]),
+    fov: 47
+  }),
+  caldera: Object.freeze({
+    position: Object.freeze([-227, 54, -242]),
+    target: Object.freeze([126, 40, -349]),
+    fov: 54
+  }),
   polaris: Object.freeze({
     position: Object.freeze([-203, 40, -341]),
     target: Object.freeze([20, 22, -473]),

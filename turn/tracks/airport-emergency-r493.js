@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildMaydayAircraft } from './airport-world-r53.js';
 import {
   createCarVisual,
   preloadCarModels
@@ -23,11 +24,8 @@ const MEDICAL_RADIUS_SQUARED = MEDICAL_RADIUS * MEDICAL_RADIUS;
 const CRASH_REFERENCE = Object.freeze({ x: 192, z: 70 });
 const CRASH_OUTSIDE_REFERENCE = Object.freeze({ x: 235, z: 108 });
 const TERMINAL_NAME = 'TURN International Terminal';
-const OVERFLIGHT_NAME = 'Airport B787 Overflight';
 const PREPARED_WRECK_NAME = 'Airport B787 Prepared Wreck';
-const OVERFLIGHT_TARGET_LENGTH = 22;
 const WRECK_TARGET_LENGTH = 62;
-const WRECK_SCALE = WRECK_TARGET_LENGTH / OVERFLIGHT_TARGET_LENGTH;
 const WRECK_GROUND_Y = 0.12;
 const MAP_STYLE_ID = 'turn-airport-emergency-map-style-r493';
 const MAP_MARKER_ID = 'turn-airport-emergency-map-marker';
@@ -48,8 +46,7 @@ const session = {
   phase: 'idle',
   transferStartedAt: 0,
   transferDeadline: 0,
-  crashAircraftMounted: false,
-  nextAircraftCheckAt: 0
+  crashAircraftMounted: false
 };
 
 let installation = null;
@@ -67,7 +64,7 @@ export function qualifiesForAirportCrash(detail, {
     && Number(detail.time) > 5;
 }
 
-export function installAirportEmergency({ world, samples, runtime = globalThis.__turnRuntime } = {}) {
+export function installAirportEmergency({ world, samples, distantAircraft, runtime = globalThis.__turnRuntime } = {}) {
   if (installation) return installation;
   if (!world || !Array.isArray(samples) || !samples.length || !runtime?.state) return null;
 
@@ -92,9 +89,8 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
   let responderVisuals = [];
   let renderWarmPromise = null;
   let crashRevealTimer = 0;
-  let wreckPrepareTimer = 0;
+  let wreckPreparation = null;
   let wreckAircraft = null;
-  let overflightAircraft = null;
 
   function activeTrackId() {
     return runtime.state.trackId || globalThis.__turnGetTrackId?.() || '';
@@ -159,22 +155,8 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
     return respondersPromise;
   }
 
-  function prepareWreckAircraft(now = performance.now()) {
-    if (wreckAircraft) return true;
-    if (now < session.nextAircraftCheckAt) return false;
-    session.nextAircraftCheckAt = now + 250;
-
-    const aircraft = world.getObjectByName(OVERFLIGHT_NAME);
-    if (!aircraft) return false;
-    overflightAircraft = aircraft;
-
-    // Clone and scale the already-loaded overflight before the lap finishes. The old
-    // implementation reparented/scaled the live B787 after the finish event, which was
-    // still capable of producing an iOS main-thread hitch even after a 120 ms delay.
-    wreckAircraft = aircraft.clone(true);
-    wreckAircraft.name = PREPARED_WRECK_NAME;
-    wreckAircraft.position.set(0, 0, 0);
-    wreckAircraft.scale.multiplyScalar(WRECK_SCALE);
+  function mountWreckAircraft(aircraft) {
+    wreckAircraft = aircraft;
     wreckAircraft.visible = false;
     aircraftMount.add(wreckAircraft);
 
@@ -190,26 +172,20 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
 
     session.crashAircraftMounted = true;
     if (session.crashActive && crashScene.visible) {
-      overflightAircraft.visible = false;
       wreckAircraft.visible = true;
     }
     void precompileEmergencyVisuals();
-    return true;
   }
 
   function startWreckPrewarm() {
-    if (wreckAircraft || wreckPrepareTimer || runtime.state.vehicleId !== AMBULANCE_ID) return;
-    const attempt = () => {
-      wreckPrepareTimer = 0;
-      if (prepareWreckAircraft()) return;
-      // The remote B787 can still be loading on a genuinely cold installation when the
-      // first valid lap ends. Keep the preparation poll alive after MAYDAY starts rather
-      // than forcing clone/scale/Box3 work into the finish-line transition.
-      if (runtime.state.vehicleId === AMBULANCE_ID) {
-        wreckPrepareTimer = globalThis.setTimeout(attempt, 250);
-      }
-    };
-    wreckPrepareTimer = globalThis.setTimeout(attempt, 0);
+    if (wreckPreparation || runtime.state.vehicleId !== AMBULANCE_ID) return;
+    // Keep a single cold load alive across the finish. A late model joins
+    // the visible scene without polling or blocking the lap result.
+    wreckPreparation = buildMaydayAircraft(WRECK_TARGET_LENGTH)
+      .then(mountWreckAircraft)
+      .catch((error) => {
+        console.info('TURN: MAYDAY aircraft unavailable. Fire and rescue guidance remain active.', error);
+      });
   }
 
   function precompileEmergencyVisuals() {
@@ -242,7 +218,7 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
   }
 
   function startEmergencyPrewarm() {
-    if (runtime.state.vehicleId !== AMBULANCE_ID) return;
+    if (runtime.state.vehicleId !== AMBULANCE_ID || activeTrackId() !== AIRPORT_TRACK_ID) return;
     globalThis.setTimeout(() => {
       void prepareResponders();
       startWreckPrewarm();
@@ -251,10 +227,10 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
 
   function revealCrashVisuals() {
     crashRevealTimer = 0;
+    if (distantAircraft) distantAircraft.visible = false;
     crashScene.visible = true;
     if (wreckAircraft) {
       wreckAircraft.visible = true;
-      if (overflightAircraft) overflightAircraft.visible = false;
     } else {
       // Never build the full-scale wreck synchronously at the finish line. Fire/debris
       // can appear immediately; the already-running prewarm installs the B787 as soon as
@@ -438,7 +414,7 @@ export function installAirportEmergency({ world, samples, runtime = globalThis._
     medicalPoint: placement.medicalPoint.clone(),
     sessionPersistent: true,
     clearsOnPageReload: true,
-    realAircraftWreck: 'prepares a hidden clone of the Airport B787 overflight before the finish line when available, otherwise completes preparation after the event without blocking the finish-line transition',
+    realAircraftWreck: 'loads the hidden B787 for ambulance runs and mounts it whenever ready without blocking the finish line',
     medicalResponders: 'prewarmed Fire Truck and Ambulance with flashing lights',
     audibleGuidance: 'continuous fire at the crash trigger and the canonical Fire Truck siren voice at the Ambulance-centred medical trigger'
   });

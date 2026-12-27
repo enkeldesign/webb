@@ -15,7 +15,7 @@ const FALLBACK_ROOF_HEIGHT = 1.8;
 const FALLBACK_MARKER_COLOR = '#38d9ff';
 const DARK_MARKER_OUTLINE = '#08090a';
 const LIGHT_MARKER_OUTLINE = '#ffffff';
-const LIGHT_OUTLINE_TRACKS = new Set(['midnight-city', 'mountain', 'polaris']);
+const LIGHT_OUTLINE_TRACKS = new Set(['midnight-city', 'mountain', 'polaris', 'caldera']);
 const FIXED_LIVERY_MARKER_COLORS = Object.freeze({
   firetruck: '#d92d20',
   police: '#0b0d10',

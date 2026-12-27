@@ -62,7 +62,7 @@ const [
 const mountain = TRACK_DEFINITIONS.find((track) => track.id === 'mountain');
 assert.ok(mountain, 'MOUNTAIN must remain a production track');
 assert.equal(mountain.name, 'Mountain');
-assert.equal(mountain.eyebrow, 'TRACK 8');
+assert.equal(mountain.eyebrow, 'TRACK 11');
 assert.equal(mountain.difficulty, 'EXPERT');
 assert.equal(mountain.storageRevision, 'mountain-r3-start-seam');
 assert.equal(mountain.sampleCount, 2160);

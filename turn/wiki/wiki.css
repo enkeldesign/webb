@@ -11,7 +11,7 @@ a { color: inherit; text-underline-offset: .2em; }
 a:hover { text-decoration-thickness: .15em; }
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
-:focus-visible { outline: var(--turn-border-default) solid var(--turn-form-control-focus); outline-offset: 4px; }
+:focus-visible { outline: var(--turn-border-default) solid var(--turn-text); outline-offset: 4px; }
 main:focus { outline: none; }
 ::selection { background: var(--turn-action-information); color: var(--turn-ink); }
 h1, h2, h3, p, figure, dl { margin: 0; }
@@ -28,11 +28,26 @@ li + li { margin-top: .35rem; }
 .site-header, main, .site-footer { width: min(100% - 2 * var(--turn-gutter), 1120px); margin-inline: auto; }
 /* One compact bar: the brand, SEARCH and, on phones, MENU over the six sections (#1246).
    Without script the sections stay listed under the bar. */
-.site-header { padding-top: var(--turn-space-6); }
+.site-header { padding-top: var(--turn-space-4); }
+.header-bar {
+  color: var(--turn-text);
+  position: relative;
+  isolation: isolate;
+  padding-bottom: var(--turn-space-4);
+}
+.header-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--turn-space-4)) min(calc(-1 * var(--turn-gutter)), 50% - 50vw) 0;
+  background: var(--turn-header);
+  border-bottom: var(--turn-border-control) solid var(--turn-outline);
+}
+:root[data-theme="dark"] .header-bar::before { border-bottom-color: var(--turn-yellow-600); }
 .header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .header-actions { flex-wrap: wrap; margin-left: auto; }
 .brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; min-height: var(--turn-target-min); font-size: 1.6rem; font-weight: var(--turn-weight-display); letter-spacing: -.05em; }
-.brand img { width: 40px; height: 40px; border-radius: var(--turn-radius-compact); }
+.brand img { width: 44px; height: 44px; border: var(--turn-border-control) solid var(--turn-outline); border-radius: var(--turn-radius-control); transform: rotate(-3deg); box-shadow: var(--turn-shadow-control); }
 .brand small { font-size: max(var(--turn-text-floor, 11px), .8rem); letter-spacing: .12em; margin-left: .25rem; }
 .header-actions { display: flex; align-items: center; gap: 1rem; }
 .header-actions a { font-weight: var(--turn-weight-label); font-size: .85rem; min-height: var(--turn-target-min); display: inline-flex; align-items: center; }
@@ -40,7 +55,7 @@ li + li { margin-top: .35rem; }
 .button, button { display: inline-flex; align-items: center; justify-content: center; border: var(--turn-border-control) solid var(--turn-outline); border-radius: var(--turn-radius-control); padding: .65rem 1rem; color: var(--turn-text); background: var(--turn-action-utility); box-shadow: var(--turn-shadow-control), var(--turn-shadow-frame-inner); min-height: var(--turn-target-min); text-decoration: none; font-weight: var(--turn-weight-label); }
 .play-button { color: var(--turn-ink); background: var(--turn-action-game); }
 .button:active, button:active { box-shadow: var(--turn-shadow-press); }
-.primary-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.4rem; margin-top: var(--turn-space-4); padding-block: .5rem; border-block: var(--turn-border-compact) solid var(--turn-outline); }
+.primary-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.4rem; margin-top: 0; padding-block: .5rem; border-bottom: var(--turn-border-compact) solid var(--turn-outline); }
 .primary-nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin: 0; padding: 0; list-style: none; }
 .primary-nav li { margin: 0; }
 .primary-nav ul a { min-height: var(--turn-target-min); display: flex; align-items: center; font-size: .8rem; font-weight: var(--turn-weight-title); letter-spacing: .035em; text-decoration: none; border-bottom: var(--turn-border-default) solid transparent; }
@@ -87,9 +102,17 @@ figcaption { margin-top: .8rem; line-height: 1.5; }
 .line-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .asset-icon { background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
 .home .page-heading { margin-bottom: 0; }
-.home-art { display: flex; align-items: center; justify-content: center; min-width: 0; max-width: 860px; margin: -.5rem auto -.8rem; }
+.home-art { display: flex; align-items: center; justify-content: center; min-width: 0; max-width: 860px; margin: 1.25rem 0 0;
+  position: relative; isolation: isolate; overflow: hidden;
+  border: var(--turn-pr-rule); border-radius: var(--turn-pr-radius);
+  background: var(--turn-studio-floor); padding-top: min(20%, 11rem);
+}
+.home-art .turn-landscape { position: absolute; z-index: -1; top: 0; height: 71%; border-bottom: 3px solid var(--turn-road); }
+:root[data-theme="dark"] .home-art { background: var(--turn-studio-asphalt); }
+:root[data-theme="dark"] .home-art .turn-landscape { filter: saturate(var(--turn-print-saturation)) brightness(.68); }
+.home-art img:nth-of-type(2) { width: 38%; margin-inline: -6%; z-index: 1; }
 .home-art img { width: 34%; height: auto; object-fit: contain; }
-.home-art img:nth-child(2) { width: 38%; margin-inline: -6%; z-index: 1; }
+
 .search-form { margin-block: 1.25rem; max-width: 800px; }
 .search-form label { display: block; font-weight: var(--turn-weight-label); margin-bottom: .5rem; }
 .search-form > div { display: flex; gap: .75rem; }
@@ -110,6 +133,20 @@ figcaption { margin-top: .8rem; line-height: 1.5; }
 /* Each card is ROADBOOK's container, so its narrow-card layout (pre-race.css) applies. */
 .track-list > li { margin: 0; min-width: 0; container-type: inline-size; }
 .wiki-track-card { height: 100%; text-decoration: none; }
+/* Long reading cards get a wide print above the name. The small route
+   and unlock information remain on the same plain reading surface. */
+.wiki-track-card.turn-pr-card { grid-template-columns: minmax(0, 1fr) 5rem; grid-template-rows: auto 1fr; }
+.wiki-track-card .turn-pr-card-tab {
+  grid-column: 1 / -1;
+  height: clamp(5rem, 39cqi, 12rem);
+  border-right: 0;
+  border-bottom: var(--turn-pr-rule);
+}
+.wiki-track-card .turn-pr-card-body { padding: .875rem; }
+.wiki-track-card .turn-pr-card-art { grid-row: 2; grid-column: 2; }
+@container (max-width: 20rem) {
+  .wiki-track-card.turn-pr-card { grid-template-columns: minmax(0, 1fr); }
+}
 .wiki-track-card:hover .turn-pr-card-name { text-decoration: underline; text-underline-offset: .15em; }
 .wiki-card-line { color: var(--turn-text-muted); font-size: .875rem; line-height: 1.4; }
 .stat-meters { display: grid; gap: .5rem; container-type: inline-size; }
@@ -152,7 +189,10 @@ figcaption { margin-top: .8rem; line-height: 1.5; }
 .facts dt { font-size: .75rem; text-transform: uppercase; font-weight: var(--turn-weight-label); color: var(--turn-text-muted); margin-bottom: .35rem; }
 .facts dd { margin: 0; font-weight: 650; }
 .track-hero { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: center; }
-.track-map { background: var(--turn-surface-card); border: var(--turn-border-control) solid var(--turn-outline); border-radius: var(--turn-radius-card); padding: 1rem; }
+.track-map { background: var(--turn-map-grid) 0 0 / 12px 12px var(--turn-surface-card); overflow: hidden; border: var(--turn-pr-rule); border-radius: var(--turn-pr-radius); }
+.track-map .turn-landscape { border-bottom: var(--turn-pr-rule); }
+.track-map .turn-pr-route { padding: .8rem; }
+.track-map figcaption { padding: .5rem 1rem; background: var(--turn-surface-card); }
 .track-map svg { width: 100%; height: auto; }
 /* ROADBOOK's route at page size: an Ink outline with the track's accent inside. */
 .track-map .turn-pr-route { height: auto; }
@@ -262,7 +302,7 @@ td { text-align: center; }
   .reward-road > li { grid-template-columns: 4.5rem minmax(0, 1fr); gap: .6rem; }
   .achievement { gap: .7rem; grid-template-columns: minmax(0, 1fr) 3rem; }
   .achievement-symbol { display: none; }
-  .home-art { margin-block: .25rem -.25rem; }
+  .home-art { margin-block: .8rem 0; }
   .intro { font-size: 1rem; }
 }
 @media (max-width: 360px) {

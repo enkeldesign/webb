@@ -27,16 +27,19 @@ const AIRPORT_CONTROL_POINTS = [
   [-229, 0, -45], [-215, 0, -88]
 ];
 
-assert.equal(TRACK_DEFINITIONS.length, 9, 'TURN exposes nine playable tracks');
+assert.equal(TRACK_DEFINITIONS.length, 12, 'TURN exposes twelve playable tracks');
 assert.deepEqual(
   TRACK_DEFINITIONS.map(({ id, difficulty }) => ({ id, difficulty })),
   [
     { id: 'countryside', difficulty: 'EASY' },
     { id: 'cliffside', difficulty: 'EASY' },
+    { id: 'lowlands', difficulty: 'EASY' },
     { id: 'airport', difficulty: 'MEDIUM' },
     { id: 'beachfront', difficulty: 'MEDIUM' },
+    { id: 'savanna', difficulty: 'MEDIUM' },
     { id: 'harbor', difficulty: 'ADVANCED' },
     { id: 'dead-canyon', difficulty: 'ADVANCED' },
+    { id: 'caldera', difficulty: 'ADVANCED' },
     { id: 'midnight-city', difficulty: 'EXPERT' },
     { id: 'mountain', difficulty: 'EXPERT' },
     { id: 'polaris', difficulty: 'EXPERT' }

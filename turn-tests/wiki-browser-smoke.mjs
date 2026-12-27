@@ -52,6 +52,28 @@ try {
   }
   const samples = ['', 'tracks/mountain/', 'cars/vintage-racer/', 'perks/torque/', 'start/controls/', 'skills/overcharge/', 'skills/', 'cars/stats/', 'progress/trophy-road/', 'progress/achievements/'];
   for (const theme of ['light', 'dark']) {
+    await visit('');
+    await page.locator('#wiki-theme').selectOption(theme);
+    await page.reload();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const header = await page.locator('.header-bar .brand').evaluate((brand) => {
+      const styles = globalThis.getComputedStyle(brand);
+      const background = globalThis.getComputedStyle(brand.closest('.header-bar'), '::before').backgroundColor;
+      const luminance = (rgb) => rgb.match(/\d+/g).slice(0, 3).reduce((sum, value, i) => {
+        const c = Number(value) / 255;
+        const linear = c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+        return sum + linear * [.2126, .7152, .0722][i];
+      }, 0);
+      const contrast = (color) => {
+        const a = luminance(background), b = luminance(color);
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      };
+      return { text: contrast(styles.color), ring: contrast(styles.outlineColor),
+        visible: brand.matches(':focus-visible') && parseFloat(styles.outlineWidth) > 0 };
+    });
+    assert(header.text >= 4.5, `${theme}: wiki brand contrasts with the header`);
+    assert(header.visible && header.ring >= 3, `${theme}: wiki brand has visible keyboard focus`);
     for (const [width, height] of [[320, 568], [852, 393], [810, 1080], [1440, 900]]) {
       await page.setViewportSize({ width, height });
       for (const route of samples) {

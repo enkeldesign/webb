@@ -37,10 +37,13 @@ assert.deepEqual(
   [
     { id: 'countryside', difficulty: 'EASY', storageRevision: 'countryside', freeRoamDistance: 170 },
     { id: 'cliffside', difficulty: 'EASY', storageRevision: 'cliffside-r68', freeRoamDistance: 22.2 },
+    { id: 'lowlands', difficulty: 'EASY', storageRevision: 'lowlands', freeRoamDistance: 26 },
     { id: 'airport', difficulty: 'MEDIUM', storageRevision: 'airport-r50', freeRoamDistance: 95 },
     { id: 'beachfront', difficulty: 'MEDIUM', storageRevision: 'beachfront', freeRoamDistance: 21.5 },
+    { id: 'savanna', difficulty: 'MEDIUM', storageRevision: 'savanna', freeRoamDistance: 24 },
     { id: 'harbor', difficulty: 'ADVANCED', storageRevision: 'harbor-r80', freeRoamDistance: 170 },
     { id: 'dead-canyon', difficulty: 'ADVANCED', storageRevision: 'dead-canyon', freeRoamDistance: 23.5 },
+    { id: 'caldera', difficulty: 'ADVANCED', storageRevision: 'caldera', freeRoamDistance: 21.5 },
     { id: 'midnight-city', difficulty: 'EXPERT', storageRevision: 'midnight-city-r2', freeRoamDistance: 34 },
     { id: 'mountain', difficulty: 'EXPERT', storageRevision: 'mountain-r3-start-seam', freeRoamDistance: 18.2 },
     { id: 'polaris', difficulty: 'EXPERT', storageRevision: 'polaris', freeRoamDistance: 20 }
@@ -117,8 +120,11 @@ globalThis.localStorage = {
 try {
   const states = [
     { trackId: 'countryside', time: 12.73, key: 'turn-personal-rivals-v1' },
+    { trackId: 'lowlands', time: 15.67, key: 'turn-personal-rivals-v1:lowlands' },
     { trackId: 'airport', time: 22.42, key: 'turn-personal-rivals-v1:airport-r50' },
+    { trackId: 'savanna', time: 23.67, key: 'turn-personal-rivals-v1:savanna' },
     { trackId: 'harbor', time: 38.61, key: 'turn-personal-rivals-v1:harbor-r80' },
+    { trackId: 'caldera', time: 35.67, key: 'turn-personal-rivals-v1:caldera' },
     { trackId: 'midnight-city', time: 104.82, key: 'turn-personal-rivals-v1:midnight-city-r2' },
     { trackId: 'mountain', time: 98.14, key: 'turn-personal-rivals-v1:mountain-r3-start-seam' },
     { trackId: 'polaris', time: 74.23, key: 'turn-personal-rivals-v1:polaris' }

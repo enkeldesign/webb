@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OFFLINE_ENTRIES, buildPrecacheList, renderPrecacheList } from './offline-precache.mjs';
+import { trackArt } from '../ui/track-art.js';
 import { bindEntryTags, routeModuleGraph } from './module-routes.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -660,10 +661,20 @@ function synchronizeRuntimeReleaseBoundSpecifiers(importMap, release) {
   }
 }
 
+// The install page and the design reference need their artwork without
+// loading the game. Keep each marked print in sync with its Roadbook source.
+function renderPrints(source) {
+  return source.replace(/(<!-- print:([a-z-]+)(:crop)? -->)[\s\S]*?(<!-- end print -->)/g, (_, start, id, crop, end) => {
+    const art = trackArt(id, !crop);
+    assert.ok(art, 'Missing track illustration for ' + id);
+    return start + art + end;
+  });
+}
+
 export function renderReleaseIndex(source, release) {
   validateReleaseDefinition(release);
 
-  let output = source
+  let output = renderPrints(source)
     .replace(/<!-- TURN [^>]* -->/, `<!-- TURN ${release.id} release identity -->`)
     .replace(/<title>TURN v[^<]+<\/title>/, `<title>TURN v${release.version} · Build ${release.id}</title>`)
     .replace(
@@ -777,10 +788,10 @@ export function renderReleaseCompanion(repositoryPath, source, release) {
   }
   assert.ok(repositoryPath === 'turn/design.html' || repositoryPath === 'turn/design-dialogs.html',
     `Unknown release companion: ${repositoryPath}`);
-  return source
+  return renderPrints(source)
+    .replace(/(href="\.\/[^"?]+\.css)(?:\?[^"]*)?"/g, `$1?build=${release.cacheKey}"`)
     .replace(/(<span>TURN )\d+\.\d+\.\d+(<\/span>)/, `$1${release.version}$2`)
-    .replace(/(<span>Build )\d{4}\.\d{2}\.\d{2}-r\d+(<\/span>)/, `$1${release.id}$2`)
-    .replace(/(class="home-mini__build">)TURN \d+\.\d+\.\d+ · \d{4}\.\d{2}\.\d{2}-r\d+/, `$1TURN ${release.version} · ${release.id}`);
+    .replace(/(<span>Build )\d{4}\.\d{2}\.\d{2}-r\d+(<\/span>)/, `$1${release.id}$2`);
 }
 
 export async function checkReleaseFiles({ write = false } = {}) {

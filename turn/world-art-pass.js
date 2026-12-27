@@ -1,3 +1,4 @@
+import { countryOrchards } from './tracks/valley-scenery.js';
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2;
@@ -67,7 +68,7 @@ function makeGraphicGrassTexture() {
   return texture;
 }
 
-function restyleGround(world, texture) {
+function restyleGround(world, texture, tint) {
   const candidates = [];
   world.traverse((node) => {
     const radius = node.geometry?.parameters?.radius;
@@ -83,7 +84,7 @@ function restyleGround(world, texture) {
   const materials = materialList(primary.material).map((material) => {
     const styled = material.clone();
     styled.map = texture;
-    styled.color?.set(0xffffff);
+    styled.color?.copy(tint);
     styled.roughness = 1;
     styled.metalness = 0;
     styled.needsUpdate = true;
@@ -294,62 +295,6 @@ function addRoadOuterAsphaltTrim(world, samples, trackWidth = 27) {
   }
 }
 
-function addDistantMountains(world, samples) {
-  const center = getTrackCenter(samples);
-  let maxRadius = 0;
-  for (const sample of samples) maxRadius = Math.max(maxRadius, sample.point.distanceTo(center));
-
-  const frontPalette = [0x53647f, 0x60708d, 0x687795, 0x4f607c, 0x71809b];
-  const backPalette = [0x7d8daa, 0x8797b2, 0x7486a5, 0x93a1bb];
-
-  const addRing = ({ count, extraDistance, back = false }) => {
-    for (let i = 0; i < count; i += 1) {
-      const angle = (i / count) * TAU + (back ? 0.11 : 0);
-      const random = seeded01(53000 + i + (back ? 400 : 0));
-      const distance = maxRadius + extraDistance + random * 58;
-      const height = (back ? 92 : 78) + seeded01(54000 + i + (back ? 400 : 0)) * (back ? 82 : 68);
-      const width = (back ? 68 : 58) + seeded01(55000 + i + (back ? 400 : 0)) * (back ? 72 : 62);
-      const depth = width * (0.48 + seeded01(56000 + i) * 0.24);
-      const material = new THREE.MeshStandardMaterial({
-        color: (back ? backPalette : frontPalette)[i % (back ? backPalette.length : frontPalette.length)],
-        roughness: 1,
-        metalness: 0,
-        flatShading: true
-      });
-
-      const mountain = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 5 + (i % 2), 1, false), material);
-      mountain.scale.set(width, height, depth);
-      mountain.position.set(
-        center.x + Math.cos(angle) * distance,
-        height * 0.5 - 18,
-        center.z + Math.sin(angle) * distance
-      );
-      mountain.rotation.y = -angle + seeded01(57000 + i) * 0.7;
-
-      world.add(mountain);
-
-      if (!back && i % 3 === 0) {
-        const shoulder = new THREE.Mesh(
-          new THREE.ConeGeometry(1, 1, 5, 1, false),
-          new THREE.MeshStandardMaterial({ color: frontPalette[(i + 2) % frontPalette.length], roughness: 1, flatShading: true })
-        );
-        shoulder.scale.set(width * 0.58, height * 0.58, depth * 0.72);
-        shoulder.position.copy(mountain.position).add(new THREE.Vector3(
-          Math.cos(angle + 1.2) * width * 0.45,
-          -height * 0.18,
-          Math.sin(angle + 1.2) * width * 0.45
-        ));
-        shoulder.rotation.y = mountain.rotation.y + 0.45;
-
-        world.add(shoulder);
-      }
-    }
-  };
-
-  addRing({ count: 18, extraDistance: 315, back: false });
-  addRing({ count: 14, extraDistance: 420, back: true });
-}
-
 function tuneAtmosphere(scene) {
   const sky = new THREE.Color(0x53d3f2);
   scene.background = sky;
@@ -363,12 +308,12 @@ function tuneAtmosphere(scene) {
 export async function installArtPass({ world, scene, samples, trackWidth }) {
   const grassTexture = makeGraphicGrassTexture();
   tuneAtmosphere(scene);
-  restyleGround(world, grassTexture);
+  const tint = countryOrchards(world, samples, trackWidth);
+  restyleGround(world, grassTexture, tint);
   addLake(world, samples);
   addRoadOuterAsphaltTrim(world, samples, trackWidth);
-  addDistantMountains(world, samples);
   // Ground assets can arrive after the initial scenery pass.
-  window.setTimeout(() => restyleGround(world, grassTexture), 700);
-  window.setTimeout(() => restyleGround(world, grassTexture), 1800);
+  window.setTimeout(() => restyleGround(world, grassTexture, tint), 700);
+  window.setTimeout(() => restyleGround(world, grassTexture, tint), 1800);
   console.info('TURN: surroundings art pass loaded.');
 }

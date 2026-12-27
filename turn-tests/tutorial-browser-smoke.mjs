@@ -785,8 +785,17 @@ try {
     await page.waitForFunction(() => /chain ran out/.test(document.querySelector('.turn-tutorial-prompt').textContent));
     await flow({ type: 'technique', technique: 'drift', multiplier: 1 });
     await flow({ type: 'technique', technique: 'clean-exit', multiplier: 1.5 });
-    await flow({ type: 'technique', technique: 'boost', multiplier: 2 });
-    assert.equal(await page.locator('.drive-boost-zone').evaluate((element) => element.classList.contains('is-flow-pulse')), true, 'BOOST pulses BOOST');
+    // Sample the short pulse in the same browser task as the score. A round
+    // trip to the runner can outlast the highlight on a slow frame.
+    const scoreBoost = () => page.locator('.drive-boost-zone').evaluate((element) => {
+      const detail = { type: 'technique', technique: 'boost', multiplier: 2 };
+      globalThis.dispatchEvent(new CustomEvent('turn:flow-score-event', { detail }));
+      return {
+        pulsing: element.classList.contains('is-flow-pulse'),
+        outline: globalThis.getComputedStyle(element).outlineStyle
+      };
+    });
+    assert.equal((await scoreBoost()).pulsing, true, 'BOOST pulses BOOST');
     await page.waitForFunction(() => document.querySelector('.turn-tutorial-prompt')?.dataset.state === 'done');
     assert.match(await page.locator('.turn-tutorial-prompt').textContent(), /That is a COMBO/);
     // LOCK banks after the drift ends, when its bubble is tucked away: it slides out to pulse.
@@ -799,9 +808,8 @@ try {
     }, null, { timeout: 500 }).catch(() => assert.fail('LOCK shows for its pulse'));
     // Forced colours drop box-shadow: the pulse is an outline there.
     await page.emulateMedia({ forcedColors: 'active' });
-    await flow({ type: 'technique', technique: 'boost', multiplier: 2 });
-    assert.equal(await page.locator('.drive-boost-zone').evaluate((element) => element.classList.contains('is-flow-pulse')
-      && globalThis.getComputedStyle(element).outlineStyle), 'solid', 'Seen in forced colours');
+    const forcedBoost = await scoreBoost();
+    assert.equal(forcedBoost.pulsing && forcedBoost.outline, 'solid', 'Seen in forced colours');
     await page.emulateMedia({ forcedColors: 'none' });
 
     await crossFinish(page);

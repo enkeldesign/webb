@@ -451,32 +451,6 @@ function makeStartFinishDistrict(world, samples, trackWidth) {
   beam.position.y = 9.2;
   gate.add(beam);
 
-  const signPanel = meshGroup(
-    new THREE.BoxGeometry(17.5, 3.1, 0.62),
-    material(CREAM, 0.7));
-  signPanel.position.set(0, 9.2, -1.28);
-  gate.add(signPanel);
-
-  const signFace = makeTextPanel('TURN AIRPORT', {
-    width: 640,
-    height: 128,
-    background: '#fff8e8',
-    foreground: '#08090a'
-  });
-  signFace.scale.set(10.9, 2.18, 1);
-  signFace.position.set(0, 9.2, -1.62);
-  gate.add(signFace);
-
-  const lightGeometry = new THREE.SphereGeometry(0.58, 9, 6);
-  for (let index = 0; index < 5; index += 1) {
-    const light = new THREE.Mesh(
-      lightGeometry,
-      new THREE.MeshBasicMaterial({ color: [RED, YELLOW, CYAN, YELLOW, RED][index] })
-    );
-    light.position.set((index - 2) * 2.8, 10.85, 0);
-    gate.add(light);
-  }
-
   gate.position.copy(start.point);
   gate.rotation.y = yaw;
   world.add(gate);

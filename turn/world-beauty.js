@@ -2,14 +2,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const CITY_BUILDER_COMMIT = '4535092b740b378b700efd9df9e27a631815b84a';
-const PLATFORMER_COMMIT = '3fa8a04b1c01ab23db43123d4ce814a34c3fc7f0';
 const CITY_BASE = `https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-City-Builder@${CITY_BUILDER_COMMIT}/models/`;
-const PLATFORMER_BASE = `https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-3D-Platformer@${PLATFORMER_COMMIT}/models/`;
 
 const ASSETS = {
   trees: `${CITY_BASE}grass-trees.glb`,
-  tallTrees: `${CITY_BASE}grass-trees-tall.glb`,
-  cloud: `${PLATFORMER_BASE}cloud.glb`
+  tallTrees: `${CITY_BASE}grass-trees-tall.glb`
 };
 
 const loader = new GLTFLoader();
@@ -99,24 +96,12 @@ function loadAsset(key) {
   return cache.get(key);
 }
 
-function prepareModel(source, targetHeight, { opacity = 1 } = {}) {
+function prepareModel(source, targetHeight) {
   const model = source.clone(true);
 
   model.traverse((node) => {
     if (!node.isMesh) return;
     node.userData.turnPaletteLocked = true;
-
-    if (opacity < 1 && node.material) {
-      const materials = Array.isArray(node.material) ? node.material : [node.material];
-      const clones = materials.map((material) => {
-        const clone = material.clone();
-        clone.transparent = true;
-        clone.opacity = opacity;
-        clone.depthWrite = opacity > 0.75;
-        return clone;
-      });
-      node.material = Array.isArray(node.material) ? clones : clones[0];
-    }
   });
 
   model.updateMatrixWorld(true);
@@ -330,22 +315,12 @@ function addRoadWear(world, samples) {
   }
 }
 
-function addSun(world) {
-  const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(31, 18, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffef9a })
-  );
-  sun.position.set(-390, 225, -470);
-  world.add(sun);
-}
-
 async function addAssetDressing(world, samples, trackWidth) {
   const results = await Promise.allSettled([
     loadAsset('trees'),
-    loadAsset('tallTrees'),
-    loadAsset('cloud')
+    loadAsset('tallTrees')
   ]);
-  const [trees, tallTrees, cloud] = results.map((result) =>
+  const [trees, tallTrees] = results.map((result) =>
     result.status === 'fulfilled' ? result.value : null
   );
 
@@ -361,25 +336,6 @@ async function addAssetDressing(world, samples, trackWidth) {
         .addScaledVector(sample.normal, side * (trackWidth / 2 + 11 + seeded01(15200 + i) * 29))
         .addScaledVector(sample.tangent, (seeded01(15300 + i) - 0.5) * 16);
       model.rotation.y = seeded01(15400 + i) * TAU;
-      world.add(model);
-    }
-  }
-
-  // Soft distant cloud layer. These are deliberately sparse and large.
-  if (cloud) {
-    for (let i = 0; i < 10; i += 1) {
-      const angle = (i / 10) * TAU + seeded01(15500 + i) * 0.28;
-      const distance = 260 + seeded01(15600 + i) * 250;
-      const model = prepareModel(cloud, 18 + seeded01(15700 + i) * 28, {
-        opacity: 0.9
-      });
-      model.position.set(
-        Math.cos(angle) * distance,
-        62 + seeded01(15800 + i) * 85,
-        Math.sin(angle) * distance
-      );
-      model.scale.x *= 1.5 + seeded01(15900 + i) * 1.2;
-      model.rotation.y = angle;
       world.add(model);
     }
   }
@@ -409,7 +365,6 @@ export async function installWorldBeauty({ world, scene, samples, trackWidth, su
   addShoulders(world, samples, trackWidth);
   addStartFinish(world, samples, trackWidth);
   addRoadWear(world, samples);
-  addSun(world);
 
   await addAssetDressing(world, samples, trackWidth);
   console.info('TURN: world beauty pass loaded.');

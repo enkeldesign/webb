@@ -21,14 +21,15 @@ assert.match(
 );
 assert.match(
   mayday,
-  /if \(runtime\.state\.vehicleId === AMBULANCE_ID\) \{\s*wreckPrepareTimer = globalThis\.setTimeout\(attempt, 250\)/,
-  'Cold-install B787 polling must continue after MAYDAY has started'
+  /if \(wreckPreparation \|\| runtime\.state\.vehicleId !== AMBULANCE_ID\) return;[\s\S]*wreckPreparation = buildMaydayAircraft\(WRECK_TARGET_LENGTH\)\s*\.then\(mountWreckAircraft\)/,
+  'Only ambulance runs start one asynchronous wreck preparation, even on a cold installation'
 );
-assert.doesNotMatch(
+assert.match(
   mayday,
-  /if \(!session\.crashActive\) wreckPrepareTimer = globalThis\.setTimeout\(attempt, 250\)/,
-  'Prewarm must not stop merely because the crash state became active'
+  /function mountWreckAircraft[\s\S]*if \(session\.crashActive && crashScene\.visible\) \{\s*wreckAircraft\.visible = true;/,
+  'A late B787 joins the active crash scene without polling or blocking the lap result'
 );
+assert.doesNotMatch(mayday, /wreckPrepareTimer|nextAircraftCheckAt/);
 assert.match(
   wrapper,
   /airport-emergency-r493\.js\?revision=r527-no-finish-sync-wreck/,

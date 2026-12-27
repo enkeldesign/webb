@@ -15,6 +15,9 @@ export const CLEAN_LAP_TARGETS = Object.freeze({
   'dead-canyon': 45,
   'midnight-city': 70,
   mountain: 70,
+  lowlands: 22,
+  savanna: 34,
+  caldera: 51,
   polaris: 80
 });
 assertTrackConfigCoverage(CLEAN_LAP_TARGETS, 'clean-lap targets');

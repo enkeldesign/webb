@@ -40,7 +40,220 @@
 
   --turn-teal-200: #7dd;
 
-  /* POLARIS. Keep the snow, road edges and warning boards distinct at dusk. */
+  --turn-start-bar: #ffbd12;
+
+  /* COUNTRYSIDE */
+  --turn-countryside-sky: #188cce;
+  --turn-countryside-horizon: #8fe4fd;
+  --turn-countryside-haze: #fff2c7;
+  --turn-countryside-sun: #fffade;
+  --turn-countryside-cloud: #fffdf6;
+  --turn-countryside-meadow: #b1dd70;
+  --turn-countryside-hill: #73b659;
+  --turn-countryside-ridge: #438c85;
+  --turn-countryside-grove: #2d775c;
+  --turn-countryside-leaf: #72b53d;
+  --turn-countryside-wheat: #ffd25d;
+  --turn-countryside-honey: #d28230;
+  --turn-countryside-cream: #fff0bf;
+  --turn-countryside-red: #e63944;
+  --turn-countryside-slate: #384061;
+  --turn-countryside-wood: #82483b;
+
+  /* CLIFFSIDE */
+  --turn-cliffside-sky: #125299;
+  --turn-cliffside-horizon: #51bbeb;
+  --turn-cliffside-haze: #ffe8c7;
+  --turn-cliffside-sun: #fffad5;
+  --turn-cliffside-cloud: #fffdf3;
+  --turn-cliffside-sea: #1988b2;
+  --turn-cliffside-surf: #9ce8de;
+  --turn-cliffside-foam: #e4fff4;
+  --turn-cliffside-stone: #565765;
+  --turn-cliffside-ledge: #977b72;
+  --turn-cliffside-grass: #9bbf52;
+  --turn-cliffside-vermilion: #fa4938;
+  --turn-cliffside-tower: #fff6dc;
+  --turn-cliffside-glass: #294467;
+  --turn-cliffside-lamp: #ffdb59;
+
+  /* AIRPORT */
+  --turn-airport-sky: #544cb0;
+  --turn-airport-horizon: #ffa790;
+  --turn-airport-haze: #fff0bb;
+  --turn-airport-sun: #fff7cf;
+  --turn-airport-cloud: #ffe0c5;
+  --turn-airport-hill: #988da7;
+  --turn-airport-ridge: #827fa0;
+  --turn-airport-shell: #fff3df;
+  --turn-airport-hull: #acafc5;
+  --turn-airport-steel: #576782;
+  --turn-airport-glass: #17335a;
+  --turn-airport-jet: #ed3550;
+  --turn-airport-blue: #12afd5;
+  --turn-airport-amber: #ffaf21;
+
+  /* BEACHFRONT */
+  --turn-beachfront-sky: #237ad1;
+  --turn-beachfront-horizon: #68dcf7;
+  --turn-beachfront-haze: #ffefbe;
+  --turn-beachfront-sun: #fffbd4;
+  --turn-beachfront-cloud: #fffbee;
+  --turn-beachfront-sea: #00b6c0;
+  --turn-beachfront-surf: #41dfcf;
+  --turn-beachfront-foam: #dcfff4;
+  --turn-beachfront-jungle: #128971;
+  --turn-beachfront-leaf: #69c445;
+  --turn-beachfront-frond: #27b073;
+  --turn-beachfront-bark: #a85c45;
+  --turn-beachfront-dune: #efb669;
+  --turn-beachfront-coral: #ff425b;
+  --turn-beachfront-lemon: #ffca24;
+  --turn-beachfront-cream: #fff8de;
+  --turn-beachfront-steel: #25648b;
+
+  /* HARBOR */
+  --turn-harbor-sky: #245984;
+  --turn-harbor-horizon: #f39b71;
+  --turn-harbor-haze: #ffe0a2;
+  --turn-harbor-sun: #fff0bd;
+  --turn-harbor-cloud: #ffcf9c;
+  --turn-harbor-steel: #36435b;
+  --turn-harbor-shade: #24304a;
+  --turn-harbor-siding: #826379;
+  --turn-harbor-glow: #ffda72;
+  --turn-harbor-iron: #df4f32;
+  --turn-harbor-tank: #dbc8b2;
+  --turn-harbor-pipe: #9296ac;
+  --turn-harbor-water: #277e97;
+  --turn-harbor-foam: #ffcb80;
+
+  /* DEAD CANYON */
+  --turn-dead-canyon-sky: #542458;
+  --turn-dead-canyon-horizon: #ff6b45;
+  --turn-dead-canyon-haze: #ffc05b;
+  --turn-dead-canyon-sun: #fff290;
+  --turn-dead-canyon-cloud: #ffd290;
+  --turn-dead-canyon-wall: #983e3c;
+  --turn-dead-canyon-layer: #dd5530;
+  --turn-dead-canyon-rim: #ff9b43;
+  --turn-dead-canyon-shadow: #662d40;
+  --turn-dead-canyon-dust: #d97741;
+  --turn-dead-canyon-cactus: #297261;
+  --turn-dead-canyon-tip: #9ab349;
+
+  /* MIDNIGHT CITY */
+  --turn-midnight-city-sky: var(--turn-midnight-city-tower);
+  --turn-midnight-city-horizon: var(--turn-midnight-city-violet);
+  --turn-midnight-city-tower: #211f45;
+  --turn-midnight-city-shade: #131931;
+  --turn-midnight-city-glass: #375699;
+  --turn-midnight-city-steel: #4d5284;
+  --turn-midnight-city-cyan: #44edff;
+  --turn-midnight-city-pink: #ff3694;
+  --turn-midnight-city-violet: #886bff;
+  --turn-midnight-city-gold: #ffbc59;
+  --turn-midnight-city-light: #ffe9b2;
+
+  /* MOUNTAIN */
+  --turn-mountain-sky: var(--turn-mountain-steel);
+  --turn-mountain-horizon: var(--turn-mountain-snow);
+  --turn-mountain-rock: #293959;
+  --turn-mountain-ridge: #435882;
+  --turn-mountain-snow: #9bbdef;
+  --turn-mountain-ice: #daeaff;
+  --turn-mountain-fir: #123852;
+  --turn-mountain-bark: #462f42;
+  --turn-mountain-cabin: #904442;
+  --turn-mountain-ember: #ff9840;
+  --turn-mountain-light: #ffe593;
+  --turn-mountain-gondola: #ff3548;
+  --turn-mountain-glass: #214264;
+  --turn-mountain-steel: #19253d;
+
+  /* PARK. The storage and palette key stays lowlands. */
+  --turn-lowlands-accent: #b2dc38;
+  --turn-lowlands-soft: #e7f6bd;
+  --turn-lowlands-sky: #2d9fe6;
+  --turn-lowlands-horizon: #89dbff;
+  --turn-lowlands-haze: #fff2ca;
+  --turn-lowlands-cloud: #fffff2;
+  --turn-lowlands-sun: #fffed5;
+  --turn-lowlands-pavement: #504e58;
+  --turn-lowlands-bank: #cfdb92;
+  --turn-lowlands-verge: #9dc567;
+  --turn-lowlands-grass: #8dbd60;
+  --turn-lowlands-leaf: #438a43;
+  --turn-lowlands-hedge: #316347;
+  --turn-lowlands-gold: #ffc719;
+  --turn-lowlands-red: #f44546;
+  --turn-lowlands-rose: #f774aa;
+  --turn-lowlands-lilac: #ae60dc;
+  --turn-lowlands-tower: #607989;
+  --turn-lowlands-glass: #a7cfdb;
+  --turn-lowlands-stone: #eaddbb;
+  --turn-lowlands-shade: #6ea15a;
+  --turn-lowlands-wood: #493431;
+  --turn-lowlands-water: #249cc3;
+  --turn-lowlands-spray: #9fe6ed;
+  --turn-lowlands-skylight: #ffffff;
+  --turn-lowlands-bounce: #abb8ac;
+  --turn-lowlands-key: #fff1d3;
+
+  /* SAVANNA */
+  --turn-savanna-accent: #d79314;
+  --turn-savanna-soft: #ffe6ac;
+  --turn-savanna-sky: #763e79;
+  --turn-savanna-horizon: #f17c43;
+  --turn-savanna-haze: #ffde8c;
+  --turn-savanna-cloud: #944553;
+  --turn-savanna-sun: #ffffba;
+  --turn-savanna-pavement: #60433e;
+  --turn-savanna-bank: #f5c46e;
+  --turn-savanna-verge: #e6a04a;
+  --turn-savanna-grass: #cd843d;
+  --turn-savanna-gold: #fbc655;
+  --turn-savanna-earth: #a96139;
+  --turn-savanna-bluff: #8f4740;
+  --turn-savanna-rock: #b35332;
+  --turn-savanna-bark: #43252c;
+  --turn-savanna-leaf: #5d5c2f;
+  --turn-savanna-canopy: #424229;
+  --turn-savanna-shadow: #996038;
+  --turn-savanna-water: #659ca2;
+  --turn-savanna-ripple: #8fbcac;
+  --turn-savanna-hide: #756474;
+  --turn-savanna-ear: #544351;
+  --turn-savanna-coat: #e59839;
+  --turn-savanna-spot: #8c3f20;
+  --turn-savanna-skylight: #ffc997;
+  --turn-savanna-bounce: #cf8084;
+  --turn-savanna-key: #fff1cd;
+
+  /* CALDERA */
+  --turn-caldera-accent: #f2419c;
+  --turn-caldera-soft: #ffb6d8;
+  --turn-caldera-sky: #352858;
+  --turn-caldera-horizon: #ab486c;
+  --turn-caldera-haze: #ff945d;
+  --turn-caldera-cloud: #562d49;
+  --turn-caldera-sun: #ffdca0;
+  --turn-caldera-pavement: #393746;
+  --turn-caldera-bank: #c7b4bd;
+  --turn-caldera-verge: #978895;
+  --turn-caldera-rock: #674557;
+  --turn-caldera-ash: #907589;
+  --turn-caldera-basalt: #40364b;
+  --turn-caldera-cinder: #542f3b;
+  --turn-caldera-lava: #ff5016;
+  --turn-caldera-ember: #df3824;
+  --turn-caldera-flame: #ffd65a;
+  --turn-caldera-crust: #9e372d;
+  --turn-caldera-skylight: #ebc2e8;
+  --turn-caldera-bounce: #fc7050;
+  --turn-caldera-key: #ffdbb8;
+
+  /* POLARIS */
   --turn-polaris-aurora: #64f6bd;
   --turn-polaris-frost: #ccffed;
   --turn-polaris-sky: #090e30;
@@ -66,6 +279,14 @@
   --turn-polaris-line: var(--turn-white);
   --turn-polaris-board: var(--turn-yellow-600);
   --turn-polaris-ink: var(--turn-ink);
+
+  /* The printed sky, studio lights and tarmac behind the Garage models. */
+  --turn-header: var(--turn-yellow-600);
+  --turn-night-page: #1c1d20;
+  --turn-studio-sky: #c7ecff;
+  --turn-studio-floor: #6f7d88;
+  --turn-studio-dusk: #4a6577;
+  --turn-studio-asphalt: #3b434b;
 
   /* Theme roles (#1067). Neutral surfaces and the ink on them change with the theme;
      anything on a semantic colour keeps --turn-ink. Hard shadows have their own colour,
@@ -210,7 +431,7 @@
    text keeps Paper cream. Against the brightest neutral surface (#2e3035), headings
    and active outlines exceed 7:1; inactive outlines exceed 3:1. */
 :root[data-theme="dark"] {
-  --turn-surface-page: #1c1d20;
+  --turn-surface-page: var(--turn-night-page);
   --turn-surface-raised: #26282c;
   --turn-surface-bright: #2e3035;
   --turn-surface-card: #26282c;
@@ -272,6 +493,7 @@
   .turn-screen-blank-control[data-state="active"],
   /* Yellow sheet heads */
   .turn-home-sheet-head, .turn-pr-sheet-head, .turn-pr-panel-head,
+  :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head,
   /* Pastel cards, tiles, notes and toasts */
   .turn-pr-lock-note, .garage-lock-note, .garage-secret-chip,
   .turn-dbe-training-how, .turn-dbe-training-settings, .turn-dbe-training-sound-key, .turn-dbe-training-visual-hint,
@@ -326,6 +548,7 @@
   .turn-screen-blank-control[data-state="active"],
   /* Yellow sheet heads */
   .turn-home-sheet-head, .turn-pr-sheet-head, .turn-pr-panel-head,
+  :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head,
   /* Pastel cards, tiles, notes and toasts */
   .turn-pr-lock-note, .garage-lock-note, .garage-secret-chip,
   .turn-dbe-training-how, .turn-dbe-training-settings, .turn-dbe-training-sound-key, .turn-dbe-training-visual-hint,
@@ -374,6 +597,7 @@
   .turn-screen-blank-control[data-state="active"],
   /* Yellow sheet heads */
   .turn-home-sheet-head, .turn-pr-sheet-head, .turn-pr-panel-head,
+  :is(.m8-settings-dialog, .m8-how-dialog, .turn-achievements-dialog, .m8-feedback-dialog, .m8-about-dialog) .m8-dialog-head,
   /* Pastel cards, tiles, notes and toasts */
   .turn-pr-lock-note, .garage-lock-note, .garage-secret-chip,
   .turn-dbe-training-how, .turn-dbe-training-settings, .turn-dbe-training-sound-key, .turn-dbe-training-visual-hint,
@@ -445,4 +669,21 @@
       --turn-control-precision: color(display-p3 0.64 0.38 1);
     }
   }
+}
+
+/* Shared illustration finish. Leave the car's paint and UI colours alone. */
+:root {
+  --turn-print-saturation: .65;
+  --turn-map-grid: radial-gradient(circle, color-mix(in srgb, currentColor 14%, transparent) .8px, transparent 1px);
+}
+
+/* Decorative print shared by the install shell, pre-race and reference pages. */
+.turn-landscape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: saturate(var(--turn-print-saturation));
+  background: linear-gradient(168deg, var(--sky), var(--horizon) 58%);
+  pointer-events: none;
+  user-select: none;
 }

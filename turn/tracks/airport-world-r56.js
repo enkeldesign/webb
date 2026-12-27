@@ -1,3 +1,4 @@
+import { departureHall } from './transport-scenery.js';
 import { installAirportWorld as installAirportWorldR53 } from './airport-world-r53.js?build=20260814-r57';
 import { installAirportEmergency } from './airport-emergency-presentation-r523.js?revision=r523-standard-toast-longer-guidance';
 
@@ -8,8 +9,11 @@ import { installAirportEmergency } from './airport-emergency-presentation-r523.j
 export function installAirportWorld(options = {}) {
   const world = installAirportWorldR53(options);
   removeMedicalBayJetBridge(world);
+  world.name = 'TURN Airport r56';
+  const distantAircraft = departureHall(world, options.samples);
   installAirportEmergency({
     world,
+    distantAircraft,
     samples: options.samples,
     runtime: options.runtime || globalThis.__turnRuntime,
     // r494, r496 and r497 used to run three independent first-lap polling loops and
@@ -18,7 +22,6 @@ export function installAirportWorld(options = {}) {
     deferWreckCalibration: true
   });
 
-  world.name = 'TURN Airport r56';
   world.userData.turnAirportArtDirection = Object.freeze({
     ...(world.userData.turnAirportArtDirection || {}),
     version: 'r56',

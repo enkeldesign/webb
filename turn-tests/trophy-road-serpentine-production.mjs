@@ -207,14 +207,12 @@ assert.match(semanticStyles, /\.turn-trophy-road-detail[\s\S]*data-trophy-reward
   'The modal paper must derive its category/state colour directly from its rendered reward data');
 assert.doesNotMatch(semanticStyles, /:has\([^)]*is-selected/,
   'Reward-modal colour must not require relational marker matching');
-assert.match(semanticStyles, /\.turn-trophy-road-marker-earned \{[\s\S]*z-index:\s*0;[\s\S]*inset:\s*0;[\s\S]*opacity:\s*\.16;/,
-  'Earned rewards show a large faint check watermark behind the card content, never over the threshold');
-assert.match(semanticStyles, /\.turn-trophy-road-marker\.is-unlocked > :is\(\.turn-trophy-road-marker-icon, b\) \{[\s\S]*z-index:\s*1;/,
-  'The icon, threshold and name draw over the earned watermark');
-assert.match(semanticStyles, /\.turn-trophy-road-marker-lock \{[\s\S]*top:\s*-7\.5px;[\s\S]*right:\s*-7\.5px;[\s\S]*width:\s*22\.5px;[\s\S]*height:\s*22\.5px;/,
-  'Locked rewards must keep the smaller outside-corner lock silhouette');
-assert.match(semanticStyles, /\.turn-trophy-road-marker-earned \{[\s\S]*background:\s*transparent/,
-  'The earned watermark must let each reward category colour show through');
+assert.match(semanticStyles, /\.turn-trophy-road-marker-earned \{[^}]*background: var\(--turn-ink\);[^}]*color: var\(--turn-white\);/,
+  'An earned check is solid and high contrast on every category fill');
+assert.match(semanticStyles, /\.turn-trophy-road-marker-lock \{[^}]*border-radius: 50%;[^}]*background: var\(--turn-white\);/,
+  'Closed locks have a different silhouette and reversed contrast');
+assert.match(semanticStyles, /\.turn-trophy-road-marker\.is-next \.turn-trophy-road-marker-state \{[^}]*clip-path: none;/,
+  'The next step has an explicit visible label');
 assert.match(semanticStyles, /\.turn-trophy-road-marker-state\.is-badge-only \{[\s\S]*visibility:\s*hidden/,
   'Ordinary earned cards must not duplicate the check badge with an EARNED text label');
 

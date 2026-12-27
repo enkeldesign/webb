@@ -1,3 +1,4 @@
+import { docklands } from './transport-scenery.js';
 import * as THREE from 'three';
 import { installHarborWorld as installHarborWorldR81 } from './harbor-world-r81.js?revision=r164-container-batching';
 
@@ -132,5 +133,6 @@ export function installHarborWorld(options) {
     gameplayGeometryUnchanged: true,
     noIndependentAnimationLoop: true
   });
+  docklands(world, options.samples);
   return world;
 }

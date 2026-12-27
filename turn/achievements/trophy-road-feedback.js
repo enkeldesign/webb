@@ -129,6 +129,7 @@ function prepareFilters(dialog) {
   container.setAttribute('aria-label', 'Achievement filters. Choose one or more.');
   container.replaceChildren(...FILTER_ROWS.map(makeFilterRow));
 
+  const empty = dialog.querySelector('.turn-achievements-empty');
   const tagIds = new Set(TAG_FILTERS.map(({ id }) => id));
   const statusIds = new Set(STATUS_FILTERS.map(({ id }) => id));
   const activeTags = new Set();
@@ -185,6 +186,8 @@ function prepareFilters(dialog) {
     }
     syncAchievementFamilies(list, { revealMatches: activeTags.has('new') || Boolean(activeTrack) });
     list?.toggleAttribute('data-filter-empty', visibleCount === 0);
+    const message = visibleCount > 0 ? '' : 'No goals match these filters. Choose ALL to see every goal.';
+    if (empty && empty.textContent !== message) empty.textContent = message;
     syncButtons();
   }
 

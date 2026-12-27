@@ -3,16 +3,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { installCountrysideWorld } from './tracks/countryside-world-r531.js?revision=r532-countryside-nature-polish';
 
 const CITY_BUILDER_COMMIT = '4535092b740b378b700efd9df9e27a631815b84a';
-const PLATFORMER_COMMIT = '3fa8a04b1c01ab23db43123d4ce814a34c3fc7f0';
 const STARTUP_IDLE_TIMEOUT_MS = 900;
 
 const CITY_BASE = `https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-City-Builder@${CITY_BUILDER_COMMIT}/models/`;
-const PLATFORMER_BASE = `https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-3D-Platformer@${PLATFORMER_COMMIT}/models/`;
 
 const ASSETS = {
   trees: `${CITY_BASE}grass-trees.glb`,
-  tallTrees: `${CITY_BASE}grass-trees-tall.glb`,
-  flag: `${PLATFORMER_BASE}flag.glb`
+  tallTrees: `${CITY_BASE}grass-trees-tall.glb`
 };
 
 const loader = new GLTFLoader();
@@ -191,46 +188,22 @@ function placeTreeBelt({ world, samples, trackWidth, trees, tallTrees }) {
   }
 }
 
-function placeStartArea({ world, samples, trackWidth, flag }) {
-  const startIndex = 0;
-
-  for (const side of [-1, 1]) {
-    placeAlongTrack({
-      world,
-      samples,
-      trackWidth,
-      source: flag,
-      index: startIndex,
-      side,
-      distance: 3.2,
-      targetHeight: 10.5,
-
-      faceTrack: true,
-      rotationOffset: side > 0 ? 0.15 : -0.15
-    });
-  }
-}
-
 export async function installKenneyWorld({ world, samples, trackWidth }) {
   await waitForSceneryWarmupSlot();
 
   const results = await Promise.allSettled([
     loadModel('trees'),
-    loadModel('tallTrees'),
-    loadModel('flag')
+    loadModel('tallTrees')
   ]);
 
   const [
     trees,
-    tallTrees,
-    flag
+    tallTrees
   ] = results.map((result) => result.status === 'fulfilled' ? result.value : null);
 
   if (trees && tallTrees) {
     placeTreeBelt({ world, samples, trackWidth, trees, tallTrees });
   }
-
-  if (flag) placeStartArea({ world, samples, trackWidth, flag });
 
   // The first TURN track now reads as one authored rural place: a compact village,
   // farm, orchard, managed forest edge and lake detail. This pass remains scenery-only;

@@ -14,10 +14,13 @@ export { MENU_SONG };
 export const TRACK_SONGS = Object.freeze({
   countryside: COUNTRYSIDE_SONG,
   cliffside: CLIFFSIDE_SONG,
+  lowlands: COUNTRYSIDE_SONG,
   airport: AIRPORT_SONG,
   beachfront: CLIFFSIDE_SONG,
+  savanna: AIRPORT_SONG,
   harbor: HARBOR_SONG,
   'dead-canyon': MOUNTAIN_SONG,
+  caldera: HARBOR_SONG,
   'midnight-city': MIDNIGHT_CITY_SONG,
   mountain: MOUNTAIN_SONG,
   polaris: POLARIS_SONG

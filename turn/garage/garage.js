@@ -12,6 +12,7 @@
 // Selection rules live in garage-selection.js; nothing here writes the saved car, which
 // the race start does, as before.
 
+import { trackArt } from '../ui/track-art.js';
 import {
   CAR_CATALOG,
   VEHICLE_STAT_LEGEND,
@@ -237,12 +238,13 @@ export function showGarage({
         <div class="garage-layout">
           <section class="garage-feature" aria-labelledby="garageCarName">
             <div class="garage-stage">
+              ${trackArt(trackId, true)}
               <span class="garage-ordinal"></span>
               <div class="garage-view" aria-hidden="true"></div>
               <p class="garage-view-state" role="status"></p>
               <p class="garage-announcer garage-visually-hidden" role="status" aria-live="polite"></p>
-              <button class="garage-step is-previous" type="button" aria-label="Previous car"><span aria-hidden="true">‹</span></button>
-              <button class="garage-step is-next" type="button" aria-label="Next car"><span aria-hidden="true">›</span></button>
+              <button class="garage-step is-previous" type="button" aria-label="Previous car"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12l7 7"/></svg></button>
+              <button class="garage-step is-next" type="button" aria-label="Next car"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
               <div class="garage-rotate">
                 <button class="garage-rotate-button" type="button" data-rotate="-45" aria-label="Turn the car left"><span aria-hidden="true">↻</span></button>
                 <button class="garage-rotate-button" type="button" data-rotate="45" aria-label="Turn the car right"><span aria-hidden="true">↺</span></button>
