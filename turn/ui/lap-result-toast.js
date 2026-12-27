@@ -113,12 +113,7 @@ export function installLapResultToast() {
     toast.dataset.scoreCount = String(scoreCount);
     toast.classList.remove('is-invalid');
     reveal();
-    setLiveAnnouncement(announcer, lapResultAnnouncement({
-      position: normalizedPlace,
-      time: seconds,
-      drift: result?.drift,
-      flow: result?.flow
-    }));
+    setLiveAnnouncement(announcer, lapResultAnnouncement(result));
   }
 
   function showFlowResult(result) {

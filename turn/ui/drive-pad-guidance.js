@@ -32,5 +32,6 @@ export function drivePadGuidance({ full = false, documentRef = globalThis.docume
   if (!pad) return '';
   if (!full) return `Drive pad, ${pad}.`;
   const steering = regionOf(documentRef.querySelector(STEERING_SELECTOR), documentRef);
-  return `Drive pad: ${pad}. DRIFT and BOOST at its top, GAS in the middle, BRAKE at the bottom. Touch GAS, then double tap and hold, and slide to change control.${steering ? ` Steering: ${steering}.` : ''}`;
+  const steer = steering ? ` Steering, ${steering}.` : globalThis.__turnRuntime?.state?.sensorMode ? ' Tilt to steer.' : '';
+  return `Drive pad, ${pad}. Double tap and hold GAS in the middle. Slide up for DRIFT or BOOST, down for BRAKE.${steer}`;
 }

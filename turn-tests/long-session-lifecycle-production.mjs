@@ -142,7 +142,7 @@ assert.match(
 );
 assert.match(screenReaderCoordinator, /navigation\.innerHTML = `[\s\S]*Non-visual onboarding[\s\S]*Drive By Ear tutorial/,
   'Home accessibility shortcuts must put Non-visual onboarding before the Drive By Ear tutorial');
-assert.match(screenReaderCoordinator, /function scheduleNonVisualOnboarding\(\)[\s\S]*speak\(`TURN is ready\. \$\{NON_VISUAL_ONBOARDING_MESSAGE\}`, \{ priority: 'assertive' \}\)/,
+assert.match(screenReaderCoordinator, /function scheduleNonVisualOnboarding\(\)[\s\S]*speak\(`TURN is ready\. \$\{NON_VISUAL_ONBOARDING_MESSAGE\}`, \{ priority: 'assertive', channel: 'onboarding' \}\)/,
   'The existing one-time non-visual onboarding remains assertive in either orientation');
 assert.doesNotMatch(screenReaderCoordinator, /viewportIsPortrait|Rotate your device to landscape/,
   'Portrait Home must not require a landscape handoff');

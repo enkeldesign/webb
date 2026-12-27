@@ -120,17 +120,16 @@ export function spokenLapTime(seconds) {
   return parts.join(', ');
 }
 
-export function lapResultAnnouncement({ position, time, drift, flow } = {}) {
-  const lap = `Lap. Position: ${ordinalWord(position)}. Time: ${spokenLapTime(time)}.`;
+export function lapResultAnnouncement({ position, total, time, newBestLap, drift, flow } = {}) {
+  const place = total === 1 ? '' : `, ${ordinalWord(position)}`;
+  const lap = `${newBestLap ? 'New best lap' : 'Lap'}${place}, ${spokenLapTime(time)}.`;
   return `${lap}${spokenScoreResult('Drift', drift)}${spokenScoreResult('Flow', flow)}`;
 }
 
 function spokenScoreResult(label, result) {
   if (result?.available !== true || !Number.isFinite(Number(result.score))) return '';
   const score = Math.max(0, Math.round(Number(result.score)));
-  if (result.newBest === true) return ` ${label} score: ${score} points. New best.`;
-  const best = Math.max(0, Math.round(Number(result.bestScore) || 0));
-  return ` ${label} score: ${score} points.${best > 0 ? ` Best: ${best} points.` : ''}`;
+  return ` ${label} ${score}.${result.newBest === true ? ' New best.' : ''}`;
 }
 
 export function lapVoidAnnouncement(reason) {

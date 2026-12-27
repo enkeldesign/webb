@@ -69,13 +69,19 @@ export function installRacePauseMenu({ windowRef = window, documentRef = documen
   status.className = 'turn-sr-only turn-race-pause-status';
   status.setAttribute('aria-live', 'polite');
   documentRef.body.appendChild(status);
+  let announcementTimer = 0;
+  function clearAnnouncement() {
+    windowRef.clearTimeout(announcementTimer);
+    status.textContent = '';
+  }
   function announce(message) {
     holdSpeechFloor(estimatedSpeechMs(message) + 50, 'race-pause');
-    status.textContent = '';
-    windowRef.setTimeout(() => {
+    clearAnnouncement();
+    announcementTimer = windowRef.setTimeout(() => {
       status.textContent = message;
     }, 50);
   }
+  windowRef.addEventListener('turn:home-shown', clearAnnouncement);
 
   function syncButton() {
     button.hidden = !racePause.canPause;
@@ -212,6 +218,7 @@ export function installRacePauseMenu({ windowRef = window, documentRef = documen
     const change = event.detail?.reason;
     if (change === 'race-paused' && event.detail.pauseReason !== 'lesson') openDialog();
     else if (change === 'race-pause-ended') {
+      clearAnnouncement();
       stopCountdown();
       closeDialog();
     } else if (change === 'race-rotation') {

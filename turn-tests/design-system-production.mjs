@@ -210,7 +210,7 @@ for (const decision of [
   'Easy', 'Medium', 'Advanced', 'Expert', 'Locked',
   'Device steering', 'On-screen steering', 'Left-handed layout', 'Drive By Ear',
   'DRIFT and FLOW scorekeeper', 'Drift', 'Boost', 'Gas', 'Brake', 'R', 'Lock', 'Shift',
-  'Scorekeeper paper', 'Trophy Road is a literal road now', 'START', 'FINISH',
+  'Scorekeeper paper', 'Trophy Road', 'A pale category colour marks locked steps', 'START', 'FINISH',
   'Vehicle', 'Feature / perk', 'Scoring', 'Roadbook', 'Garage', 'SPORTS CAR',
   'Screen reader', 'Blank screen', 'Reduced motion'
 ]) {
@@ -239,7 +239,11 @@ assert.match(referenceCss, /\.drive-demo__gas[\s\S]*var\(--turn-control-gas\)/);
 assert.match(referenceCss, /\.drive-demo__brake[\s\S]*var\(--turn-control-brake\)/);
 assert.match(referenceCss, /\.score-row\.flow \.score-gauge i[\s\S]*var\(--turn-pink-500\)/);
 assert.match(referenceCss, /\.progression-key\.vehicle[\s\S]*var\(--turn-blue-100\)/);
-assert.match(referenceCss, /\.reward-tile\.locked \{ background: var\(--turn-paper\)/);
+for (const [type, tint] of [['vehicle', 'blue-100'], ['track', 'green-200'], ['feature', 'yellow-100'], ['scoring', 'pink-100']]) {
+  assert.ok(referenceCss.includes(`.reward-tile.${type}.locked, .progression-key.${type} { background: var(--turn-${tint});`),
+    `Locked ${type} steps match their pale category key`);
+}
+assert.match(referenceCss, /\.reward-tile\.next \{ background: var\(--turn-blue-100\)/, 'NEXT retains the vehicle tint in the example');
 assert.match(referenceCss, /\.reward-tile\.scoring\.unlocked[\s\S]*var\(--turn-pink-200\)/);
 assert.match(referenceCss, /@media \(prefers-reduced-motion: reduce\)/);
 

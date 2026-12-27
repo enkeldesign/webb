@@ -1,6 +1,6 @@
-@import url('./trophy-road.css?build=20261226-r529');
+@import url('./trophy-road.css?build=20261227-r530');
 
-/* Category fills for earned steps and the expanded reward sheet. */
+/* Category fills for all steps and the expanded reward sheet. */
 :root {
   --turn-reward-vehicle-locked: var(--turn-blue-100, #bdeeff);
   --turn-reward-vehicle-unlocked: var(--turn-blue-500, #38d9ff);
@@ -12,7 +12,7 @@
   --turn-reward-scoring-unlocked: var(--turn-pink-200, #ff8caf);
 }
 
-/* Earned steps have a solid check tab. Closed locks sit on quiet paper.
+/* Earned steps have a solid check tab. Locked steps retain their pale category tint.
    The next target has its own label independent of the selected reward. */
 .turn-trophy-road-marker-state.is-badge-only {
   visibility: hidden;
@@ -62,16 +62,32 @@
   display: none;
 }
 
+.turn-trophy-road-marker:is([data-trophy-reward-type="vehicle"], [data-trophy-reward-type="vehicle-pack"]).is-locked {
+  background: var(--turn-reward-vehicle-locked);
+}
+
 .turn-trophy-road-marker:is([data-trophy-reward-type="vehicle"], [data-trophy-reward-type="vehicle-pack"]).is-unlocked {
   background: var(--turn-reward-vehicle-unlocked);
+}
+
+.turn-trophy-road-marker[data-trophy-reward-type="track"].is-locked {
+  background: var(--turn-reward-track-locked);
 }
 
 .turn-trophy-road-marker[data-trophy-reward-type="track"].is-unlocked {
   background: var(--turn-reward-track-unlocked);
 }
 
+.turn-trophy-road-marker:is([data-trophy-reward-type="feature"], [data-trophy-reward-type="vehicle-perk"]).is-locked {
+  background: var(--turn-reward-feature-locked);
+}
+
 .turn-trophy-road-marker:is([data-trophy-reward-type="feature"], [data-trophy-reward-type="vehicle-perk"]).is-unlocked {
   background: var(--turn-reward-feature-unlocked);
+}
+
+.turn-trophy-road-marker[data-trophy-reward-type="scoring-system"].is-locked {
+  background: var(--turn-reward-scoring-locked);
 }
 
 .turn-trophy-road-marker[data-trophy-reward-type="scoring-system"].is-unlocked {
@@ -79,13 +95,8 @@
 }
 
 .turn-trophy-road-marker.is-locked {
-  background: var(--turn-surface-card);
   color: var(--turn-ink);
   box-shadow: none;
-}
-
-.turn-trophy-road-marker.is-next {
-  background: var(--turn-yellow-200);
 }
 
 .turn-trophy-road-marker.is-next .turn-trophy-road-marker-lock {

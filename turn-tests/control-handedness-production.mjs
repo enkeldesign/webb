@@ -118,8 +118,8 @@ assert.match(controls, /topDriveZoneAt\(x, controlHandedness\)/,
   'Mirrored visual zones must also mirror continuous thumb hit testing');
 assert.match(controls, /lockSide: driftLockSideForHandedness\(controlHandedness\)/,
   'LOCK hit testing must follow the visible outer edge');
-assert.match(controls, /slide outward into LOCK/,
-  'Accessible control instructions must stay correct in either handedness');
+assert.match(controls, /driftZone\.setAttribute\('aria-label', [^\n]*Slide outward into LOCK/,
+  'The DRIFT control must describe LOCK correctly in either handedness');
 
 assert.match(driveCss, /:root\.turn-left-handed-controls \.pedals \{[\s\S]*grid-column: 1;/,
   'Only the primary drive surface should move to the left');

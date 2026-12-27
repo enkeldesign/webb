@@ -2,7 +2,7 @@ import {
   CHANGELOG,
   CURRENT_RELEASE,
   DEVELOPMENT_HISTORY
-} from '../content/about-history-current.js?build=20261226-r529';
+} from '../content/about-history-current.js?build=20261227-r530';
 import { aboutTurnHtml } from '../content/about-turn.js?revision=r1';
 import { createFeedbackContent } from './feedback-content.js';
 
@@ -414,7 +414,9 @@ function syncInstallGatePresentation() {
   copy.textContent = INSTALL_PITCH;
   ensureAccessibilitySummary(gate, actions);
 
-  note.textContent = INSTALL_NOTE;
+  // The page already has the install note. Preserve any browser-specific advice
+  // and reserve live updates for changes to installation status.
+  if (!note.textContent.trim()) note.textContent = INSTALL_NOTE;
   note.setAttribute('role', 'status');
   note.setAttribute('aria-live', 'polite');
   note.setAttribute('aria-atomic', 'true');
@@ -432,7 +434,7 @@ function syncInstallGatePresentation() {
   actions.append(installButton, note, browserButton);
   // The build/About footer belongs to the full composition, including the logo column.
   gate.querySelector('.install-shell')?.append(kicker);
-  return { gate, kicker, note };
+  return { gate, kicker };
 }
 
 function createInstallAccessibilityTrigger(gate, kicker) {
@@ -470,12 +472,12 @@ function createInstallAccessibilityTrigger(gate, kicker) {
 
 function installWebsiteAbout() {
   if (document.documentElement.classList.contains('turn-standalone')) return null;
+  if (websiteInstalled) return globalThis.__turnWebsiteAbout;
 
   const presentation = syncInstallGatePresentation();
   if (!presentation) return null;
-  if (websiteInstalled) return globalThis.__turnWebsiteAbout;
 
-  const { gate, kicker, note } = presentation;
+  const { gate, kicker } = presentation;
   let trigger = gate.querySelector('#installAboutButton');
   if (!trigger) {
     const separator = document.createElement('span');
@@ -510,12 +512,6 @@ function installWebsiteAbout() {
   trigger.addEventListener('click', () => openDialog(aboutDialog, trigger));
   accessibilityTrigger.addEventListener('click', () => {
     aboutContent.openAccessibility(accessibilityTrigger);
-  });
-
-  document.addEventListener('turn-install-ready', () => {
-    queueMicrotask(() => {
-      note.textContent = INSTALL_NOTE;
-    });
   });
 
   websiteInstalled = true;

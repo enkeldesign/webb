@@ -174,10 +174,8 @@ function installGameplayUi() {
   const drivePad = document.createElement('div');
   drivePad.className = 'drive-pad';
   drivePad.setAttribute('role', 'group');
-  drivePad.setAttribute(
-    'aria-label',
-    'Drive control. Double tap and hold, then slide between GAS, DRIFT, BOOST, and BRAKE. BRAKE stops the car without reversing. While holding BRAKE, slide outward into REVERSE. DRIFT charges BOOST and builds OVERCHARGE after the bar is full. GAS catches and holds OVERCHARGE. BOOST spends OVERCHARGE before normal BOOST. While holding DRIFT, slide outward into LOCK for rear-wheel lock. When SHIFT is available, slide from GAS into SHIFT each time you want to switch setup.'
-  );
+  // The group teaches the gesture once. Each zone describes its own actions.
+  drivePad.setAttribute('aria-label', 'Drive pad. Double tap and hold, then slide between GAS, DRIFT, BOOST, and BRAKE.');
   drivePad.style.setProperty('--boost-charge', '100%');
 
   const driftLockBubble = document.createElement('div');
@@ -599,9 +597,6 @@ function installGameplayUi() {
       boostOverchargePhase = BOOST_OVERCHARGE_PHASE.READY;
       globalThis.__turnBoostOvercharge = 0;
     }
-    drivePad.setAttribute('aria-label', overchargeOn
-      ? 'Drive control. Double tap and hold, then slide between GAS, DRIFT, BOOST, and BRAKE. BRAKE stops the car without reversing. While holding BRAKE, slide outward into REVERSE. DRIFT charges BOOST and builds OVERCHARGE after the bar is full. GAS catches and holds OVERCHARGE. BOOST spends OVERCHARGE before normal BOOST. While holding DRIFT, slide outward into LOCK for rear-wheel lock. When SHIFT is available, slide from GAS into SHIFT each time you want to switch setup.'
-      : 'Drive control. Double tap and hold, then slide between GAS, DRIFT, BOOST, and BRAKE. BRAKE stops the car without reversing. While holding BRAKE, slide outward into REVERSE. DRIFT charges BOOST. While holding DRIFT, slide outward into LOCK for rear-wheel lock. When SHIFT is available, slide from GAS into SHIFT each time you want to switch setup.');
     driftZone.setAttribute('aria-label', overchargeOn
       ? 'GAS and DRIFT. DRIFT charges BOOST; after the bar is full, it builds OVERCHARGE. Slide outward into LOCK for rear-wheel lock.'
       : 'GAS and DRIFT. DRIFT charges BOOST. Slide outward into LOCK for rear-wheel lock.');

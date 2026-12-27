@@ -370,6 +370,11 @@ function installGarageRaceGate({ raceSession, getSteeringMode, onAccessReady }) 
       const access = getSteeringMode() === STEERING_MODE.MOTION
         ? await raceSession.prepareMotionAccess()
         : raceSession.prepareManualAccess();
+      // Enter and assistive activation can still be dispatching the first click.
+      // Keep permission requests inside the gesture, then let that click finish
+      // before forwarding it to GARAGE. A nested click can be silently ignored.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (!raceButton.isConnected) return;
       onAccessReady(access);
       raceButton.removeEventListener('click', gate, true);
       raceButton.disabled = false;

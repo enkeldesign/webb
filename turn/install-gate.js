@@ -294,8 +294,6 @@
     if (browserContext.needsExternalBrowserStep) {
       const currentApp = browserContext.containerName || 'this app';
       note.textContent = `To install ${appName}, open it in ${browserContext.preferredBrowser}. You can still play inside ${currentApp}.`;
-    } else if (browserContext.id !== 'unknown') {
-      note.textContent = `Install ${appName} from ${browserContext.name} for the best fullscreen experience. You can also play here.`;
     }
 
     function showManualGuide() {

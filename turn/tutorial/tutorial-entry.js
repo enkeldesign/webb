@@ -126,12 +126,15 @@ function createLaunchCard() {
       <div class="m8-tutorial-copy" id="turnTutorialCopy">
         <p data-tutorial-notice hidden></p>
         <p>${TURN_GOAL_TEXT}</p>
-        <p>Start with one lap of COUNTRYSIDE in the LEARNER CAR.</p>
-        <p data-tutorial-dbe-note>New to Drive By Ear’s sounds? You can learn them first.</p>
+        <p data-tutorial-lap>Start with one lap of COUNTRYSIDE in the LEARNER CAR.</p>
+        <p data-tutorial-dbe-note>
+          <span aria-hidden="true">New to Drive By Ear’s sounds? You can learn them first.</span>
+          <span class="turn-sr-only">Playing without looking? DRIVE BY EAR guides you by sound. Learn its sounds first.</span>
+        </p>
       </div>
       <div class="m8-tutorial-actions">
-        <button type="button" data-tutorial-start>START TUTORIAL</button>
-        <button type="button" data-tutorial-dbe>LEARN DRIVE BY EAR FIRST</button>
+        <button type="button" data-tutorial-dbe>PLAY DRIVE BY EAR TUTORIAL FIRST</button>
+        <button type="button" data-tutorial-start>PLAY TURN TUTORIAL</button>
         <button type="button" data-tutorial-skip>SKIP TUTORIAL</button>
       </div>
       <p class="m8-tutorial-note">You can play TURN TUTORIAL any time from HOW TO PLAY.</p>
@@ -183,6 +186,7 @@ export function installTutorialEntry({
   driveByEarButton.addEventListener('click', () => {
     const training = driveByEar();
     if (!training?.open) return;
+    progress.rememberOffer(module.id);
     close();
     silenceMenuMusic();
     // What the tutorial left changed (#1301) comes back with the card, or goes to Home.
@@ -195,6 +199,7 @@ export function installTutorialEntry({
   card.querySelector('[data-tutorial-skip]').addEventListener('click', () => {
     progress.stop(module.id);
     close();
+    document.getElementById('m8HomeTitle')?.focus({ preventScroll: true });
     announce('TURN TUTORIAL skipped. You can play it any time from HOW TO PLAY.');
   });
 
@@ -206,9 +211,13 @@ export function installTutorialEntry({
     noticeLine.textContent = notice;
     noticeLine.hidden = !notice;
     // Said before the buttons, with the copy (#1170), and only when it can be done.
-    driveByEarButton.hidden = !driveByEar()?.open;
+    const learned = driveByEarCompleted();
+    driveByEarButton.hidden = learned || !driveByEar()?.open;
     card.querySelector('[data-tutorial-dbe-note]').hidden = driveByEarButton.hidden;
-    // TURN dialogs move focus to their heading; START TUTORIAL is the first control.
+    card.querySelector('[data-tutorial-lap]').textContent = learned
+      ? 'DRIVE BY EAR TUTORIAL done. Now drive one lap of COUNTRYSIDE with it.'
+      : 'Start with one lap of COUNTRYSIDE in the LEARNER CAR.';
+    // Keep visual and reading order together after the dialog heading.
     if (typeof card.showModal === 'function') card.showModal();
     else card.setAttribute('open', '');
     return true;
@@ -289,6 +298,7 @@ const TUTORIAL_LIST = Object.freeze([
   Object.freeze({ id: FLOW_TUTORIAL.id, label: 'FLOW TUTORIAL', copy: 'Learn what earns FLOW and how COMBO grows in one lap of CLIFFSIDE.', feature: 'flow' })
 ]);
 const DRIVE_BY_EAR_ACHIEVEMENT_ID = 'drive-by-ear';
+const driveByEarCompleted = () => globalThis.__turnAchievements?.store?.isUnlocked?.(DRIVE_BY_EAR_ACHIEVEMENT_ID) === true;
 
 function createTutorialsSheet() {
   const dialog = document.createElement('dialog');
@@ -315,7 +325,7 @@ export function installTutorialsMenu({
   isUnlocked = () => false,
   driveByEar = () => globalThis.__turnDriveByEarTraining || null,
   silenceMenuMusic = () => globalThis.__turnDbeTrainingMusicSilence?.silence?.(),
-  isDriveByEarDone = () => globalThis.__turnAchievements?.store?.isUnlocked?.(DRIVE_BY_EAR_ACHIEVEMENT_ID) === true
+  isDriveByEarDone = driveByEarCompleted
 }) {
   const turnEntry = howDialog?.querySelector('.m8-tutorial-entry');
   if (!turnEntry) return null;

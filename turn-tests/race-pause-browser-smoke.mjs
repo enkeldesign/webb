@@ -321,6 +321,7 @@ try {
   await page.waitForFunction(() => document.body.classList.contains('turn-home-open'));
   now = await race(page);
   assert.equal(now.paused, false, 'LEAVE RACE ends the pause');
+  assert.equal(now.status, '', 'ROADBOOK does not keep a stale race announcement');
   assert.equal(await page.evaluate(() => document.body.classList.contains('turn-runtime-paused')), false);
   // #1045: the race world stops drawing behind ROADBOOK; its loop is guarded.
   const frames = () => page.evaluate(() => globalThis.__turnRuntime.renderer.info.render.frame);
@@ -464,7 +465,7 @@ try {
     assert.equal(sheet.home, true);
     assert.equal(sheet.focus, 'turnVisitSummaryTitle', 'Focus starts on its heading');
     assert.equal(sheet.rewardBanner, false, 'A reward banner waits while the summary is up');
-    assert.equal(sheet.spoken, 'This visit: 2 laps, new best lap, 1.750 seconds faster, 2 earned.');
+    assert.equal(sheet.spoken, `This visit: 2 laps, new best lap, 1.750 seconds faster, 2 achievements, ${award.trophies + handoff.trophies} trophies.`);
     assert.equal(sheet.rows.LAPS, '2');
     assert.equal(sheet.rows['BEST LAP'], '1:08.250 NEW BEST −1.750 s');
     assert.equal(sheet.rows['BEST DRIFT'], '900 NEW BEST');

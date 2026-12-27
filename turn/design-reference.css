@@ -377,17 +377,17 @@ td code { font-size: .78rem; font-weight: 850; }
 .progression-board { padding: 22px; border: 4px solid var(--turn-ink); border-radius: var(--turn-radius-hero); background: var(--turn-surface-page); box-shadow: var(--turn-shadow-hero); }
 .progression-road { display: grid; grid-template-columns: repeat(5, minmax(72px, 1fr)); gap: 12px; }
 .reward-tile { position: relative; color: var(--turn-ink); min-height: 100px; display: grid; place-items: center; padding: 10px; border: 4px solid var(--turn-ink); border-radius: 20px; box-shadow: var(--turn-shadow-compact); font-size: .72rem; font-weight: 1000; letter-spacing: .05em; text-align: center; text-transform: uppercase; }
-.progression-key.vehicle { background: var(--turn-blue-100); }
+.reward-tile.vehicle.locked, .progression-key.vehicle { background: var(--turn-blue-100); }
 .reward-tile.vehicle.unlocked { background: var(--turn-blue-500); }
-.progression-key.track { background: var(--turn-green-200); }
+.reward-tile.track.locked, .progression-key.track { background: var(--turn-green-200); }
 .reward-tile.track.unlocked { background: var(--turn-green-500); }
-.progression-key.feature { background: var(--turn-yellow-100); }
+.reward-tile.feature.locked, .progression-key.feature { background: var(--turn-yellow-100); }
 .reward-tile.feature.unlocked { background: var(--turn-yellow-400); }
-.progression-key.scoring { background: var(--turn-pink-100); }
+.reward-tile.scoring.locked, .progression-key.scoring { background: var(--turn-pink-100); }
 .reward-tile.scoring.unlocked { background: var(--turn-pink-200); }
 .reward-tile.start-finish { background: var(--turn-ink); color: var(--turn-paper); }
-.reward-tile.locked { background: var(--turn-paper); box-shadow: none; border-width: 2px; }
-.reward-tile.next { background: var(--turn-yellow-200); }
+.reward-tile.locked { box-shadow: none; border-width: 2px; }
+.reward-tile.next { background: var(--turn-blue-100); }
 .reward-tile.unlocked::after, .reward-tile.locked::after {
   content: "✓";
   position: absolute;

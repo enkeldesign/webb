@@ -238,6 +238,12 @@ test('tutorial lifecycle: start, interrupt, stop, complete and replay', () => {
   assert.equal(progress.startsOnLaunch(id), true, 'A new player\'s first launch starts the tutorial');
   assert.equal(memory.has(TUTORIAL_STORAGE_KEY), false, 'Reading a new profile writes nothing');
 
+  // The five sound lessons can earn trophies before the first teaching lap.
+  progress.rememberOffer(id);
+  progress = makeProgress(() => true);
+  assert.equal(progress.startsOnLaunch(id), true, 'Training trophies must not migrate a new player on reload');
+  assert.equal(progress.status(id), TUTORIAL_STATUS.NOT_STARTED);
+
   progress.begin(id);
   progress = makeProgress();
   assert.equal(progress.status(id), TUTORIAL_STATUS.IN_PROGRESS, 'Leaving mid-tutorial keeps it in progress');
@@ -1504,7 +1510,7 @@ test('the DRIFT lesson names LOCK, which is on the drive pad from the first lap'
   const prompt = await import('node:fs').then((fs) => fs.readFileSync(new URL('../turn/tutorial/tutorial-prompt.js', import.meta.url), 'utf8'));
   // The shared prompt shows a lesson's keyboardPrompt to players driving by keyboard.
   assert.match(prompt, /text\.textContent = keyboard && view\.keyboardPrompt \? view\.keyboardPrompt : view\.prompt;/);
-  assert.match(prompt, /return lesson\?\.keyboardPrompt \? \{ \.\.\.view, keyboardPrompt: lesson\.keyboardPrompt \} : view;/);
+  assert.match(prompt, /keyboardPrompt: lesson\.keyboardPrompt/);
   // LOCK is part of the DRIFT zone, so a slide into LOCK still counts as drifting.
   const controls = await import('node:fs').then((fs) => fs.readFileSync(new URL('../turn/ui/gameplay-controls.js', import.meta.url), 'utf8'));
   assert.match(controls, /globalThis\.__turnDriftHeld = nextZone === 'drift';/);
@@ -1529,12 +1535,11 @@ test('tutorial guidance waits for the race to finish speaking: one voice at a ti
   assert.equal(lapAnnouncementPriorityMs('Lap.'), 3200, 'Lap priority keeps its floor');
   assert.equal(lapAnnouncementPriorityMs('Lap. Position: first. Time: forty one point two seconds.'), 900 + 9 * 440);
   const read = (path) => import('node:fs').then((fs) => fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
-  // Race speech is said at once and holds the floor; so do the track intro, the PAUSED
-  // dialog's status and every pace note while it sounds.
+  // Lap results, the track intro, the PAUSED dialog and pace notes hold the floor.
   assert.match(await read('../turn/ui/race-speech.js'), /holdSpeechFloor\(priorityMs, FLOOR_OWNER\);/);
-  assert.match(await read('../turn/ui/race-speech.js'), /holdSpeechFloor\(estimatedSpeechMs\(ordinalWord\(normalizedPosition\)\), FLOOR_OWNER\);\n      setLiveAnnouncement\(positionAnnouncer, ordinalWord\(normalizedPosition\)\);/);
-  // A position held back by the lap result keeps the floor until it has been said.
-  assert.match(await read('../turn/ui/race-speech.js'), /holdSpeechFloor\(lapPriorityUntil - performance\.now\(\) \+ estimatedSpeechMs\(ordinalWord\(normalizedPosition\)\), FLOOR_OWNER\);/);
+  assert.match(await read('../turn/ui/race-speech.js'), /holdSpeechFloor\(estimatedSpeechMs\(ordinalWord\(lastPosition\)\), FLOOR_OWNER\);\s+setLiveAnnouncement\(positionAnnouncer, ordinalWord\(lastPosition\)\);/);
+  assert.match(await read('../turn/ui/race-speech.js'), /function flushPendingPosition\(\)[^}]*speechFloorWait\(\)[^}]*window\.setTimeout\(flushPendingPosition, Math\.ceil\(wait\)\)/,
+    'Deferred positions must recheck the floor before speaking');
   assert.match(await read('../turn/ui/race-speech.js'), /setLiveAnnouncement\(contextAnnouncer, ''\);\n[^\n]*\n      releaseSpeechFloor\(FLOOR_OWNER\);/,
     'A pause, restart or leave lets go of what race speech held');
   assert.match(await read('../turn/ui/track-intro.js'), /holdSpeechFloor\(estimatedSpeechMs\(intro\.textContent\), 'track-intro'\);/);
@@ -1570,17 +1575,17 @@ test('a race start says where the drive pad is, measured from where it is (#1301
   const steering = element({ left: 17, right: 186, top: 254, bottom: 347, width: 169, height: 93 });
   assert.equal(drivePadGuidance({ documentRef: page(pad) }), 'Drive pad, bottom right.', 'Ordinary races: only where it is');
   assert.equal(drivePadGuidance({ full: true, documentRef: page(pad) }),
-    'Drive pad: bottom right. DRIFT and BOOST at its top, GAS in the middle, BRAKE at the bottom. Touch GAS, then double tap and hold, and slide to change control.');
-  assert.match(drivePadGuidance({ full: true, documentRef: page(pad, steering) }), / Steering: bottom left\.$/, 'Manual steering says where it is too');
+    'Drive pad, bottom right. Double tap and hold GAS in the middle. Slide up for DRIFT or BOOST, down for BRAKE.');
+  assert.match(drivePadGuidance({ full: true, documentRef: page(pad, steering) }), / Steering, bottom left\.$/, 'Manual steering says where it is too');
   assert.doesNotMatch(drivePadGuidance({ full: true, documentRef: page(pad, element(steering.getBoundingClientRect(), true)) }), /Steering/,
     'Tilt steering has no on-screen control to find');
   assert.equal(drivePadGuidance({ full: true, documentRef: page(null) }), '', 'No pad, nothing to say');
   assert.equal(drivePadGuidance({ documentRef: {} }), '');
 
   const read = (path) => import('node:fs').then((fs) => fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
-  // Tutorials say the whole pad before their first guidance; a RESTART LAP run only where it is.
+  // After DRIVE BY EAR or a restart the player only needs the measured location.
   const prompt = await read('../turn/tutorial/tutorial-prompt.js');
-  assert.match(prompt, /const drivePad = drivePadGuidance\(\{ full: !restarted \}\);\n      if \(drivePad\) message = `\$\{drivePad\} \$\{message\}`;/);
+  assert.match(prompt, /const drivePad = drivePadGuidance\(\{ full: !restarted && !learned \}\);\n      if \(drivePad\) message = `\$\{drivePad\} \$\{message\}`;/);
   for (const path of ['../turn/tutorial/tutorial-prompt.js', '../turn/tutorial/drift-attack-coach.js', '../turn/tutorial/flow-tutorial.js']) {
     assert.match(await read(path), /const prompt = createTutorialPrompt\(document\.body, \{ restarted \}\);/, path);
   }

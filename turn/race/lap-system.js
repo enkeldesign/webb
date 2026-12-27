@@ -169,6 +169,7 @@ export function completeLapState({
   let finishingPosition = null;
   let finishingTotal = null;
   let savedLap = false;
+  let newBestLap = false;
   let scoreResults = null;
 
   if (completedLap) {
@@ -218,6 +219,8 @@ export function completeLapState({
         ...(ghostMode === 'session' ? { sessionOnly: true } : {})
       };
 
+      // Teaching ghosts can set the finishing order but never a personal record.
+      const previousBest = state.competitorLaps.find((lap) => Number.isFinite(lap?.time) && !lap.sessionOnly);
       state.competitorLaps = [...state.competitorLaps, candidate]
         .filter((lap) => Number.isFinite(lap?.time) && Array.isArray(lap?.frames) && lap.frames.length > 20)
         .sort((a, b) => a.time - b.time)
@@ -226,7 +229,10 @@ export function completeLapState({
       state.ghostFrames = state.competitorLaps[0]?.frames ?? [];
       state.ghostVisible = state.competitorLaps.length > 0;
       savedLap = ghostMode === 'saved';
-      if (savedLap) saveGhost?.();
+      if (savedLap) {
+        saveGhost?.();
+        newBestLap = rankedLap && Boolean(previousBest) && finishedTime < previousBest.time;
+      }
     } catch (error) {
       onError?.(error);
     }
@@ -251,6 +257,7 @@ export function completeLapState({
       position: finishingPosition,
       total: finishingTotal,
       time: finishedTime,
+      ...(newBestLap ? { newBestLap } : {}),
       valid: validLap,
       saved: savedLap,
       ranked: rankedLap,

@@ -116,6 +116,12 @@ export function createTutorialProgress({
       const current = record(id);
       return current.status !== TUTORIAL_STATUS.COMPLETED && !current.remindersOff;
     },
+    // Choosing the sound lessons is a real first-run action. Remember that TURN
+    // is still pending before training can award its first trophies, even if
+    // the player reloads between the two tutorials.
+    rememberOffer(id) {
+      if (!modules[id]) update(id, {});
+    },
     // Entering the tutorial, first run or replay. A completed tutorial stays completed.
     begin(id) {
       const current = record(id);

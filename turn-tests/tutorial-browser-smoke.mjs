@@ -223,7 +223,9 @@ try {
       const button = document.querySelector('.m8-tutorial-dialog [data-tutorial-dbe]');
       return note.hidden === button.hidden && /learn them first/.test(note.textContent)
         && document.querySelector('#turnTutorialCopy').contains(note);
-    }), true, 'Part of the card copy, heard before START TUTORIAL');
+    }), true, 'Part of the card copy, heard before choosing a tutorial');
+    assert.deepEqual(await page.locator('.m8-tutorial-actions button:visible').allTextContents(),
+      ['PLAY DRIVE BY EAR TUTORIAL FIRST', 'PLAY TURN TUTORIAL', 'SKIP TUTORIAL']);
     // TURN dialogs focus their heading first, so a screen reader starts at the title.
     assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest('.m8-tutorial-dialog'))), true,
       'Focus moves into the TURN TUTORIAL card');
@@ -245,6 +247,7 @@ try {
     await page.locator('[data-tutorial-skip]').click();
     current = await inspect(page);
     assert.equal(current.card, false);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'm8HomeTitle', 'SKIP lands on ROADBOOK');
     assert.equal(current.tutorial.remindersOff, true, 'SKIP TUTORIAL turns automatic starts off');
     assert.equal(current.tutorial.status, 'not-started', 'Skipping is not completion');
     await page.reload();
