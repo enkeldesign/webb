@@ -104,8 +104,8 @@ const legacyGrandfatheredRewardIds = [
 const PRE_TIER_OPEN_TRACKS = ['airport', 'harbor'];
 
 assert.equal(TROPHY_ROAD_STORAGE_KEY, 'turn-achievements-v1');
-assert.equal(TROPHY_ROAD_STORAGE_VERSION, 10,
-  'Difficulty-tier track rewards require a versioned migration');
+assert.equal(TROPHY_ROAD_STORAGE_VERSION, 11,
+  'Shared track and car rewards require a versioned migration');
 assert.equal(TROPHY_ROAD_MAX_THRESHOLD, 2300,
   'Trophy Road must end at the Supercar reward');
 assert.equal(PRODUCTION_TROPHY_ROAD_MAX_THRESHOLD, 2300,
@@ -204,10 +204,13 @@ assert.equal(rewardForVehicle('supercar')?.id, 'supercar');
 assert.equal(rewardForFeature('vehicle-paint')?.id, 'paintjob');
 assert.equal(rewardForFeature('vehicle-shift')?.id, 'shift');
 assert.equal(rewardForFeature('perkulator')?.id, 'perkulator');
-assert.equal(rewardForVehicle('convertible'), null,
-  'A vehicle-perk reward must not lock the already-owned AWD');
-assert.equal(rewardForVehicle('truck'), null,
-  'A vehicle-perk reward must not lock the already-owned Truck');
+const mediumCars = ['truck', 'sedan', 'convertible'];
+const advancedCars = ['van', 'suv', 'sedan-sports'];
+for (const [id, cars] of [['medium-tracks', mediumCars], ['advanced-tracks', advancedCars]]) {
+  const reward = getTrophyRoadReward(id);
+  assert.deepEqual(reward.vehicleIds, cars);
+  for (const car of cars) assert.equal(rewardForVehicle(car), reward);
+}
 assert.equal(rewardForVehiclePerk('convertible')?.id, 'awd-traction');
 assert.equal(rewardForVehiclePerk('truck')?.id, 'drift-attack',
   'TORQUE works through OVERCHARGE, so it unlocks with DRIFT ATTACK (#1232)');
@@ -221,8 +224,8 @@ assert.equal(rewardForVehiclePerk('race'), null,
 assert.equal(getTrophyRoadReward('invented'), null);
 
 for (const [rewardId, title, trackIds, pattern] of [
-  ['medium-tracks', 'MEDIUM TRACKS', ['beachfront', 'airport', 'savanna'], /BEACHFRONT[\s\S]*AIRPORT[\s\S]*SAVANNA/],
-  ['advanced-tracks', 'ADVANCED TRACKS', ['harbor', 'dead-canyon', 'caldera'], /HARBOR[\s\S]*DEAD CANYON[\s\S]*CALDERA/],
+  ['medium-tracks', 'MEDIUM TRACKS + CARS', ['beachfront', 'airport', 'savanna'], /BEACHFRONT[\s\S]*AIRPORT[\s\S]*SAVANNA.*TRUCK.*SEDAN.*AWD/],
+  ['advanced-tracks', 'ADVANCED TRACKS + CARS', ['harbor', 'dead-canyon', 'caldera'], /HARBOR[\s\S]*DEAD CANYON[\s\S]*CALDERA.*VAN.*SUV.*SPORTS CAR/],
   ['expert-tracks', 'EXPERT TRACKS', ['midnight-city', 'mountain', 'polaris'], /MIDNIGHT CITY[\s\S]*≈4\.7 km[\s\S]*MOUNTAIN[\s\S]*≈3\.8 km[\s\S]*POLARIS[\s\S]*≈5 km/]
 ]) {
   const tier = getProductionTrophyRoadReward(rewardId);
@@ -382,7 +385,7 @@ const preSwapProfilePayload = {
   rewards: { unlocked: preSwapThrough1300, seen: preSwapThrough1300 }
 };
 const preSwapProfile = normalizeAchievementState(preSwapProfilePayload);
-assert.equal(preSwapProfile.version, 10);
+assert.equal(preSwapProfile.version, TROPHY_ROAD_STORAGE_VERSION);
 assert.deepEqual(
   new Set(preSwapProfile.rewards.unlocked),
   new Set([...through1300, 'van-carry-on']),
@@ -462,16 +465,83 @@ assert.equal(isFeatureUnlocked('flow', freshStorage), false);
 assert.equal(isFeatureUnlocked('perkulator', freshStorage), false);
 assert.equal(isVehiclePerkUnlocked('sedan-sports', freshStorage), true,
   'DRIFT DEMON is the Sports Car\'s from the start');
-assert.equal(isVehicleUnlocked('convertible', freshStorage), true,
-  'A locked TRACTION perk must not lock AWD');
-assert.equal(isVehicleUnlocked('truck', freshStorage), true,
-  'A locked TORQUE perk must not lock Truck');
+assert.equal(isVehicleUnlocked('tractor', freshStorage), true);
+for (const id of ['compact', ...mediumCars, ...advancedCars]) assert.equal(isVehicleUnlocked(id, freshStorage), false);
 assert.equal(isVehiclePerkUnlocked('convertible', freshStorage), false);
 assert.equal(isVehiclePerkUnlocked('truck', freshStorage), false,
   'TORQUE waits for DRIFT ATTACK, which brings OVERCHARGE (#1232)');
 assert.equal(isVehiclePerkUnlocked('van', freshStorage), false);
 assert.equal(isVehiclePerkUnlocked('race', freshStorage), true,
   'Existing bundled perks remain owned with their cars');
+
+// Each shared step is a single notification, including after reloading the save.
+const tierStorage = createMemoryStorage();
+let tierStore = createAchievementStore(tierStorage);
+for (const total of [299, 300, 399, 400, 499, 500, 600, 699, 700]) {
+  tierStore.grantBonus(`step-${total}`, total - tierStore.trophyTotal());
+  const earned = tierStore.syncRewards();
+  const expected = TROPHY_ROAD_REWARDS.filter((reward) => reward.threshold === total);
+  assert.deepEqual(earned, expected);
+  assert.deepEqual(tierStore.syncRewards(), []);
+  tierStore.markAllSeen();
+  tierStore = createAchievementStore(tierStorage);
+  assert.deepEqual(tierStore.unseenRewardIds(), []);
+  assert.deepEqual(tierStore.state.rewards.vehicles, []);
+  assert.equal(isVehicleUnlocked('compact', tierStorage), total >= 300);
+  for (const [threshold, cars, tracks] of [
+    [400, mediumCars, ['beachfront', 'airport', 'savanna']],
+    [700, advancedCars, ['harbor', 'dead-canyon', 'caldera']]
+  ]) {
+    for (const id of cars) assert.equal(isVehicleUnlocked(id, tierStorage), total >= threshold, `${id} at ${total}`);
+    for (const id of tracks) assert.equal(isTrackUnlocked(id, tierStorage), total >= threshold, `${id} at ${total}`);
+  }
+  assert.equal(isVehiclePerkUnlocked('convertible', tierStorage), total >= 500);
+  assert.equal(isVehiclePerkUnlocked('truck', tierStorage), total >= 600);
+  assert.equal(isVehiclePerkUnlocked('van', tierStorage), false);
+  assert.equal(isTrackUnlocked('mountain', tierStorage), false);
+}
+
+for (const profile of [
+  { version: 10, rewards: { tracks: ['airport', 'harbor'] } },
+  { version: 10, unlocked: {}, progress: { tracks: [] } },
+  { version: 11, rewards: { tracks: ['airport', 'harbor'] }, progress: { tracks: ['airport'] } }
+]) {
+  const settings = createMemoryStorage({
+    [TROPHY_ROAD_STORAGE_KEY]: JSON.stringify(profile),
+    'turn-vehicle-selection-v1': JSON.stringify({ carId: 'classic' }),
+    'turn-theme-v1': 'dark'
+  });
+  prepareTrophyRoadProfile(settings);
+  assert.deepEqual(createAchievementStore(settings).state.rewards.vehicles, []);
+  assert.equal(isTrackUnlocked('airport', settings), Boolean(profile.rewards?.tracks));
+  for (const id of [...mediumCars, ...advancedCars]) assert.equal(isVehicleUnlocked(id, settings), false);
+}
+
+for (const [profile, carId] of [
+  [{ version: 10 }, 'sedan-sports'],
+  [{ version: 10, bonuses: { first: { trophies: 25, grantedAt: 1 } } }, 'classic'],
+  [{ version: 9, progress: { tracks: ['countryside'] } }, 'classic']
+]) {
+  const savedChoice = JSON.stringify({ carId, color: '#123456', secondaryColor: '#654321' });
+  const older = createMemoryStorage({
+    [TROPHY_ROAD_STORAGE_KEY]: JSON.stringify(profile),
+    'turn-vehicle-selection-v1': savedChoice
+  });
+  assert.deepEqual(readTrophyRoadSnapshot(older).legacyVehicleIds, [...mediumCars, ...advancedCars]);
+  const migrated = createAchievementStore(older);
+  assert.deepEqual(migrated.state.rewards.vehicles, [...mediumCars, ...advancedCars]);
+  assert.deepEqual(migrated.state.rewards.unlocked, []);
+  assert.deepEqual(migrated.unseenRewardIds(), []);
+  assert.deepEqual(migrated.syncRewards(), []);
+  assert.deepEqual(createAchievementStore(older).state, migrated.state);
+  assert.equal(older.getItem('turn-vehicle-selection-v1'), savedChoice);
+  for (const id of [...mediumCars, ...advancedCars]) assert.equal(isVehicleUnlocked(id, older), true);
+  assert.equal(isVehicleUnlocked('compact', older), false);
+  assert.equal(isTrackUnlocked('beachfront', older), false);
+  assert.equal(isTrackUnlocked('airport', older), profile.version < 10);
+  assert.equal(isTrackUnlocked('caldera', older), false);
+  for (const id of ['convertible', 'truck', 'van', 'sedan', 'suv']) assert.equal(isVehiclePerkUnlocked(id, older), false);
+}
 
 const tractionStorage = createMemoryStorage({
   'turn-achievements-v1': JSON.stringify({
@@ -520,7 +590,7 @@ const normalizedPriorProduction = normalizeAchievementState({
   progress: { tracks: [], blankTracks: [] },
   rewards: { unlocked: [], seen: [] }
 });
-assert.equal(normalizedPriorProduction.version, 10);
+assert.equal(normalizedPriorProduction.version, TROPHY_ROAD_STORAGE_VERSION);
 assert.deepEqual(normalizedPriorProduction.rewards.tracks, PRE_TIER_OPEN_TRACKS);
 assert.deepEqual(normalizedPriorProduction.rewards.unlocked, ['vintage-racer', 'rally-racer']);
 assert.deepEqual(normalizedPriorProduction.rewards.seen, ['vintage-racer', 'rally-racer']);
@@ -549,7 +619,7 @@ const migratedVersionFiveAt500 = normalizeAchievementState({
     seen: ['vintage-racer', 'midnight-city', 'future-racer', 'rally-racer']
   }
 });
-assert.equal(migratedVersionFiveAt500.version, 10);
+assert.equal(migratedVersionFiveAt500.version, TROPHY_ROAD_STORAGE_VERSION);
 assert.deepEqual(
   migratedVersionFiveAt500.rewards.unlocked,
   ['vintage-racer', 'compact', 'medium-tracks', 'awd-traction'],
@@ -580,7 +650,7 @@ const migratedLegacy = normalizeAchievementState({
   seen: ['first-turn'],
   progress: { tracks: ['countryside'], blankTracks: [] }
 });
-assert.equal(migratedLegacy.version, 10);
+assert.equal(migratedLegacy.version, TROPHY_ROAD_STORAGE_VERSION);
 assert.deepEqual(migratedLegacy.rewards.tracks, [...PRE_TIER_OPEN_TRACKS, 'midnight-city', 'mountain']);
 assert.deepEqual(migratedLegacy.rewards.unlocked, legacyGrandfatheredRewardIds);
 assert.deepEqual(migratedLegacy.rewards.seen, migratedLegacy.rewards.unlocked);
@@ -614,7 +684,7 @@ const highTrophyStorage = createMemoryStorage({
   })
 });
 const migratedHighTrophyStore = createAchievementStore(highTrophyStorage);
-assert.equal(migratedHighTrophyStore.state.version, 10);
+assert.equal(migratedHighTrophyStore.state.version, TROPHY_ROAD_STORAGE_VERSION);
 assert.deepEqual(new Set(migratedHighTrophyStore.state.rewards.unlocked), new Set(productionRewardIds),
   'Existing high-trophy players must derive every new perk entitlement without replaying achievements');
 assert.deepEqual(
@@ -702,7 +772,7 @@ assert.equal(overviewAt600.remaining, 100);
 assert.equal(overviewAt600.horizon?.id, 'shift');
 assert.equal(overviewAt600.progress, 600 / 2300);
 
-assert.match(roadSource, /TROPHY_ROAD_STORAGE_VERSION = 10/);
+assert.match(roadSource, /TROPHY_ROAD_STORAGE_VERSION = 11/);
 assert.match(roadSource, /migrateStoredRewardIdsForVersion/);
 assert.match(roadSource, /rewardForVehiclePerk/);
 assert.match(roadSource, /isVehiclePerkUnlocked/);

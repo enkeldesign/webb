@@ -6,7 +6,9 @@ import {
 import { TRACK_IDS, TRACK_NAMES, VEHICLE_NAMES } from './catalog.js';
 import {
   isTrackUnlocked,
-  isVehicleUnlocked
+  isVehicleUnlocked,
+  rewardForTrack,
+  rewardForVehicle
 } from '../progression/trophy-road.js';
 import { completeTrackOrder, getTrackStorageRevision } from '../tracks/definitions.js';
 import { storedReplayFrameCount } from '../race/replay-codec.js';
@@ -235,8 +237,14 @@ export function storedRivalCount(trackId, {
   }
 }
 
-function firstOwnedVehicle(vehicleIds, storage = globalThis.localStorage) {
-  return stringArray(vehicleIds).find((vehicleId) => isVehicleUnlocked(vehicleId, storage)) || '';
+function firstOwnedVehicle(vehicleIds, trackId, storage = globalThis.localStorage) {
+  const candidates = stringArray(vehicleIds);
+  // The EASY recommendations (also cached offline) assumed some cars were
+  // always open. Keep their priority, then offer a starter for the same goal.
+  if (!rewardForTrack(trackId) && candidates.some((id) => rewardForVehicle(id)?.trackIds)) {
+    candidates.push('compact', 'classic');
+  }
+  return candidates.find((vehicleId) => isVehicleUnlocked(vehicleId, storage)) || '';
 }
 
 function sourceAchievementId(type, trackId) {
@@ -254,7 +262,7 @@ function trackCandidate(type, trackId, config, achievements, storage, runtime) {
   if (!sourceId || achievements.store.isUnlocked(sourceId)) return null;
   if (type === 'winner' && storedRivalCount(trackId, { runtime, storage }) < RIVAL_LIMIT) return null;
   if (type === 'drift' && !achievements.store.isRewardUnlocked(config.drift.requiredReward)) return null;
-  const vehicleId = firstOwnedVehicle(section.cars?.[trackId], storage);
+  const vehicleId = firstOwnedVehicle(section.cars?.[trackId], trackId, storage);
   if (!vehicleId) return null;
   const target = type === 'safety' || type === 'drift'
     ? positiveNumber(section.targets?.[trackId])
