@@ -379,6 +379,7 @@ function createToast(className, label, { actionTitle = '', showGuide = false } =
     <div class="turn-achievement-toast-copy">
       <span data-achievement-toast-label>${label}</span>
       <strong data-achievement-toast-title></strong>
+      ${showGuide ? '<span data-trophy-tier hidden></span>' : ''}
       ${showGuide ? '<small class="turn-trophy-reward-guide" data-trophy-reward-guide hidden><mark>HOW TO PLAY</mark><span>FOR INSTRUCTIONS</span></small>' : ''}
     </div>
     <b data-achievement-toast-badge></b>`;
@@ -876,8 +877,15 @@ export function createAchievementView({ store, session, utilityGroup }) {
       : [total ? `+${total} TROPHIES` : '', collectionCopy].filter(Boolean).join(' · ');
     const guide = toastElement.querySelector('[data-trophy-reward-guide]');
     if (guide) guide.hidden = !needsHowToPlay;
+    const tier = toastElement.querySelector('[data-trophy-tier]');
+    const tierCopy = reward ? batch.filter((item) => item.trackIds && item.vehicleIds)
+      .map((item) => item.description).join(' ') : '';
+    if (tier) {
+      tier.textContent = tierCopy;
+      tier.hidden = !tierCopy;
+    }
     toastElement.setAttribute('aria-label', reward
-      ? `${batch.length === 1 ? 'Trophy Road reward unlocked' : `${batch.length} Trophy Road rewards unlocked`}. ${batch.map((item) => item.shortTitle).join(', ')}.${revealCopy ? ` ${revealCopy}.` : ''}${needsHowToPlay ? ' See How to Play for instructions.' : ''} Open Achievements.`
+      ? `${batch.length === 1 ? 'Trophy Road reward unlocked' : `${batch.length} Trophy Road rewards unlocked`}. ${batch.map((item) => item.shortTitle).join(', ')}.${tierCopy ? ` ${tierCopy}` : ''}${revealCopy ? ` ${revealCopy}.` : ''}${needsHowToPlay ? ' See How to Play for instructions.' : ''} Open Achievements.`
       : `${batch.length === 1 ? 'Achievement unlocked' : `${batch.length} achievements unlocked`}. ${batch.map((achievement) => achievement.title).join(', ')}. ${total ? `${total} trophies. ` : ''}${collectionCopy}`);
 
     const announceShown = () => {

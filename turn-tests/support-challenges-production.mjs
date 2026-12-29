@@ -146,6 +146,8 @@ assert.equal(normalizeSupportChallengeConfig({ enabled: true }).excursion.enable
 const firstFixed = ['learning:how-to-play', PATROL_CHALLENGE.key];
 const third = select({ excluded: firstFixed });
 assert.equal(third.type, 'safety', 'Slot three remains a normal procedural challenge');
+assert.equal(third.vehicleId, 'classic', 'The first EASY challenge can be raced before the car tiers unlock');
+assert.equal(isVehicleUnlocked(third.vehicleId, storage), true);
 assert.notEqual(select({ excluded: [...firstFixed, third.key], includeFixed: false })?.type, 'excursion',
   'Rerolling slot three must not consume it or select EXCURSION');
 const firstThree = [...firstFixed, third.key];

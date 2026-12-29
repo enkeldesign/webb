@@ -75,6 +75,17 @@ assert.equal(JSON.stringify(store.state.unlocked), history, 'Exposure never comp
 page.__turnSessionAdmin.configure({});
 assert.equal(store.setTemporaryTrophyTotal(-1), false);
 assert.equal(store.setTemporaryTrophyTotal(1.5), false);
+assert.equal(store.setTemporaryTrophyTotal(0), true);
+assert.deepEqual(store.state.rewards.vehicles, []);
+for (const option of ['tracks', 'cars', 'rewards']) {
+  page.__turnSessionAdmin.configure({ [option]: true });
+  for (const [reward, track, car] of [['medium-tracks', 'airport', 'convertible'], ['advanced-tracks', 'harbor', 'van']]) {
+    assert.equal(isTrackUnlocked(track), option === 'tracks');
+    assert.equal(isVehicleUnlocked(car), option === 'cars');
+    assert.equal(store.isRewardUnlocked(reward), false, 'A partial preview never earns the whole tier');
+  }
+}
+page.__turnSessionAdmin.configure({});
 assert.equal(store.setTemporaryTrophyTotal(1975), true);
 assert.equal(store.trophyTotal(), 1975, 'Arbitrary total replaces even a higher saved baseline');
 assert.equal(isFeatureUnlocked('perkulator'), false, 'The 2000 gate is genuinely locked');

@@ -38,6 +38,7 @@ import {
 import { installPerformanceMonitor, recordPerformanceFrame } from '/turn/performance-monitor.js?build=20260720-r19';
 import {
   isFeatureUnlocked,
+  isVehicleUnlocked,
   isVehiclePerkUnlocked
 } from '/turn/progression/trophy-road.js';
 import {
@@ -93,7 +94,9 @@ const COMPETITOR_KEY = 'turn-personal-rivals-v1';
 const COMPETITOR_LIMIT = 4;
 const COMPETITOR_MIGRATION_KEY = 'turn-rival-timestamp-migration-v1';
 const TRACK_SECTION_COLORS = ['#ff8fbd', '#2f855a', '#f6ad55', '#5c7cfa'];
-const initialVehicleSelection = loadVehicleSelection();
+const savedVehicleSelection = loadVehicleSelection();
+const initialVehicleSelection = isVehicleUnlocked(savedVehicleSelection.carId)
+  ? savedVehicleSelection : normalizeVehicleSelection(null);
 const initialVehicleDefinition = getCarDefinition(initialVehicleSelection.carId);
 
 const state = {
@@ -559,6 +562,10 @@ async function installCarVisual(root, { carId, color, secondaryColor, ghost = fa
 }
 
 async function applyVehicleSelection(selection, { persist = true } = {}) {
+  // Tutorials and reward trials can borrow a car without changing the saved choice.
+  if (persist && !isVehicleUnlocked(normalizeVehicleSelection(selection).carId)) {
+    throw new Error('This car is locked. Choose an unlocked car in GARAGE.');
+  }
   const saved = persist ? saveVehicleSelection(selection) : normalizeVehicleSelection(selection);
   const definition = getCarDefinition(saved.carId);
   state.vehicleId = saved.carId;

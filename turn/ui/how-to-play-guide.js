@@ -5,8 +5,10 @@ import {
 } from '../achievements/learning-progress.js?revision=r1-learning-achievements';
 import { isOverchargeAvailable } from '../progression/overcharge-unlock.js';
 import {
+  TROPHY_ICON,
   TROPHY_ROAD_REWARDS,
   TROPHY_ROAD_REWARD_ICONS,
+  getTrophyRoadReward,
   isTrophyRoadRewardUnlocked
 } from '../progression/trophy-road.js';
 import { ROTATE_DEVICE_ICON } from './race-orientation.js';
@@ -178,6 +180,16 @@ function buildGuide(dialog, grid) {
     guideCard(documentRef, RIVALS_CARD),
     driveByEarCard(documentRef),
     sectionTitle(documentRef, 'm8TrophyRoadTitle', 'ON THE TROPHY ROAD'),
+    guideCard(documentRef, {
+      id: 'tracks-and-cars',
+      title: 'TRACKS + CARS',
+      icon: TROPHY_ICON,
+      body: `
+        <p>Start with LEARNER CAR and TRACTOR on the EASY tracks. COMPACT unlocks at ${getTrophyRoadReward('compact').threshold} trophies.</p>
+        ${TROPHY_ROAD_REWARDS.filter((reward) => reward.trackIds && reward.vehicleIds).map((reward) =>
+          `<p><strong>${reward.threshold} trophies · ${reward.title}</strong><br>${reward.description}</p>`).join('')}
+        <p>Race any unlocked car on any open track. Preview locked cars in GARAGE.</p>`
+    }),
     ...TROPHY_ROAD_CARDS.flatMap((card) => [guideCard(documentRef, card), lockedCard(documentRef, card)])
   );
 }

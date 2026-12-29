@@ -32,6 +32,7 @@ const server = http.createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const order = garageCarOrder(CAR_CATALOG.map((car) => car.id));
+const thresholds = [0, 0, 300, 400, 400, 400, 700, 700, 700, 900, 1100, 1200, 1200, 1200, 1600, 1800, 2100, 2300];
 const carName = Object.fromEntries(CAR_CATALOG.map((car) => [car.id, car.name]));
 const fixedLiveryId = CAR_CATALOG.find((car) => car.fixedLivery)?.id;
 assert.ok(fixedLiveryId, 'The catalog has an emergency car with a fixed livery');
@@ -227,8 +228,9 @@ async function phoneFlow(browserType, name) {
       assert.equal(state.viewed, order[index], `${name}: next shows ${order[index]}`);
       assert.equal(state.ordinal, `${String(index + 1).padStart(2, '0')} / ${order.length}`);
       locks.push({ id: state.viewed, locked: state.race === null });
+      assert.equal(state.race === null, Boolean(thresholds[index]), `${name}: ${state.viewed} availability`);
       if (state.race === null) {
-        assert.match(state.lockNote, /unlocks at \d+ trophies/, `${name}: ${state.viewed} says what unlocks it`);
+        assert.ok(state.lockNote.includes(`unlocks at ${thresholds[index]} trophies`), `${name}: ${state.viewed} says what unlocks it`);
         assert.equal(state.leave, `Back to ${carName[state.choice]}`, `${name}: a preview leads back to the choice`);
         assert.equal(state.paint, false, `${name}: a preview has no paint`);
         assert.equal(state.shift, false, `${name}: a preview has no SHIFT`);
@@ -263,6 +265,8 @@ async function phoneFlow(browserType, name) {
         focus: document.activeElement === dialog.querySelector('#garageAllCarsTitle'),
         closeColor: globalThis.getComputedStyle(close).backgroundColor,
         ids: cards.map((card) => card.dataset.carId),
+        labels: cards.map((card) => card.getAttribute('aria-label')),
+        thresholds: cards.map((card) => Number(card.querySelector('.garage-car-threshold')?.textContent || 0)),
         pressed: cards.filter((card) => card.getAttribute('aria-pressed') === 'true').map((card) => card.dataset.carId),
         selectedState: dialog.querySelector('.garage-car-card.is-selected .garage-car-state').textContent.trim(),
         openStills: open.every((card) => /\/stills\/[a-z-]+\.webp/.test(card.querySelector('img').src) && !/-outline\.webp/.test(card.querySelector('img').src)),
@@ -282,6 +286,8 @@ async function phoneFlow(browserType, name) {
       focus: true,
       closeColor: 'rgb(255, 123, 84)',
       ids: order,
+      labels: order.map((id, i) => `${carName[id]}, ${i + 1} of ${order.length}.${thresholds[i] ? ` Locked until ${thresholds[i]} trophies. Preview.` : ''}`),
+      thresholds,
       pressed: [order[0]],
       selectedState: '✓Selected',
       openStills: true,
@@ -309,11 +315,12 @@ async function phoneFlow(browserType, name) {
 
     await allCarsButton.click();
     await page.waitForSelector('.garage-all-cars[open]');
-    await page.locator(`.garage-all-cars .garage-car-card[data-car-id="${firstLocked}"]`).click();
+    await page.locator(`.garage-all-cars .garage-car-card[data-car-id="${firstLocked}"]`).press('Enter');
     await page.waitForFunction(() => !document.querySelector('.garage-all-cars').open);
     state = await garageState(page);
     assert.deepEqual([state.viewed, state.choice, state.race, state.leave], [firstLocked, secondCar, null, `Back to ${carName[secondCar]}`],
       `${name}: a locked card is only a preview`);
+    assert.equal(await page.locator('.garage-announcer').textContent(), `${carName[firstLocked]}, 3 of ${order.length}. Locked until 300 trophies.`);
     await allCarsButton.click();
     await page.waitForSelector('.garage-all-cars[open]');
     const previewed = await page.evaluate((id) => {
@@ -1037,7 +1044,7 @@ try {
     assert.deepEqual([facts.catalog, facts.allCarsButton, facts.inlineCards, facts.inlineColumns], ['below', false, order.length, 4],
       'iPad portrait: ALL CARS sits below the featured car, four across');
     // A tap on a card below the stage features that car and brings it into view.
-    const target = order[2];
+    const target = order[1];
     await page.locator(`.garage-catalog-inline .garage-car-card[data-car-id="${target}"]`).scrollIntoViewIfNeeded();
     await page.evaluate(() => { document.querySelector('.garage').scrollTop = document.querySelector('.garage').scrollHeight; });
     await page.locator(`.garage-catalog-inline .garage-car-card[data-car-id="${target}"]`).click();

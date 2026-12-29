@@ -348,8 +348,8 @@ assert.deepEqual(normalizeChallengeProgress({
 });
 
 const empty = normalizeAchievementState(null);
-assert.equal(empty.version, 10,
-  'Trophy Road v10 moves track unlocks to difficulty tiers');
+assert.equal(empty.version, TROPHY_ROAD_STORAGE_VERSION);
+assert.deepEqual(empty.rewards.vehicles, [], 'A fresh profile has no legacy car entitlements');
 assert.deepEqual(empty.rewards.tracks, [], 'A fresh profile has no legacy track entitlements');
 assert.deepEqual(empty.progress.tracks, []);
 assert.deepEqual(empty.progress.blankTracks, []);

@@ -14,8 +14,10 @@ import {
   TROPHY_ROAD_STORAGE_VERSION,
   getTrophyRoadReward,
   grandfatheredRewardIdsForVersion,
+  isRewardExposed,
   keptMovedRewardIds,
   legacyTrackIdsForState,
+  legacyVehicleIdsForState,
   migrateStoredRewardIdsForVersion,
   rewardIdsForTrophies
 } from '../progression/trophy-road.js';
@@ -43,7 +45,8 @@ function defaultStoredState() {
       unlocked: [],
       seen: [],
       grandfathered: [],
-      tracks: []
+      tracks: [],
+      vehicles: []
     }
   };
 }
@@ -109,7 +112,7 @@ function knownUnlockedIds(unlocked) {
   return Object.keys(unlocked).filter((id) => Boolean(getAchievement(id)));
 }
 
-export function normalizeAchievementState(value) {
+export function normalizeAchievementState(value, storage) {
   if (!value || typeof value !== 'object') return defaultStoredState();
 
   const unlocked = {};
@@ -210,7 +213,8 @@ export function normalizeAchievementState(value) {
       unlocked: unlockedRewards,
       seen: seenRewards,
       grandfathered: grandfatheredRewardIds,
-      tracks: legacyTrackIds
+      tracks: legacyTrackIds,
+      vehicles: legacyVehicleIdsForState(value, storage)
     }
   };
 }
@@ -255,7 +259,7 @@ export function mergeAchievementState(target, source) {
   for (const key of Object.keys(source.progress)) {
     changed = mergeList(target.progress, key, source.progress[key]) || changed;
   }
-  for (const key of ['unlocked', 'seen', 'grandfathered', 'tracks']) {
+  for (const key of ['unlocked', 'seen', 'grandfathered', 'tracks', 'vehicles']) {
     changed = mergeList(target.rewards, key, source.rewards[key]) || changed;
   }
   return changed;
@@ -266,7 +270,7 @@ function readStoredState(storage) {
     const raw = storage?.getItem?.(ACHIEVEMENT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const stored = normalizeAchievementState(parsed);
+    const stored = normalizeAchievementState(parsed, storage);
     // Only rewards actually stored merge in. Normalising also lists every reward the
     // trophy total has reached, and taking those here would claim a reward before this
     // window's syncRewards() announces it.
@@ -283,7 +287,7 @@ export function loadAchievementState(storage = globalThis.localStorage) {
   try {
     const raw = storage?.getItem?.(ACHIEVEMENT_STORAGE_KEY);
     return {
-      state: normalizeAchievementState(raw ? JSON.parse(raw) : null),
+      state: normalizeAchievementState(raw ? JSON.parse(raw) : null, storage),
       storageAvailable: Boolean(storage)
     };
   } catch (_) {
@@ -346,13 +350,13 @@ export function createAchievementStore(storage = globalThis.localStorage) {
     // Rebuild only the session's road, so even a save above the requested threshold
     // can test crossing it again. Achievements and their history stay as they are.
     state.generation += 1;
-    state.rewards = { unlocked: rewardIdsForTrophies(total), seen: rewardIdsForTrophies(total), grandfathered: [], tracks: [] };
+    state.rewards = { unlocked: rewardIdsForTrophies(total), seen: rewardIdsForTrophies(total), grandfathered: [], tracks: [], vehicles: [] };
     requestSave();
     return true;
   }
 
   function isRewardUnlocked(id) {
-    return Boolean(globalThis.__turnSessionAdmin?.exposes(getTrophyRoadReward(id)?.type))
+    return isRewardExposed(getTrophyRoadReward(id))
       || state.rewards.unlocked.includes(id);
   }
 

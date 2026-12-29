@@ -9,7 +9,7 @@ import { AUTHORED_PERK_ICON } from '../ui/perk-icon.js';
 import { originalVehiclePerk } from '../vehicle/perks.js';
 
 export const TROPHY_ROAD_STORAGE_KEY = 'turn-achievements-v1';
-export const TROPHY_ROAD_STORAGE_VERSION = 10;
+export const TROPHY_ROAD_STORAGE_VERSION = 11;
 export const TROPHY_ROAD_MAX_THRESHOLD = 2300;
 
 export const TROPHY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M5 2h14v2h4v3q0 6-7 7l-2.5 2v3H18l1 3H5l1-3h4.5v-3L8 14Q1 13 1 7V4h4zm0 4H3q0 4 3 5zm14 0-1 5q3-1 3-5zm-7-2 1.2 2.5L16 7l-2 2 .5 2.7L12 10.4l-2.5 1.3L10 9 8 7l2.8-.5z"/></svg>';
@@ -69,21 +69,23 @@ const TROPHY_ROAD_REWARD_DEFINITIONS = Object.freeze([
   }),
   Object.freeze({
     id: 'medium-tracks',
-    title: 'MEDIUM TRACKS',
-    shortTitle: 'Medium Tracks',
+    title: 'MEDIUM TRACKS + CARS',
+    shortTitle: 'Medium Tracks + Cars',
     type: 'track',
     trackIds: Object.freeze(['beachfront', 'airport', 'savanna']),
+    vehicleIds: Object.freeze(['truck', 'sedan', 'convertible']),
     icon: 'medium-tracks',
-    description: 'Unlock the MEDIUM tracks: BEACHFRONT’s seaside sweepers, AIRPORT’s runway and SAVANNA’s curves around a watering hole.'
+    description: 'Explore BEACHFRONT, AIRPORT and SAVANNA. Drive TRUCK, SEDAN and AWD.'
   }),
   Object.freeze({
     id: 'advanced-tracks',
-    title: 'ADVANCED TRACKS',
-    shortTitle: 'Advanced Tracks',
+    title: 'ADVANCED TRACKS + CARS',
+    shortTitle: 'Advanced Tracks + Cars',
     type: 'track',
     trackIds: Object.freeze(['harbor', 'dead-canyon', 'caldera']),
+    vehicleIds: Object.freeze(['van', 'suv', 'sedan-sports']),
     icon: 'advanced-tracks',
-    description: 'Unlock the ADVANCED tracks: HARBOR’s switchbacks, DEAD CANYON’s desert chicane and CALDERA’s volcanic hairpins.'
+    description: 'Explore HARBOR, DEAD CANYON and CALDERA. Drive VAN, SUV and SPORTS CAR.'
   }),
   Object.freeze({
     id: 'race-car',
@@ -339,6 +341,8 @@ const VERSION_THREE_GRANDFATHERED_REWARDS = Object.freeze([
 // profiles keep exactly those tracks as per-track entitlements: a legacy track
 // never grants its whole tier, and nothing else is derived from it.
 const TRACK_TIER_STORAGE_VERSION = 10;
+const CAR_TIER_STORAGE_VERSION = 11;
+const PRE_TIER_OPEN_CAR_IDS = Object.freeze(['truck', 'sedan', 'convertible', 'van', 'suv', 'sedan-sports']);
 const PRE_TIER_OPEN_TRACK_IDS = Object.freeze(['airport', 'harbor']);
 const PRE_TIER_TRACK_REWARDS = Object.freeze([
   Object.freeze({ rewardId: 'midnight-city', trackId: 'midnight-city', threshold: 700 }),
@@ -628,8 +632,25 @@ function hasLegacyAdminSave(storage) {
 
 function hasAchievementProgress(state) {
   return Object.keys(state?.unlocked || {}).length > 0
+    || Object.values(state?.bonuses || {}).some((bonus) => Number(bonus?.trophies) > 0)
+    || state?.progress?.driveByEarParts?.length > 0
+    || state?.progress?.howToPlayDisclosures?.length > 0
     || (Array.isArray(state?.progress?.tracks) && state.progress.tracks.length > 0)
     || (Array.isArray(state?.progress?.blankTracks) && state.progress.blankTracks.length > 0);
+}
+
+// Keep the cars an existing player could drive, independently of track access,
+// perk ownership and reward notifications. Empty startup saves are not evidence.
+export function legacyVehicleIdsForState(state, storage) {
+  const version = Number(state?.version || 0);
+  if (version >= CAR_TIER_STORAGE_VERSION) {
+    const saved = state.rewards?.vehicles;
+    return Array.isArray(saved) ? PRE_TIER_OPEN_CAR_IDS.filter((id) => saved.includes(id)) : [];
+  }
+  if (version > 0 && (hasAchievementProgress(state)
+    || migrateStoredRewardIdsForVersion(state.rewards?.unlocked, version).length
+    || hasLegacyProfileEvidence(storage))) return [...PRE_TIER_OPEN_CAR_IDS];
+  return [];
 }
 
 function hasEveryRewardStored(state) {
@@ -645,7 +666,7 @@ function cleanTrophyRoadState() {
     unlocked: {},
     seen: [],
     progress: { tracks: [], blankTracks: [] },
-    rewards: { unlocked: [], seen: [], grandfathered: [], tracks: [] }
+    rewards: { unlocked: [], seen: [], grandfathered: [], tracks: [], vehicles: [] }
   };
 }
 
@@ -718,13 +739,22 @@ export function readTrophyRoadSnapshot(storage = globalThis.localStorage) {
   return Object.freeze({
     isLegacyProfile: Boolean(state) && sourceVersion < 3,
     unlockedRewardIds: Object.freeze(unlockedRewardIds),
-    legacyTrackIds: Object.freeze(legacyTrackIdsForState(state))
+    legacyTrackIds: Object.freeze(legacyTrackIdsForState(state)),
+    legacyVehicleIds: Object.freeze(legacyVehicleIdsForState(state, storage))
   });
+}
+
+// Admin can preview tracks and cars separately. A shared road step is only
+// fully exposed when both are enabled, or when earned through normal play.
+export function isRewardExposed(reward) {
+  const admin = globalThis.__turnSessionAdmin;
+  return Boolean(admin?.exposes(reward?.type)
+    && (!reward?.trackIds || !reward.vehicleIds || admin.exposes('vehicle')));
 }
 
 export function isTrophyRoadRewardUnlocked(rewardId, storage = globalThis.localStorage) {
   if (!REWARD_BY_ID.has(rewardId)) return true;
-  if (globalThis.__turnSessionAdmin?.exposes(REWARD_BY_ID.get(rewardId).type)) return true;
+  if (isRewardExposed(REWARD_BY_ID.get(rewardId))) return true;
   const liveStore = globalThis.__turnAchievements?.store;
   if (liveStore?.isRewardUnlocked?.(rewardId)) return true;
   return readTrophyRoadSnapshot(storage).unlockedRewardIds.includes(rewardId);
@@ -732,7 +762,7 @@ export function isTrophyRoadRewardUnlocked(rewardId, storage = globalThis.localS
 
 export function isTrackUnlocked(trackId, storage = globalThis.localStorage) {
   const reward = rewardForTrack(trackId);
-  if (!reward || isTrophyRoadRewardUnlocked(reward.id, storage)) return true;
+  if (!reward || globalThis.__turnSessionAdmin?.exposes('track') || isTrophyRoadRewardUnlocked(reward.id, storage)) return true;
   const liveStore = globalThis.__turnAchievements?.store;
   if (liveStore?.hasLegacyTrack?.(trackId)) return true;
   return readTrophyRoadSnapshot(storage).legacyTrackIds.includes(trackId);
@@ -740,7 +770,11 @@ export function isTrackUnlocked(trackId, storage = globalThis.localStorage) {
 
 export function isVehicleUnlocked(vehicleId, storage = globalThis.localStorage) {
   const reward = rewardForVehicle(vehicleId);
-  return !reward || isTrophyRoadRewardUnlocked(reward.id, storage);
+  if (!reward || globalThis.__turnSessionAdmin?.exposes('vehicle')) return true;
+  const liveStore = globalThis.__turnAchievements?.store;
+  if (liveStore?.isRewardUnlocked?.(reward.id) || liveStore?.state?.rewards?.vehicles?.includes(vehicleId)) return true;
+  const snapshot = readTrophyRoadSnapshot(storage);
+  return snapshot.unlockedRewardIds.includes(reward.id) || snapshot.legacyVehicleIds.includes(vehicleId);
 }
 
 export function isFeatureUnlocked(featureId, storage = globalThis.localStorage) {

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { register } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { trackArt } from '../ui/track-art.js';
+import { garageCarOrder } from '../garage/garage-cars.js';
 import { ARTICLES, CAR_ADVICE, PERK_ADVICE, PERK_COMBOS, TECHNIQUES, TRACK_ADVICE } from '../wiki/content.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -164,7 +165,9 @@ export async function renderWiki() {
     return paragraph(`${car.id === 'sedan' ? 'With DOUBLE SHIFT unlocked, one legal example moves two points per attribute. ' : 'One legal example moves one point per attribute. '}Lower <strong>${labels(down)}</strong>; raise <strong>${labels(keys.filter((key) => !down.includes(key)))}</strong>. Try the two states on the same section to feel the trade-off.`)
       + paragraph(`${link('skills/shift', 'Set up SHIFT in GARAGE')} after ${trophyLink(game.getTrophyRoadReward('shift'))}.${car.id === 'sedan' ? ' DOUBLE SHIFT has its own later unlock.' : ''}`);
   }
-  for (const car of [...cars].sort((a, b) => (game.rewardForVehicle(a.id)?.threshold || 0) - (game.rewardForVehicle(b.id)?.threshold || 0))) {
+  const carsById = new Map(cars.map((car) => [car.id, car]));
+  for (const id of garageCarOrder([...carsById.keys()])) {
+    const car = carsById.get(id);
     const [personality, how, build, trackId, installedId] = CAR_ADVICE[car.id];
     const perk = game.originalVehiclePerk(car.id);
     const carReward = game.rewardForVehicle(car.id);
@@ -239,15 +242,17 @@ export async function renderWiki() {
   });
 
   const rewardLinks = (reward) => {
-    if (reward.trackIds) return reward.trackIds.map((id) => link(`tracks/${id}`, trackName(id))).join(' · ');
-    if (reward.vehicleIds) return reward.vehicleIds.map((id) => link(carPath(id), cars.find((c) => c.id === id).name)).join(' · ');
+    if (reward.trackIds || reward.vehicleIds) return [
+      ...(reward.trackIds || []).map((id) => link(`tracks/${id}`, trackName(id))),
+      ...(reward.vehicleIds || []).map((id) => link(carPath(id), carsById.get(id).name))
+    ].join(' · ');
     if (reward.vehicleId) return link(`perks/${game.originalVehiclePerk(reward.vehicleId).id}`, reward.perkTitle);
     if (reward.id === 'perkulator') return link('perks/perkulator', 'PERKULATOR');
     if (reward.id === 'paintjob') return link('cars', 'GARAGE and cars');
     return link(`skills/${reward.id}`, reward.title);
   };
   add('progress/trophy-road', { title: 'Trophy Road', group: 'Progress', icon: 'trophy', intro: 'Earn trophies through achievements and challenges. A check marks an earned reward, NEXT marks your target and a closed lock marks later steps. Choose any step for details.',
-    body: () => paragraph('The starting cars and EASY tracks are available immediately. Older profiles may retain earlier unlocks; this is the current reward order.')
+    body: () => paragraph(`Start with ${link(carPath('classic'), 'LEARNER CAR')} and ${link(carPath('tractor'), 'TRACTOR')} on the EASY tracks. MEDIUM and ADVANCED each unlock three tracks and three cars together. Race any available car on any open track. Returning players keep their earlier unlocks.`)
       + `<ol class="reward-road">${rewards.map((reward) => `<li id="${reward.id}"><span class="reward-threshold"><span class="reward-icon" aria-hidden="true">${authored(game.TROPHY_ROAD_REWARD_ICONS[reward.icon] || '')}</span>${reward.threshold.toLocaleString('en-US')}<small>trophies</small></span><div><h2>${escapeHtml(reward.title)}</h2><p>${rewardLinks(reward)}</p><p>${escapeHtml(reward.description.replace(/<[^>]+>/g, ' '))}</p>${reward.id === 'drift-attack' ? paragraph(`Also unlocks the Truck’s ${link('perks/torque', 'TORQUE')}.`) : ''}</div></li>`).join('')}</ol>`,
     related: ['progress/achievements', 'progress/challenges', 'cars', 'tracks', 'perks/builds'] });
   const achievementEntry = (a) => `<li id="${a.id}" class="achievement"><div class="achievement-symbol">${icon(a.icon)}</div><div><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.description)}</p>${a.recommendation ? `<p class="muted">${escapeHtml(a.recommendation)}</p>` : ''}${a.trackId ? paragraph(link(`tracks/${a.trackId}`, trackName(a.trackId))) : ''}</div><strong class="trophies">${a.reward?.type === 'perk' ? `${escapeHtml(perks.find((p) => p.id === a.reward.perkId).title)}<span>PERK</span>` : `${a.trophies}<span>trophies</span>`}</strong></li>`;

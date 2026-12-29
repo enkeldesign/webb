@@ -7,10 +7,16 @@ import {
   garageCarOrder
 } from '../turn/garage/garage-cars.js';
 import { CAR_CATALOG } from '../turn/vehicle/catalog.js';
+import { isVehicleUnlocked } from '../turn/progression/trophy-road.js';
 
 // GARAGE keeps the saved car, the current playable choice and a locked preview apart.
 const catalogIds = CAR_CATALOG.map((car) => car.id);
 const order = garageCarOrder(catalogIds);
+assert.deepEqual(order, [
+  'classic', 'tractor', 'compact', 'truck', 'sedan', 'convertible', 'van', 'suv', 'sedan-sports',
+  'vintage-racer', 'race', 'firetruck', 'ambulance', 'police', 'race-future', 'monster-truck', 'toy-racer', 'supercar'
+]);
+assert.deepEqual(order.filter((id) => isVehicleUnlocked(id, null)), ['classic', 'tractor']);
 assert.deepEqual([...order].sort(), [...catalogIds].sort(), 'GARAGE shows every catalog car exactly once');
 assert.deepEqual(order.slice(0, GARAGE_CAR_ORDER.length), GARAGE_CAR_ORDER.filter((id) => catalogIds.includes(id)));
 assert.deepEqual(garageCarOrder([...catalogIds, 'new-car']).at(-1), 'new-car', 'A new catalog car is never hidden');
