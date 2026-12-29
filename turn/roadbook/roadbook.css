@@ -46,6 +46,12 @@
   scroll-padding-bottom: calc(var(--roadbook-dock-height) + 12px);
 }
 
+/* Home scrolls independently of the document. Keep its sticky header against
+   the installed app's status bar when pulling past the first track (#1338). */
+html.turn-standalone .m8-home:has(.roadbook) {
+  overscroll-behavior-y: none;
+}
+
 .roadbook-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
