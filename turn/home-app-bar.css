@@ -412,10 +412,6 @@ html body .turn-home-sheet .turn-home-sheet-footer .m8-home-build {
   html body .turn-home-sheet .turn-home-sheet-footer .m8-home-meta {
     flex: 1 1 100%;
   }
-
-  html body .turn-home-sheet .turn-home-sheet-footer .turn-viewport-readout {
-    flex-basis: 100%;
-  }
 }
 
 /* THEME: one choice of three, as a segmented row of 44px radios. */
@@ -518,12 +514,26 @@ html body .turn-home-sheet .turn-home-sheet-footer .turn-theme-setting label:has
   }
 }
 
-/* Tester-only viewport numbers (ui/viewport-readout.js). */
-html body .turn-home-sheet .turn-home-sheet-footer .turn-viewport-readout {
+/* The readout lives in its own dialog so short screens keep the menu usable. */
+.turn-viewport-readout {
   margin: 0;
-  font-size: var(--turn-type-micro, 11px);
+  font-size: var(--turn-type-body);
+  line-height: var(--turn-leading-body);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.turn-viewport-readout > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--turn-space-2);
+  padding-block: var(--turn-space-1);
+}
+
+.turn-viewport-readout dd {
+  margin: 0 0 0 auto;
+  font-weight: var(--turn-weight-display);
 }
 
 html body .turn-home-sheet .turn-home-sheet-footer :is(.m8-about-trigger, .m8-wiki-trigger) {
@@ -538,8 +548,8 @@ html body .turn-home-sheet .m8-home-menu > button {
   background: var(--turn-action-utility, var(--turn-surface-page)) !important;
 }
 
-/* MUSIC, ABOUT TURN and TURN WIKI read as quiet text controls in the footer, not buttons. */
-html body .turn-home-sheet .turn-home-sheet-footer :is(.turn-music-home-toggle, .m8-about-trigger, .m8-wiki-trigger) {
+/* Quiet text controls in the menu footer. */
+html body .turn-home-sheet .turn-home-sheet-footer :is(.turn-music-home-toggle, .m8-about-trigger, .m8-wiki-trigger, .turn-viewport-trigger) {
   min-height: 44px;
   margin: 0;
   padding: 0 4px;
@@ -567,7 +577,7 @@ html body .turn-home-sheet .turn-home-sheet-footer .turn-music-home-toggle > spa
   letter-spacing: -0.2em;
 }
 
-html body .turn-home-sheet .turn-home-sheet-footer :is(.m8-about-trigger, .m8-wiki-trigger) {
+html body .turn-home-sheet .turn-home-sheet-footer :is(.m8-about-trigger, .m8-wiki-trigger, .turn-viewport-trigger) {
   border-radius: 3px;
   font-size: var(--turn-type-micro, 11px);
   letter-spacing: 0.025em;
@@ -587,7 +597,7 @@ html body .turn-home-sheet .turn-home-sheet-footer .m8-wiki-trigger {
   gap: 0.25em;
 }
 
-html body .turn-home-sheet .turn-home-sheet-footer :is(.turn-music-home-toggle, .m8-about-trigger, .m8-wiki-trigger):focus-visible {
+html body .turn-home-sheet .turn-home-sheet-footer :is(.turn-music-home-toggle, .m8-about-trigger, .m8-wiki-trigger, .turn-viewport-trigger):focus-visible {
   outline: 3px solid var(--turn-outline);
   outline-offset: 2px;
 }
