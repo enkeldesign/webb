@@ -217,8 +217,18 @@ figcaption { margin-top: .8rem; line-height: 1.5; }
 .start-picture > img { width: 35%; }
 .start-picture .drive-sequence { flex: 1; }
 .control-figure { padding: 1.5rem; background: var(--turn-surface-card); border-radius: var(--turn-radius-card); border: var(--turn-border-control) solid var(--turn-outline); }
+main > .pad-demo {
+  max-width: 70ch;
+  padding-inline: var(--turn-space-4);
+  border: var(--turn-border-control) solid var(--turn-outline);
+  border-radius: var(--turn-radius-card);
+  background: var(--turn-surface-card);
+}
+main > .pad-demo + .pad-demo { margin-top: var(--turn-space-2); }
 .pad-demo summary { display: flex; align-items: center; min-height: var(--turn-target-min); font-weight: var(--turn-weight-label); text-transform: uppercase; cursor: pointer; }
 .pad-demo .turn-demo { margin-block: var(--turn-space-4); }
+/* Start the ten-second DRIVE sequence just before BRAKE on its own page. */
+.pad-demo[open] [data-wiki-demo="braking"] .turn-demo-stack[data-demo="drive"] * { animation-delay: -6.4s; }
 .pad-demo summary::before { content: "▸"; margin-right: .5rem; }
 .pad-demo[open] summary::before { content: "▾"; }
 .build-picture { display: flex; align-items: center; gap: 1rem; }

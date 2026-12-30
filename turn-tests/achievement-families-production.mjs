@@ -7,11 +7,11 @@ assert.equal(groups.flatMap(({ master, children }) => [master, ...children]).len
 assert.equal(new Set(groups.flatMap(({ master, children }) => [master.id, ...children.map(({ id }) => id)])).size, ACHIEVEMENTS.length);
 for (const family of ACHIEVEMENT_FAMILIES) {
   const earned = new Set(family.childIds);
-  assert.equal(completedAchievementFamily(family, (id) => earned.has(id)), false, 'Children alone do not collapse');
+  assert.equal(completedAchievementFamily(family, (id) => earned.has(id)), false, 'Children alone do not earn the check mark');
   earned.add(family.masterId);
-  assert.equal(completedAchievementFamily(family, (id) => earned.has(id)), true, 'A complete earned collection collapses');
+  assert.equal(completedAchievementFamily(family, (id) => earned.has(id)), true, 'A complete earned collection gets a check mark');
   earned.delete(family.childIds[0]);
-  assert.equal(completedAchievementFamily(family, (id) => earned.has(id)), false, 'A new/missing child keeps the collection visible');
+  assert.equal(completedAchievementFamily(family, (id) => earned.has(id)), false, 'A new child removes the check mark even when the master stays earned');
   if (family.masterId !== 'emergency-master') assert.equal(family.childIds.length % TRACK_IDS.length, 0, 'Production families follow current track count');
 }
 const syntheticChildren = Array.from({ length: 13 }, (_, index) => ({ id: `track-${index}` }));

@@ -40,13 +40,20 @@ async function gameData() {
 export async function renderWiki() {
   const game = await gameData();
   const release = JSON.parse(await fs.readFile(new URL('../release.json', import.meta.url), 'utf8'));
-  // HOW TO PLAY's drive pad (ui/how-to-play-demos.js) reads the race's pad values, which
-  // drive-pad.css declares on :root beside rules the wiki must not load (they switch off
-  // text selection). The build copies just those values onto the wiki's picture.
-  const drivePadCss = await fs.readFile(new URL('../drive-pad.css', import.meta.url), 'utf8');
-  const drivePadValues = [...(drivePadCss.match(/:root \{([^}]*--turn-drive-[^}]*)\}/)?.[1] || '').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--turn-drive-[a-z-]+):\s*([^;]+);/g)].map(([, name, value]) => `${name}: ${value.trim()}`).join('; ');
-  for (const [, name] of (await fs.readFile(new URL('../ui/how-to-play-demos.js', import.meta.url), 'utf8')).matchAll(/var\((--turn-drive-[a-z-]+)\)/g)) {
-    assert(drivePadValues.includes(`${name}:`), `The wiki's drive pad needs ${name} from drive-pad.css`);
+  // Copy the same control and meter tokens that HOW TO PLAY uses. Loading the
+  // race stylesheets in the Wiki would also disable text selection.
+  const values = [];
+  for (const file of ['drive-pad.css', 'gameplay-v2.css']) {
+    const css = await fs.readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+    for (const [, block] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^:root\s*\{([^}]*)\}/gm)) {
+      for (const [, name, value] of block.matchAll(/(--turn-(?:drive|boost)-[a-z-]+):\s*([^;]+);/g)) {
+        values.push(`${name}: ${value.trim().replace(/\s+/g, ' ')}`);
+      }
+    }
+  }
+  const demoValues = values.join('; ');
+  for (const [, name] of (await fs.readFile(new URL('../ui/how-to-play-demos.js', import.meta.url), 'utf8')).matchAll(/var\((--turn-(?:drive|boost)-[a-z-]+)\)/g)) {
+    assert(demoValues.includes(`${name}:`), `Missing Wiki demo token ${name}`);
   }
   const { CAR_CATALOG: cars, PERKS: perks, TROPHY_ROAD_REWARDS: rewards, ACHIEVEMENTS: achievements, VEHICLE_STAT_LEGEND: stats } = game;
   // Tracks appear in the order players meet them, as ROADBOOK numbers them (#1271).
@@ -193,6 +200,11 @@ export async function renderWiki() {
         + section('Installing', paragraph(perk.achievementId ? 'Earn the collection reward, then install it once PERKULATOR is available. It uses the same one INSTALLED slot. No replay or cloning is needed.' : perk.installable ? 'Unlock its source car and the perk, then choose it in PERKULATOR. No cloning or collecting copies is needed. It uses the one INSTALLED slot and cannot duplicate the destination car’s own perk.' : 'This LEGENDARY perk cannot be cloned or installed on another car. Its original car can still equip one eligible INSTALLED perk.')),
       related: [...new Set([perk.achievementId ? 'progress/achievements' : carPath(perk.vehicleIds[0]), `skills/${technique}`, 'perks/perkulator', 'perks/build-ideas', 'progress/trophy-road'])] });
   }
+  const previews = {
+    'midnight-city': 'PATROL previews this course in the POLICE CAR.',
+    mountain: 'EXCURSION previews this course in the MONSTER TRUCK.',
+    polaris: 'WINTER DRIVING TEST previews this course in the RALLY RACER.'
+  };
   for (const track of tracks) {
     const advice = TRACK_ADVICE[track.id], map = trackMap(track, advice.map);
     trackLengths[track.id] = map.length;
@@ -202,24 +214,40 @@ export async function renderWiki() {
         + section('Find time', paragraph(copy(advice.advice)))
         + section('Practise here', paragraph(copy(advice.practice)) + paragraph(`Try ${link(carPath(advice.car), cars.find((c) => c.id === advice.car).name)} and ${link(`skills/${advice.technique}`, TECHNIQUES.find((t) => t.id === advice.technique).title)}.`))
         + section('Track goals', list(game.trackAchievements(track.id).filter((a) => !a.hidden).map((a) => link(`progress/achievements#${a.id}`, a.title))) + paragraph(`Exact requirements and trophy values: ${link('progress/achievements', 'Achievements')}. Hidden discoveries are under its spoiler disclosure.`))
-        + (['midnight-city', 'mountain'].includes(track.id) ? section('A first taste', paragraph(track.id === 'mountain' ? 'EXCURSION previews this course in the MONSTER TRUCK.' : 'PATROL previews this course in the POLICE CAR.')) : ''),
+        + (previews[track.id] ? section('A first taste', paragraph(previews[track.id])) : ''),
       related: [`skills/${advice.technique}`, carPath(advice.car), 'start/drive-by-ear', 'start/spectate', 'progress/challenges'] });
   }
   const driveSequence = (items) => `<ol class="drive-sequence">${items.map(([label, text, color]) => `<li class="cue-${color}"><strong>${label}</strong><span>${escapeHtml(text)}</span></li>`).join('')}</ol>`;
   const chargeSequence = () => driveSequence([['DRIFT', 'Fill BOOST', 'drift'], ['DRIFT', 'Build OVERCHARGE', 'overcharge'], ['GAS', 'Catch and hold', 'gas'], ['BOOST', 'Spend the KICK', 'boost']]);
+  // The text stands on its own. Only reveal the disclosure once its picture exists.
+  function demo(kind, label, open = true) {
+    const needsPad = ['drive', 'braking', 'boost', 'overcharge', 'shift'].includes(kind);
+    return `<details class="pad-demo" ${open ? 'open ' : ''}hidden><summary>${escapeHtml(label)}</summary><div data-wiki-demo="${kind}" data-module="/turn/ui/how-to-play-demos.js?build=${release.cacheKey}"${needsPad ? ` style="${escapeHtml(demoValues)}"` : ''}></div></details>`;
+  }
+  const skillDemos = {
+    steering: demo('motion', 'Device rotation and RECALIBRATE') + demo('manual', 'On-screen steering', false),
+    drift: demo('drive', 'Slide from GAS to DRIFT'),
+    lock: demo('drive', 'Slide out from DRIFT to LOCK'),
+    braking: demo('braking', 'Slide from BRAKE to REVERSE'),
+    boost: demo('boost', 'Refill and use BOOST'),
+    overcharge: demo('overcharge', 'Build, catch and spend OVERCHARGE'),
+    shift: demo('shift', 'Switch setups with SHIFT'),
+    'drift-attack': demo('drift-attack', 'Bank a slide and link the next'),
+    flow: demo('flow', 'Build a FLOW combo')
+  };
   const SKILL_MARKS = { shift: 'shift', flow: 'flow', 'drift-attack': 'drift' };
   for (const t of TECHNIQUES) add(`skills/${t.id}`, { ...t, group: 'Skills', mark: SKILL_MARKS[t.id],
-    body: () => (t.id === 'overcharge' ? chargeSequence() : '')
+    body: () => (skillDemos[t.id] || '')
+      + (t.id === 'overcharge' ? chargeSequence() : '')
       + (t.reward ? paragraph(`Unlock: ${trophyLink(game.getTrophyRoadReward(t.reward))}.`) : '')
       + [['What it does', t.what], ['How to do it', t.how], ['Why use it', t.why], ['Timing', t.timing], ['Advanced', t.advanced]].map(([title, text]) => section(title, paragraph(copy(text)))).join('')
       + section('Practise it', paragraph(`Try ${link(`tracks/${t.practice}`, trackName(t.practice))}. ${link('start/tutorials', 'Tutorials')} give you a guided starting point.`))
   });
-  // HOW TO PLAY's own drive pad, drawn by the game's module once script runs. It moves while
-  // its disclosure is open, as in HOW TO PLAY, so closing it stops the motion.
-  const controlsVisual = () => `<figure class="control-figure"><details class="pad-demo" open hidden><summary>Watch the drive pad</summary><div class="wiki-drive-pad" data-module="/turn/ui/how-to-play-demos.js?build=${release.cacheKey}" style="${escapeHtml(drivePadValues)}"></div></details><figcaption>Drive pad · Slide between actions without lifting your thumb.<br>LOCK extends DRIFT, SHIFT extends GAS, and REVERSE extends BRAKE. Layout mirrors for left-handed controls.</figcaption></figure>`;
+  const controlsVisual = () => `<figure class="control-figure">${demo('drive', 'Watch the drive pad')}<figcaption>Drive pad · Slide between actions without lifting your thumb.<br>LOCK extends DRIFT, SHIFT extends GAS, and REVERSE extends BRAKE. Layout mirrors for left-handed controls.</figcaption></figure>`;
   const visuals = {
     start: () => `<div class="start-picture">${carImage('classic', true)}${driveSequence([['STEER', 'Find a comfortable neutral', 'gas'], ['DRIVE', 'Learn the pad', 'drift'], ['FINISH', 'Race your first rival', 'boost']])}</div>`,
     controls: controlsVisual,
+    rivals: () => demo('rivals', 'Your position and best lap'),
     sound: () => driveSequence([['GUIDANCE', 'Where to steer', 'gas'], ['PACE NOTES', 'What comes next', 'drift'], ['CAR SOUNDS', 'What is happening now', 'boost']]),
     build: () => `<div class="build-picture">${carImage('race', true)}<div>${chip('ORIGINAL · APEX GRIP', 'epic')}<span class="build-plus" aria-hidden="true">+</span>${chip('INSTALLED · TORQUE', 'epic')}<p>Example: Race Car with TORQUE</p></div></div>`,
     ideas: () => PERK_COMBOS.map((combo) => {

@@ -99,17 +99,18 @@ export const DEVELOPMENT_HISTORY = Object.freeze([
     "period": "9 October",
     "title": "A taste of the next reward",
     "paragraphs": [
-      "PATROL follows the HOW TO PLAY challenge with a temporary drive through MIDNIGHT CITY in the POLICE CAR. After the first procedural challenge, EXCURSION takes the MONSTER TRUCK to MOUNTAIN. One valid lap completes each preview, with an optional second lap before returning Home. Unfinished attempts can be retried while normal Trophy Road unlocks stay in charge.",
+      "PATROL introduced a temporary drive through MIDNIGHT CITY in the POLICE CAR. EXCURSION took the MONSTER TRUCK to MOUNTAIN. One valid lap completes each preview, with an optional second lap before returning Home. Unfinished attempts can be retried while normal Trophy Road unlocks stay in charge.",
       "TURN TUTORIAL made the first lap the lesson. A new player drives COUNTRYSIDE in the LEARNER CAR while DRIVE, DRIFT, BOOST and a first pace note are taught on the road, and crossing the line hands straight over to ordinary racing, with that lap as the rival to catch."
     ],
     "milestones": []
   },
   {
-    "period": "24–26 December",
+    "period": "24–30 December",
     "title": "Twelve places to race",
     "paragraphs": [
       "The lights over POLARIS, the Ferris wheel above PARK and the railway through MIDNIGHT CITY give each road a landmark you can recognise from the driver’s seat. With SAVANNA and CALDERA, there are now three tracks at each difficulty.",
-      "The same landmarks help you find your way around ROADBOOK. On the road, Drive by Ear reads the bends from the racing line, so every new track has pace notes from the first lap."
+      "The same landmarks help you find your way around ROADBOOK. Drive by Ear reads the bends from the racing line, so every new track has pace notes from the first lap.",
+      "With twelve tracks to choose from, the first challenge points you to GETTING STARTED. The tutorial and Wiki borrow the moving controls from HOW TO PLAY. Watch the thumb slide into LOCK while the race waits, then try it yourself."
     ],
     "milestones": []
   }
@@ -243,7 +244,7 @@ export const CHANGELOG = Object.freeze([
     "entries": [
       [
         "Support challenges",
-        "Optional challenges offer a way forward when trophy progress stalls, with a suggested track and car."
+        "When trophies slow down, try a suggested car and track."
       ],
       [
         "HEAD START",
@@ -360,8 +361,8 @@ export const CHANGELOG = Object.freeze([
     "date": "9 October 2026",
     "entries": [
       [
-        "PATROL and EXCURSION reward previews",
-        "Preview MIDNIGHT CITY in the POLICE CAR and MOUNTAIN in the MONSTER TRUCK. Finish one valid lap, take an optional second or retry unfinished attempts."
+        "PATROL and EXCURSION",
+        "Try the POLICE CAR on MIDNIGHT CITY or the MONSTER TRUCK on MOUNTAIN for up to two laps."
       ],
       [
         "TURN TUTORIAL",
@@ -377,7 +378,7 @@ export const CHANGELOG = Object.freeze([
       ],
       [
         "Unlock introductions",
-        "When DRIFT ATTACK, SHIFT or FLOW unlocks, Home explains it in a sheet that stays until you close it. DRIFT ATTACK offers its tutorial; GARAGE and your next race point out SHIFT."
+        "Home introduces DRIFT ATTACK, SHIFT and FLOW as they unlock. GARAGE and your next race point out SHIFT."
       ]
     ]
   },
@@ -395,7 +396,7 @@ export const CHANGELOG = Object.freeze([
     "entries": [
       [
         "HOW TO PLAY",
-        "A quick reference to steering, the drive pad, BOOST and rivals, each card acting out the real control. DRIFT ATTACK, SHIFT and FLOW join as you unlock them. LEARN TO PLAY now asks for its five parts."
+        "Watch the controls in action. DRIFT ATTACK, SHIFT and FLOW join as you unlock them."
       ]
     ]
   },
@@ -446,6 +447,14 @@ export const CHANGELOG = Object.freeze([
       ["Three new roads", "Drive PARK on Easy, SAVANNA on Medium and CALDERA on Advanced. All three include Drive by Ear pace notes."],
       ["New landmarks", "Follow the railway through MIDNIGHT CITY or climb past the cable cars on MOUNTAIN. LOW GRAPHICS keeps the landmarks with less scenery to draw."],
       ["Finding your next reward", "Browse illustrated tracks and cars, see your next unlock on TROPHY ROAD and jump to unfinished goals in ACHIEVEMENTS."]
+    ]
+  },
+  {
+    "date": "30 December 2026",
+    "entries": [
+      ["WINTER DRIVING TEST", "Earn 25 trophies for a valid lap of POLARIS in the RALLY RACER."],
+      ["FIND YOUR NEXT GOAL", "Discover GETTING STARTED in ACHIEVEMENTS."],
+      ["Watch the controls", "Tutorials and the Wiki now show the HOW TO PLAY animations."]
     ]
   }
 ]);

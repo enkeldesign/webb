@@ -2,6 +2,7 @@ import { DRIVE_BY_EAR_ACHIEVEMENT_ID, LEARNING_FEEDBACK_READY_EVENT } from '../a
 import { KEYBOARD_DRIVE_BINDINGS, keyboardDriveActionForEvent } from '../input/keyboard-driving-controls.js';
 import { QE_DRIVE_BINDINGS, qeDriveZoneForEvent } from '../input/qe-drive-controls.js';
 import { beginTutorialRivalLead } from '../race/replay-system.js';
+import { createDrivePadDemo, createManualSteerDemo, createScoreDemo, createSteerDemo, setDrivePadPose } from '../ui/how-to-play-demos.js';
 import { drivePadGuidance } from '../ui/drive-pad-guidance.js';
 import { setLiveAnnouncement } from '../ui/race-announcements.js';
 import { estimatedSpeechMs, holdSpeechFloor, releaseSpeechFloor, speechFloorWait } from '../ui/speech-floor.js';
@@ -30,6 +31,33 @@ const DRIVING_KEYS = new Set([...Object.keys(KEYBOARD_DRIVE_BINDINGS), ...Object
 // Rescues before the prompt points to Tutorial steering help, and how long it shows.
 const RESCUES_BEFORE_HINT = 2;
 const HINT_SECONDS = 5;
+
+// Fractions of the HOW TO PLAY cycles. Stop on the requested action before
+// the thumb moves on to something else, e.g. DRIFT → LOCK, never BRAKE.
+const PAD_CLIPS = {
+  drift: ['drive', 0.06, 0.41, 'lock'],
+  boost: ['boost', 0.52, 0.81, 'boost'],
+  build: ['overcharge', 0.04, 0.45, 'drift'],
+  catch: ['overcharge', 0.42, 0.57, 'gas'],
+  spend: ['overcharge', 0.57, 0.82, 'boost']
+};
+
+function lessonDemo(view, motion, keyboard) {
+  if (view.id === 'score' || view.id === 'link') return [createScoreDemo('drift')];
+  if (view.id === 'slide' || view.id === 'combo') return [createScoreDemo('flow')];
+  if (keyboard) return null;
+  if (view.id === 'drive' && !view.steeringHelp) {
+    return motion ? [createSteerDemo(), 0, 0.4] : [createManualSteerDemo()];
+  }
+  const clip = PAD_CLIPS[view.id];
+  if (!clip && view.id !== 'drive') return null;
+  if (!clip || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const pad = createDrivePadDemo('replay');
+    setDrivePadPose(pad, clip?.[3] || 'gas');
+    return [pad];
+  }
+  return [createDrivePadDemo(clip[0]), clip[1], clip[2]];
+}
 
 function installStyles() {
   if (document.getElementById(STYLE_ID)) return;
@@ -84,6 +112,22 @@ function installStyles() {
       text-align: center;
       -webkit-text-size-adjust: 100%;
       text-size-adjust: 100%;
+    }
+    .turn-tutorial-card:has(.turn-tutorial-demo[open]) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: var(--turn-space-3);
+    }
+    .turn-tutorial-card[hidden], .turn-tutorial-demo:not([open]) { display: none; }
+    .turn-tutorial-copy { flex: 1 1 12rem; min-width: 0; }
+    .turn-tutorial-demo { pointer-events: none; }
+    .turn-tutorial-demo .turn-demo { margin: 0; }
+    /* The first bend teaches turning. RECALIBRATE belongs to the full guide. */
+    .turn-tutorial-demo :is(.turn-demo-message, .turn-demo-recalibrate) { display: none; }
+    @media (max-height: 500px) {
+      .turn-tutorial-demo { zoom: .78; }
     }
     .turn-tutorial-card.is-visible { opacity: 1; animation: turn-tutorial-in 140ms ease-out; }
     @keyframes turn-tutorial-in {
@@ -174,7 +218,15 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
   card.className = 'turn-tutorial-card';
   card.hidden = true;
   card.setAttribute('aria-labelledby', 'turnTutorialCardTitle');
-  card.innerHTML = '<h2 id="turnTutorialCardTitle"></h2><p></p><p class="turn-tutorial-card-hint" id="turnTutorialResumeText"></p>';
+  card.innerHTML = '<div class="turn-tutorial-copy"><h2 id="turnTutorialCardTitle"></h2><p></p><p class="turn-tutorial-card-hint" id="turnTutorialResumeText"></p></div>';
+  // As in the guide, only an open disclosure runs the CSS demos. Here the
+  // teaching hold owns it, leaving the actual driving controls as the only input.
+  const visual = document.createElement('details');
+  visual.className = 'turn-tutorial-demo';
+  visual.inert = true;
+  visual.setAttribute('aria-hidden', 'true');
+  visual.innerHTML = '<summary hidden></summary>';
+  card.prepend(visual);
   const continueButton = document.createElement('button');
   continueButton.type = 'button';
   continueButton.textContent = 'CONTINUE';
@@ -217,6 +269,7 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
   function hideCard() {
     clearTimeout(hideTimer);
     card.dataset.ready = 'false';
+    visual.open = false;
     card.inert = true;
     card.setAttribute('aria-hidden', 'true');
     card.classList.remove('is-visible');
@@ -259,6 +312,23 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
   let finishTimer = 0;
   let finishing = null;
   const paused = () => pauseOwner()?.paused === true;
+  function showDemo() {
+    const motion = globalThis.__turnRuntime?.state?.sensorMode === true;
+    const key = [lastView.id, lastView.steeringHelp, motion, keyboard].join('/');
+    if (visual.open && visual.dataset.clip === key) return;
+    visual.open = false;
+    visual.querySelector('.turn-demo')?.remove();
+    const clip = lessonDemo(lastView, motion, keyboard);
+    if (!clip) return;
+    const [demo, start = 0, end = 1] = clip;
+    visual.dataset.clip = key;
+    visual.append(demo);
+    visual.open = true;
+    for (const animation of demo.getAnimations({ subtree: true })) {
+      animation.effect.updateTiming({ iterationStart: start, iterations: end - start, fill: 'forwards' });
+    }
+  }
+
   function showCard() {
     clearTimeout(hideTimer);
     card.querySelector('h2').textContent = title.textContent;
@@ -277,6 +347,7 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
     card.classList.add('is-visible');
     dim.classList.add('is-visible');
     element.hidden = true;
+    showDemo();
     place();
     for (const selector of lastView.targets || []) {
       const target = document.querySelector(selector);
@@ -342,7 +413,10 @@ export function createTutorialPrompt(parent = document.body, { restarted = false
     }, FLOOR_MARGIN_MS);
   };
   globalThis.addEventListener?.('turn:ui-state-change', onUiState);
-  const onVisibility = () => { if (!document.hidden) sayWhenFree(); };
+  const onVisibility = () => {
+    if (document.hidden) visual.open = false;
+    else sayWhenFree();
+  };
   document.addEventListener('visibilitychange', onVisibility);
 
   function place() {

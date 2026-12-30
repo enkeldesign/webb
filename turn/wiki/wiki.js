@@ -21,13 +21,29 @@
   else if (typeof media.addListener === 'function') media.addListener(applyTheme);
   applyTheme();
 
-  // Controls shows HOW TO PLAY's own drive pad, from the game's module.
-  const pad = document.querySelector('.wiki-drive-pad');
-  if (pad) {
-    import(pad.dataset.module).then(({ createDrivePadDemo }) => {
-      pad.append(createDrivePadDemo('drive', document));
-      pad.closest('details').hidden = false;
-    }).catch(() => { /* The caption describes the pad without it. */ });
+  const demos = document.querySelectorAll('[data-wiki-demo]');
+  if (demos.length) {
+    try {
+      document.documentElement.classList.toggle('turn-left-handed-controls', localStorage.getItem('turn-control-handedness-v1') === 'left');
+    } catch { /* Use the default driving hand. */ }
+    import(demos[0].dataset.module).then((guide) => {
+      for (const slot of demos) {
+        const kind = slot.dataset.wikiDemo;
+        let picture;
+        if (kind === 'manual') picture = guide.createManualSteerDemo();
+        else if (kind === 'motion') picture = guide.createSteerDemo();
+        else if (kind === 'rivals') picture = guide.createRivalsDemo();
+        else if (kind === 'braking') {
+          const still = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          picture = guide.createDrivePadDemo(still ? 'replay' : 'drive');
+          if (still) guide.setDrivePadPose(picture, 'reverse');
+        }
+        else if (kind === 'drift-attack' || kind === 'flow') picture = guide.createScoreDemo(kind === 'flow' ? 'flow' : 'drift');
+        else picture = guide.createDrivePadDemo(kind);
+        slot.append(picture);
+        slot.closest('details').hidden = false;
+      }
+    }).catch(() => { /* Keep the article readable if the pictures cannot load. */ });
   }
 
   const input = document.querySelector('#wiki-query');

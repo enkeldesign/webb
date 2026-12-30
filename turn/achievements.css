@@ -234,7 +234,7 @@
   display: none;
 }
 
-/* A completed collection's parts (#984): a quiet line at the foot of the master card,
+/* A collection's parts (#984): a quiet line at the foot of the master card,
    not a second card competing with it. The words say what is there and whether it
    shows; the chevron only supports them. The visible line is small, the target is not.
    Scoped to the card copy so the dialog's chunky button style (.m8-dialog button) does
@@ -315,6 +315,18 @@
   outline: 3px solid var(--turn-action-information);
   outline-offset: 3px;
   border-radius: var(--turn-radius-micro, 4px);
+}
+
+/* Keep the live region available before it receives the completion message. */
+.turn-achievements-discovery:empty { position: absolute; margin: 0; }
+.turn-achievements-discovery:not(:empty) {
+  margin: 0;
+  padding: var(--turn-space-3);
+  background: var(--turn-action-success);
+  color: var(--turn-ink);
+  border: var(--turn-border-control) solid var(--turn-outline);
+  border-radius: var(--turn-radius-compact);
+  font-weight: var(--turn-weight-display);
 }
 
 .turn-achievements-goals {

@@ -3,7 +3,7 @@ import { viewCarWhenGarageOpens } from '../garage/garage-focus.js';
 import { PERK_RARITY, getVehiclePerk } from '../vehicle/perks.js';
 
 const SUPPORT_FEEDBACK_STORAGE_KEY = 'turn-support-feedback-v1';
-const RACE_SUPPORT_BONUS_PATTERN = /^support:(?:patrol|excursion|winner|safety|drift):/;
+const RACE_SUPPORT_BONUS_PATTERN = /^support:(?:patrol|excursion|winter|winner|safety|drift):/;
 const SUPPORT_PILL_VISIBLE_MS = 3200;
 const TOAST_CONCEAL_MS = 220;
 const STYLE_ID = 'turn-support-challenge-feedback-styles';

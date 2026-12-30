@@ -126,7 +126,7 @@ export const ARTICLES = [
     ['Check the combination', 'Look for a useful interaction, not just a rarity. A stat-building perk has less to add when that attribute is already at its ordinary limit.']
   ], aliases: 'cloning clone install installed slot rarity', related: ['perks', 'perks/build-ideas', 'perks/builds', 'progress/trophy-road'] },
   { path: 'perks/build-ideas', title: 'Build ideas', group: 'Perks', icon: 'perk', intro: 'Seven perk combinations that work, and why.', visual: 'ideas', sections: [], related: ['cars/supercar', 'cars/future-racer', 'cars/rally-racer', 'cars/race-car', 'cars/vintage-racer', 'cars/sports-car', 'cars/suv', 'perks/perkulator', 'skills/shift'] },
-  { path: 'start/rivals', title: 'Rivals & ghosts', group: 'Start', icon: 'rival', intro: 'Your past laps become the opposition.', sections: [
+  { path: 'start/rivals', title: 'Rivals & ghosts', group: 'Start', icon: 'rival', intro: 'Your past laps become the opposition.', visual: 'rivals', sections: [
     ['Race your recordings', 'Ordinary TURN rivals are saved recordings of your own fastest laps. POSITION compares you with them; BEST is your record. Better laps replace older rivals.'],
     ['Read the track sheet', 'Open a track in ROADBOOK to inspect its records and rivals before racing. Different tracks keep their own history.'],
     ['Learn from the gap', 'Notice where a rival gains time. Watch that run in SPECTATE, then practise the section yourself. A ghost shows a repeatable reference rather than a live opponent.'],
@@ -145,12 +145,14 @@ export const ARTICLES = [
   ], related: ['start/rivals', 'start/spectate', 'perks/builds', 'skills/racing-lines'] },
   { path: 'progress/challenges', title: 'Challenges', group: 'Progress', icon: 'trophy', intro: 'A fresh reason to drive another lap.', sections: [
     ['When progress slows', 'Support challenges offer focused goals: win, complete a clean lap or reach a DRIFT target. Follow the offered car, track and target shown in TURN.'],
+    ['FIND YOUR NEXT GOAL', 'Open ACHIEVEMENTS and select GETTING STARTED under GOALS. The first challenge awards 25 trophies for finding this filter. Pick a goal to try on your next lap.'],
     ['PATROL', 'A temporary drive in the POLICE CAR on MIDNIGHT CITY. Finish a valid lap, with an optional second lap before returning Home. It previews content without granting the permanent unlock.'],
     ['EXCURSION', 'The MONSTER TRUCK visits MOUNTAIN after the first procedural challenge. As with PATROL, a valid lap completes the preview; unfinished attempts can be retried.'],
-    ['Permanent goals', 'Achievements are the lasting checklist. Trophy Road turns their trophies into cars, track tiers, perks and mechanics.']
-  ], aliases: 'patrol excursion support', related: ['cars/police-car', 'cars/monster-truck', 'tracks/midnight-city', 'tracks/mountain', 'progress/achievements'] },
+    ['WINTER DRIVING TEST', 'After two regular challenges, try the RALLY RACER on POLARIS. One valid lap earns 25 trophies. Take a second lap if you like. All three previews end when you unlock EXPERT TRACKS.'],
+    ['Permanent goals', 'Choose SHOW on a collection to see its individual goals. Choose HIDE to fold them away. Trophy Road turns their trophies into cars, track tiers, perks and mechanics.']
+  ], aliases: 'getting started patrol excursion winter driving test support polaris', related: ['cars/police-car', 'cars/monster-truck', 'cars/rally-racer', 'tracks/midnight-city', 'tracks/mountain', 'tracks/polaris', 'progress/achievements'] },
   { path: 'start/tutorials', title: 'Tutorials', group: 'Start', icon: 'flag', intro: 'Learn one action, then use it on the road.', visual: 'tutorials', sections: [
-    ['TURN TUTORIAL', 'One lap of COUNTRYSIDE in the LEARNER CAR. Lessons pause the game; hold the highlighted control to continue. Optional steering help takes care of bends while you learn the drive pad.'],
+    ['TURN TUTORIAL', 'One lap of COUNTRYSIDE in the LEARNER CAR. Watch the control move while the lesson is paused. Hold the highlighted control to continue. Optional steering help takes care of bends while you learn the drive pad.'],
     ['DRIFT ATTACK & FLOW', 'Both use CLIFFSIDE in the LEARNER CAR after their mechanics unlock. DRIFT ATTACK teaches scoring, linked slides and OVERCHARGE. FLOW teaches varied techniques and COMBO.'],
     ['DRIVE BY EAR TUTORIAL', 'Five parts in the TRACTOR: find the ribbon, listen ahead, leave and return, trust the sequence, then drive by ear. Each part gives you room to learn the sound language.'],
     ['Return whenever you want', 'Open HOW TO PLAY → TUTORIALS. Skipping turns off reminders rather than completing the tutorial. RESTART LAP also resets an active tutorial. Tutorial laps keep their learning rewards separate from ordinary achievement farming.']

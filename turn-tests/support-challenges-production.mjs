@@ -14,7 +14,7 @@ import {
   showCompactRacePill
 } from '../turn/achievements/support-challenge-feedback.js';
 import { createAchievementStore, normalizeAchievementState } from '../turn/achievements/store.js';
-import { createRewardPreviewSession, PATROL_CHALLENGE, EXCURSION_CHALLENGE } from '../turn/race/reward-preview.js';
+import { createRewardPreviewSession, PATROL_CHALLENGE, EXCURSION_CHALLENGE, WINTER_CHALLENGE } from '../turn/race/reward-preview.js';
 import { isTrackUnlocked, isVehicleUnlocked } from '../turn/progression/trophy-road.js';
 
 const rawConfig = JSON.parse(await fs.readFile(new URL('../turn/support-challenges.json', import.meta.url), 'utf8'));
@@ -32,8 +32,8 @@ assert.equal(config.offerAfterValidLapsWithoutTrophy, 6);
 assert.equal(config.rerollAfterAdditionalValidLaps, 10);
 assert.equal(config.stopAtTrophies, 2300);
 assert.deepEqual(config.priority, ['winner', 'safety', 'drift']);
-assert.equal(config.learning.title, 'DID YOU READ ALL OF IT?');
-assert.equal(config.learning.rewardPerPart, 5);
+assert.equal(config.gettingStarted.enabled, true);
+assert.equal(config.gettingStarted.reward, 25);
 assert.doesNotMatch(JSON.stringify(rawConfig), /disclosure/i, 'Player-facing support rules must not call HOW TO PLAY parts disclosures');
 assert.match(config.safety.cleanLapExplanation, /staying on the road from start to finish/i);
 assert.match(config.safety.cleanLapExplanation, /off-road breaks the clean lap/i);
@@ -41,7 +41,8 @@ assert.equal(config.drift.requiredReward, 'drift-attack');
 assert.ok(source.includes('achievements.store.isRewardUnlocked(config.drift.requiredReward)'), 'DRIFT support must remain gated behind the DRIFT ATTACK reward');
 assert.ok(source.includes('storedRivalCount(trackId, { runtime, storage }) < RIVAL_LIMIT'), 'WINNER support must require all four stored rivals');
 assert.ok(source.includes('detail?.onCourseThroughout === true'), 'SAFETY support must consume the physics-owned clean-lap result');
-assert.ok(source.includes('baselineParts'), 'HOW TO PLAY support must remember what was already read before the challenge');
+assert.equal(normalizeSupportChallengeState({ active: { key: 'learning:how-to-play', type: 'learning' } }).active.key,
+  'learning:getting-started', 'A pending reading challenge upgrades to discovering GETTING STARTED');
 assert.ok(source.includes('REROLL CHALLENGE'), 'Continued stalled progress must expose the reroll action');
 
 assert.equal(isRaceSupportBonusId('support:winner:airport'), true);
@@ -127,13 +128,13 @@ const storage = {
 };
 const store = createAchievementStore(storage);
 const select = (options = {}) => selectSupportChallenge({ config, achievements: { store }, storage, ...options });
-assert.equal(select().type, 'learning', 'The reading challenge precedes all procedural candidates');
+assert.equal(select().key, 'learning:getting-started', 'Discovering GETTING STARTED comes first');
 assert.equal(select({ excluded: ['learning:how-to-play'] }).type, 'patrol');
 assert.equal(isTrackUnlocked('midnight-city', storage), false);
 assert.equal(isVehicleUnlocked('police', storage), false);
 assert.equal(select({ excluded: ['learning:how-to-play', PATROL_CHALLENGE.key] }).type, 'safety',
   'Procedural challenges resume after both fixed challenges are resolved');
-assert.equal(select({ includeFixed: false }), null, 'Procedural rerolls cannot skip the reading challenge');
+assert.equal(select({ includeFixed: false }), null, 'Procedural rerolls cannot skip the discovery challenge');
 assert.equal(select({ includeFixed: false, excluded: ['learning:how-to-play'] }), null,
   'An existing procedural challenge cannot reroll past a pending PATROL');
 assert.equal(select({ includeFixed: false, excluded: ['learning:how-to-play', PATROL_CHALLENGE.key] }).type, 'safety',
@@ -143,7 +144,7 @@ assert.equal(normalizeSupportChallengeConfig({ enabled: true }).patrol.enabled, 
   'Existing offline rules receive PATROL without a config-cache reset');
 assert.equal(normalizeSupportChallengeConfig({ enabled: true }).excursion.enabled, true,
   'Existing offline rules receive EXCURSION without a config-cache reset');
-const firstFixed = ['learning:how-to-play', PATROL_CHALLENGE.key];
+const firstFixed = ['learning:getting-started', PATROL_CHALLENGE.key];
 const third = select({ excluded: firstFixed });
 assert.equal(third.type, 'safety', 'Slot three remains a normal procedural challenge');
 assert.equal(third.vehicleId, 'classic', 'The first EASY challenge can be raced before the car tiers unlock');
@@ -162,14 +163,12 @@ assert.equal(select({ config: normalizeSupportChallengeConfig({ ...rawConfig, ex
   excluded: firstThree, completed: firstThree }).type, 'safety', 'Live rules can disable EXCURSION');
 assert.equal(isRaceSupportBonusId(`support:${EXCURSION_CHALLENGE.key}`), true);
 
-// #1218: one cadence for every challenge. The fixed ones keep their places (DID YOU READ
-// ALL OF IT?, PATROL, the first procedural challenge, EXCURSION), but each waits, like any
-// other, for the same run of valid laps without a trophy after the one before it ends.
+// #1218: one cadence for every challenge, with an ordinary goal between previews.
 {
   const gap = config.offerAfterValidLapsWithoutTrophy;
   const run = { active: null, dryValidLaps: 0, completed: [] };
   const offers = [];
-  for (let offer = 0; offer < 5; offer += 1) {
+  for (let offer = 0; offer < 6; offer += 1) {
     let laps = 0;
     while (!supportChallengeOfferDue(run, config)) {
       run.dryValidLaps += 1;
@@ -184,8 +183,8 @@ assert.equal(isRaceSupportBonusId(`support:${EXCURSION_CHALLENGE.key}`), true);
     run.active = null;
     run.dryValidLaps = 0;
   }
-  assert.deepEqual(offers, ['learning', 'patrol', 'safety', 'excursion', 'safety'].map((type) => `${type} after ${gap} laps`),
-    'DID YOU READ ALL OF IT?, PATROL, slot three, EXCURSION and the next procedural challenge each follow a full gap');
+  assert.deepEqual(offers, ['learning', 'patrol', 'safety', 'excursion', 'safety', 'winter'].map((type) => `${type} after ${gap} laps`),
+    'Discovery, PATROL, EXCURSION, WINTER DRIVING TEST and the ordinary challenges each follow a full gap');
   assert.equal(supportChallengeOfferDue({ dryValidLaps: gap - 0.5 }, config), false);
   assert.equal(supportChallengeOfferDue({}, config), false);
 }
@@ -194,7 +193,7 @@ assert.match(source, /if \(!force && !supportChallengeOfferDue\(state, config\)\
 assert.doesNotMatch(source, /getRewardPreviewChallenge\(candidate\)/,
   'PATROL and EXCURSION have no way around the cadence');
 assert.equal(source.match(/finishActiveChallenge\(\);/g)?.length, 2,
-  'A race challenge and HOW TO PLAY finish the same way, starting the count again');
+  'A race challenge and discovery finish the same way, starting the count again');
 assert.match(source, /trigger\.hidden = !challenge \|\| completionShowing;/,
   'A new challenge\'s button waits while Home shows the last one\'s completion');
 
@@ -234,7 +233,7 @@ assert.match(source, /getRewardPreviewChallenge\(active\) && rewardPreviewRetire
 
 // Exercise the real preview lifecycle without any storage adapter: borrowing a
 // locked reward must never require a write to achievement or selection storage.
-for (const challenge of [PATROL_CHALLENGE, EXCURSION_CHALLENGE]) {
+for (const challenge of [PATROL_CHALLENGE, EXCURSION_CHALLENGE, WINTER_CHALLENGE]) {
   const normal = { trackId: 'countryside', vehicleId: 'sedan', vehicleColor: '#123456', vehicleSecondaryColor: '#abcdef' };
   const raceState = { ...normal, running: false };
   const storageBefore = [...memory];

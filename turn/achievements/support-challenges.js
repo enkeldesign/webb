@@ -1,8 +1,3 @@
-import {
-  HOW_TO_PLAY_DISCLOSURE_IDS,
-  HOW_TO_PLAY_DISCLOSURE_OPENED_EVENT,
-  LEARN_TO_PLAY_ACHIEVEMENT_ID
-} from './learning-progress.js?revision=r1-learning-achievements';
 import { TRACK_IDS, TRACK_NAMES, VEHICLE_NAMES } from './catalog.js';
 import {
   isTrackUnlocked,
@@ -12,7 +7,7 @@ import {
 } from '../progression/trophy-road.js';
 import { completeTrackOrder, getTrackStorageRevision } from '../tracks/definitions.js';
 import { storedReplayFrameCount } from '../race/replay-codec.js';
-import { PATROL_CHALLENGE, EXCURSION_CHALLENGE, getRewardPreviewChallenge } from '../race/reward-preview.js';
+import { PATROL_CHALLENGE, EXCURSION_CHALLENGE, WINTER_CHALLENGE, getRewardPreviewChallenge } from '../race/reward-preview.js';
 import { sessionPolicy } from '../race/session-policy.js';
 
 export const SUPPORT_CHALLENGE_STORAGE_KEY = 'turn-support-challenges-v1';
@@ -20,6 +15,10 @@ export const SUPPORT_CHALLENGE_CONFIG_CACHE_KEY = 'turn-support-challenge-config
 export const SUPPORT_CHALLENGE_CONFIG_URL = '/turn/support-challenges.json';
 
 const STATE_VERSION = 1;
+const PREVIOUS_LEARNING_KEY = 'learning:how-to-play';
+const GETTING_STARTED = Object.freeze({
+  key: 'learning:getting-started', type: 'learning', trackId: '', vehicleId: '', sourceAchievementId: 'got-started'
+});
 const EXPERT_TRACKS_REWARD_ID = 'expert-tracks';
 const RIVAL_STORAGE_KEY = 'turn-personal-rivals-v1';
 const RIVAL_LIMIT = 4;
@@ -78,15 +77,9 @@ export function normalizeSupportChallengeConfig(value) {
       reward: positiveInteger(raw.winner?.reward, 25),
       cars: normalizeCars(raw.winner?.cars)
     }),
-    learning: Object.freeze({
-      enabled: raw.learning?.enabled === true,
-      title: typeof raw.learning?.title === 'string' && raw.learning.title.trim()
-        ? raw.learning.title.trim()
-        : 'DID YOU READ ALL OF IT?',
-      rewardPerPart: positiveInteger(raw.learning?.rewardPerPart, 5),
-      description: typeof raw.learning?.description === 'string' && raw.learning.description.trim()
-        ? raw.learning.description.trim()
-        : 'Open every part of HOW TO PLAY.'
+    gettingStarted: Object.freeze({
+      enabled: (raw.gettingStarted?.enabled ?? raw.learning?.enabled) === true,
+      reward: positiveInteger(raw.gettingStarted?.reward, 25)
     }),
     patrol: Object.freeze({
       // Older cached rules still receive the new fixed challenge offline.
@@ -96,6 +89,10 @@ export function normalizeSupportChallengeConfig(value) {
     excursion: Object.freeze({
       enabled: raw.excursion?.enabled !== false,
       reward: positiveInteger(raw.excursion?.reward, 25)
+    }),
+    winter: Object.freeze({
+      enabled: raw.winter?.enabled !== false,
+      reward: positiveInteger(raw.winter?.reward, 25)
     }),
     safety: Object.freeze({
       enabled: raw.safety?.enabled === true,
@@ -173,15 +170,16 @@ export function normalizeSupportChallengeState(value) {
         vehicleId: typeof value.active.vehicleId === 'string' ? value.active.vehicleId : '',
         sourceAchievementId: typeof value.active.sourceAchievementId === 'string'
           ? value.active.sourceAchievementId
-          : '',
-        baselineParts: stringArray(value.active.baselineParts)
+          : ''
       }
     : null;
   return {
     version: STATE_VERSION,
     dryValidLaps: Math.max(0, Math.floor(Number(value.dryValidLaps) || 0)),
     lapsSinceChallengeProgress: Math.max(0, Math.floor(Number(value.lapsSinceChallengeProgress) || 0)),
-    active,
+    // Replace a pending reading prompt in place. Keep completed history and all
+    // previously awarded reading bonuses, including partial progress.
+    active: active?.key === PREVIOUS_LEARNING_KEY ? { ...GETTING_STARTED } : active,
     seenActiveKey: typeof value.seenActiveKey === 'string' ? value.seenActiveKey : '',
     completed: stringArray(value.completed),
     skipped: stringArray(value.skipped)
@@ -251,7 +249,6 @@ function sourceAchievementId(type, trackId) {
   if (type === 'winner') return `${trackId}-winner`;
   if (type === 'safety') return `${trackId}-safety`;
   if (type === 'drift') return `${trackId}-drift-score`;
-  if (type === 'learning') return LEARN_TO_PLAY_ACHIEVEMENT_ID;
   return '';
 }
 
@@ -279,21 +276,6 @@ function trackCandidate(type, trackId, config, achievements, storage, runtime) {
   });
 }
 
-function learningCandidate(config, achievements) {
-  if (!config.learning.enabled || achievements.store.isUnlocked(LEARN_TO_PLAY_ACHIEVEMENT_ID)) return null;
-  const opened = achievements.store.state.progress?.howToPlayDisclosures || [];
-  if (HOW_TO_PLAY_DISCLOSURE_IDS.every((id) => opened.includes(id))) return null;
-  return Object.freeze({
-    key: 'learning:how-to-play',
-    type: 'learning',
-    trackId: '',
-    vehicleId: '',
-    sourceAchievementId: LEARN_TO_PLAY_ACHIEVEMENT_ID,
-    target: HOW_TO_PLAY_DISCLOSURE_IDS.length,
-    reward: config.learning.rewardPerPart
-  });
-}
-
 export function selectSupportChallenge({
   config,
   achievements,
@@ -305,19 +287,21 @@ export function selectSupportChallenge({
 }) {
   if (!config?.enabled || !achievements?.store) return null;
   const blocked = new Set(stringArray(excluded));
-  const learning = learningCandidate(config, achievements);
   // An existing procedural challenge survives an upgrade, but its reroll must
   // not select another procedural challenge ahead of the pending fixed sequence.
-  if (learning && !blocked.has(learning.key)) return includeFixed ? learning : null;
-  const previewOffered = !rewardPreviewRetired(achievements);
-  if (previewOffered && config.patrol.enabled && !blocked.has(PATROL_CHALLENGE.key)) {
-    return includeFixed ? { ...PATROL_CHALLENGE, reward: config.patrol.reward } : null;
+  if (config.gettingStarted.enabled && !blocked.has(PREVIOUS_LEARNING_KEY) && !blocked.has(GETTING_STARTED.key)
+    && !achievements.store.isUnlocked(GETTING_STARTED.sourceAchievementId)) {
+    return includeFixed ? { ...GETTING_STARTED, reward: config.gettingStarted.reward } : null;
   }
-  // The first procedural challenge occupies slot three. Rerolls replace that
-  // challenge; they do not complete the slot or put EXCURSION in the reroll pool.
-  const proceduralCompleted = stringArray(completed).some((key) => /^(winner|safety|drift):/.test(key));
-  if (previewOffered && config.excursion.enabled && proceduralCompleted && !blocked.has(EXCURSION_CHALLENGE.key)) {
-    return includeFixed ? { ...EXCURSION_CHALLENGE, reward: config.excursion.reward } : null;
+  const previewOffered = !rewardPreviewRetired(achievements);
+  // One ordinary challenge between expert previews. Rerolls never advance the sequence.
+  if (previewOffered) {
+    const finished = stringArray(completed).filter((key) => /^(winner|safety|drift):/.test(key)).length;
+    const previews = [PATROL_CHALLENGE, EXCURSION_CHALLENGE, WINTER_CHALLENGE];
+    for (const [index, preview] of previews.entries()) {
+      if (finished < index || !config[preview.type].enabled || blocked.has(preview.key)) continue;
+      return includeFixed ? { ...preview, reward: config[preview.type].reward } : null;
+    }
   }
   if (achievements.store.trophyTotal() >= config.stopAtTrophies) return null;
   const tracks = completeTrackOrder(config.trackOrder, TRACK_IDS);
@@ -332,8 +316,7 @@ export function selectSupportChallenge({
   return null;
 }
 
-// One cadence for every challenge, fixed (DID YOU READ ALL OF IT?, PATROL, EXCURSION) or
-// procedural (#1218): fixed ones keep their place in the order, but none is offered
+// One cadence for every challenge (#1218). Fixed ones keep their place, but none is offered
 // until the player has driven enough valid laps without earning a trophy. Finishing a
 // challenge starts that count again, so no challenge follows another straight away.
 export function supportChallengeOfferDue(state, config) {
@@ -341,8 +324,7 @@ export function supportChallengeOfferDue(state, config) {
     && Math.floor(Number(state?.dryValidLaps) || 0) >= config.offerAfterValidLapsWithoutTrophy;
 }
 
-// PATROL and EXCURSION preview the EXPERT TRACKS reward. Once it is unlocked there is
-// nothing left to preview, so neither is offered and an active one is withdrawn.
+// Expert previews retire together when EXPERT TRACKS unlocks.
 function rewardPreviewRetired(achievements) {
   return achievements.store.isRewardUnlocked(EXPERT_TRACKS_REWARD_ID);
 }
@@ -366,7 +348,7 @@ function formatTime(seconds) {
 
 function activeChallengeIsConfigured(active, config) {
   if (!active) return false;
-  if (active.type === 'learning') return config.learning.enabled;
+  if (active.type === 'learning') return active.key === GETTING_STARTED.key && config.gettingStarted.enabled;
   if (getRewardPreviewChallenge(active)) return config[active.type].enabled;
   const section = config[active.type];
   if (!section?.enabled) return false;
@@ -376,10 +358,11 @@ function activeChallengeIsConfigured(active, config) {
   return active.type === 'winner';
 }
 
-function challengePresentation(active, config, achievements) {
+function challengePresentation(active, config) {
   if (!active) return null;
-  if (getRewardPreviewChallenge(active)) {
-    const title = active.type.toUpperCase();
+  const preview = getRewardPreviewChallenge(active);
+  if (preview) {
+    const title = preview.title || active.type.toUpperCase();
     const track = trackName(active.trackId).toUpperCase();
     const car = vehicleName(active.vehicleId).toUpperCase();
     return {
@@ -387,20 +370,18 @@ function challengePresentation(active, config, achievements) {
       eyebrow: 'REWARD PREVIEW',
       reward: `+${config[active.type].reward} TROPHIES`,
       objective: `Complete one valid lap of ${track} using the ${car}.`,
-      explanation: `Try ${track} and the ${car} before you unlock them for normal play. This temporary preview ends after two completed laps and earns no records or achievements. Leave whenever you like; if you haven’t completed a valid lap, you can try again.`,
+      explanation: `This temporary preview ends after two completed laps. You earn no records or achievements. Leave before a valid lap and you can try again.`,
       startLabel: `START ${title}`
     };
   }
   if (active.type === 'learning') {
-    const opened = achievements.store.state.progress?.howToPlayDisclosures || [];
-    const count = HOW_TO_PLAY_DISCLOSURE_IDS.filter((id) => opened.includes(id)).length;
     return {
-      title: config.learning.title,
-      eyebrow: 'HOW TO PLAY',
-      reward: `+${config.learning.rewardPerPart} EACH`,
-      objective: `${config.learning.description} Each new part you open while this challenge is active earns ${config.learning.rewardPerPart} trophies.`,
-      explanation: `${count} of ${HOW_TO_PLAY_DISCLOSURE_IDS.length} parts opened.`,
-      startLabel: 'OPEN HOW TO PLAY'
+      title: 'FIND YOUR NEXT GOAL',
+      eyebrow: 'ACHIEVEMENTS',
+      reward: `+${config.gettingStarted.reward} TROPHIES`,
+      objective: 'Open ACHIEVEMENTS and select GETTING STARTED under GOALS.',
+      explanation: 'Each goal tells you what to try and how many trophies you can earn.',
+      startLabel: 'OPEN ACHIEVEMENTS'
     };
   }
 
@@ -513,9 +494,16 @@ function installStyles() {
       box-shadow: 7.5px 7.5px 0 var(--turn-shadow-color);
     }
     .turn-support-challenge-dialog::backdrop { background: rgb(8 9 10 / .65); }
-    .turn-support-challenge-card { padding: clamp(15px, 4vw, 24px); }
+    .turn-support-challenge-card {
+      box-sizing: border-box;
+      max-height: calc(100dvh - 21px);
+      overflow: auto;
+      overflow-wrap: anywhere;
+      padding: clamp(15px, 4vmin, 24px);
+    }
     .turn-support-challenge-topline {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       gap: 10.5px;
       align-items: start;
@@ -551,7 +539,9 @@ function installStyles() {
       margin-top: 18px;
     }
     .turn-support-challenge-actions button {
-      min-height: 36px;
+      min-height: var(--turn-target-min);
+      max-width: 100%;
+      white-space: normal;
       padding: 6px 12px;
       border: 4px solid var(--turn-outline);
       border-radius: 749.25px;
@@ -671,9 +661,8 @@ export async function installSupportChallenges({
   const state = loadSupportState(storage);
   const home = document.querySelector('.m8-home');
   const pitch = home?.querySelector('.m8-home-pitch');
-  const howButton = home?.querySelector('.m8-how-button');
   const raceButton = home?.querySelector('.m8-track-continue');
-  if (!home || !pitch || !howButton || !raceButton) return null;
+  if (!home || !pitch || !achievements.homeTrigger || !raceButton) return null;
 
   const trigger = makeTrigger();
   pitch.appendChild(trigger);
@@ -751,7 +740,7 @@ export async function installSupportChallenges({
       return;
     }
 
-    const presentation = challengePresentation(challenge, config, achievements);
+    const presentation = challengePresentation(challenge, config);
     if (!presentation) return;
     const reroll = rerollAvailable();
     const isNew = state.seenActiveKey !== challenge.key;
@@ -792,21 +781,6 @@ export async function installSupportChallenges({
     }, 3200);
   }
 
-  function grantBonus(id, trophies, context, { label = 'CHALLENGE COMPLETE', title = '' } = {}) {
-    const bonus = achievements.grantBonus?.(id, trophies, context, { rewardDelay: 3900 });
-    if (!bonus) return null;
-    state.dryValidLaps = 0;
-    state.lapsSinceChallengeProgress = 0;
-    save();
-    // Wait for every listener on this lap/learning event to finish awarding.
-    // The runtime then pairs this cue with any achievement from the same event.
-    queueMicrotask(() => achievements.queueSupportFeedback(() => {
-      if (label === 'CHALLENGE COMPLETE' && document.body.classList.contains('turn-home-open')) return;
-      showBonusToast(label, title || `+${bonus.trophies} 🏆`);
-    }));
-    return bonus;
-  }
-
   // A challenge is done: it joins the history and the cadence starts again (#1218).
   function finishActiveChallenge() {
     const active = state.active;
@@ -824,10 +798,7 @@ export async function installSupportChallenges({
       type: candidate.type,
       trackId: candidate.trackId,
       vehicleId: candidate.vehicleId,
-      sourceAchievementId: candidate.sourceAchievementId,
-      baselineParts: candidate.type === 'learning'
-        ? [...(achievements.store.state.progress?.howToPlayDisclosures || [])]
-        : []
+      sourceAchievementId: candidate.sourceAchievementId
     };
     state.lapsSinceChallengeProgress = 0;
     state.seenActiveKey = '';
@@ -899,9 +870,11 @@ export async function installSupportChallenges({
       vehicleId: active.vehicleId,
       reason: `support-${active.type}`
     };
-    const granted = grantBonus(`support:${active.key}`, reward, context, {
-      title: `+${reward} 🏆`
-    });
+    const granted = achievements.grantBonus(`support:${active.key}`, reward, context, { rewardDelay: 3900 });
+    // Pair the cue with any achievement from the same lap after all listeners have awarded.
+    if (granted) queueMicrotask(() => achievements.queueSupportFeedback(() => {
+      if (!document.body.classList.contains('turn-home-open')) showBonusToast('CHALLENGE COMPLETE', `+${reward} 🏆`);
+    }));
     if (!granted && !achievements.store.hasBonus?.(`support:${active.key}`)) return false;
     finishActiveChallenge();
     save();
@@ -955,7 +928,14 @@ export async function installSupportChallenges({
     }
     closeChallenge({ restoreFocus: false });
     if (active.type === 'learning') {
-      howButton.click();
+      achievements.homeTrigger.click();
+      // Let the shared dialog heading focus run first, then take both the
+      // viewport and the reading position to GOALS, just as the skip link does.
+      requestAnimationFrame(() => {
+        if (achievements.dialog.open && state.active?.key === GETTING_STARTED.key) {
+          achievements.dialog.querySelector('.turn-achievements-jump').click();
+        }
+      });
       return;
     }
     const card = home.querySelector(`.roadbook-card[data-track-id="${active.trackId}"]`);
@@ -1019,33 +999,20 @@ export async function installSupportChallenges({
     if (!state.active) scheduleChallengeSelection();
   });
 
-  window.addEventListener(HOW_TO_PLAY_DISCLOSURE_OPENED_EVENT, (event) => {
-    const active = state.active;
-    const partId = event.detail?.disclosureId;
-    if (active?.type !== 'learning' || !HOW_TO_PLAY_DISCLOSURE_IDS.includes(partId)) return;
-
-    if (!active.baselineParts?.includes(partId)) {
-      const reward = config.learning.rewardPerPart;
-      const bonusId = `support:how-to-play:${partId}`;
-      const granted = grantBonus(bonusId, reward, {
-        reason: 'support-how-to-play'
-      }, {
-        label: 'HOW TO PLAY',
-        title: `+${reward} 🏆`
-      });
-      if (granted) state.lapsSinceChallengeProgress = 0;
-    }
-
-    const opened = achievements.store.state.progress?.howToPlayDisclosures || [];
-    if (
-      achievements.store.isUnlocked(LEARN_TO_PLAY_ACHIEVEMENT_ID)
-      || HOW_TO_PLAY_DISCLOSURE_IDS.every((id) => opened.includes(id))
-    ) {
-      finishActiveChallenge();
-    }
+  // Discover the filter itself. Opening the sheet or reading HOW TO PLAY never pays.
+  // Show the result in the open dialog, where it is visible and announced.
+  const discovery = achievements.dialog.querySelector('.turn-achievements-discovery');
+  achievements.dialog.addEventListener('close', () => { discovery.textContent = ''; });
+  achievements.dialog.addEventListener('click', (event) => {
+    if (!achievements.dialog.open || state.active?.key !== GETTING_STARTED.key
+      || !event.target.closest('[data-achievement-filter="onboarding"][aria-pressed="true"]')) return;
+    const id = `support:${GETTING_STARTED.key}`;
+    const bonus = achievements.grantBonus(id, config.gettingStarted.reward, { reason: 'support-getting-started' });
+    if (!bonus && !achievements.store.hasBonus(id)) return;
+    finishActiveChallenge();
     save();
     render();
-    if (!state.active) scheduleChallengeSelection();
+    if (bonus) discovery.textContent = `Challenge complete! +${bonus.trophies} trophies`;
   });
 
   window.addEventListener('turn:support-home-feedback-started', () => {

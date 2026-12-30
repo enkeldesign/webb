@@ -2,6 +2,6 @@ export { CHANGELOG, DEVELOPMENT_HISTORY } from './about-history.js';
 
 // Release identity is generated from release.json; editorial dates stay fixed.
 export const CURRENT_RELEASE = Object.freeze({
-  version: '1.53.5',
-  build: '2026.12.29-r535'
+  version: '1.54.0',
+  build: '2026.12.30-r536'
 });
