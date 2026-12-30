@@ -270,16 +270,16 @@ assert.deepEqual(
   [
     ['countryside', 10],
     ['cliffside', 12],
-    ['lowlands', 15],
+    ['lowlands', 12],
     ['airport', 14],
     ['beachfront', 22],
-    ['savanna', 23],
+    ['savanna', 20],
     ['harbor', 22],
     ['dead-canyon', 32],
-    ['caldera', 35],
+    ['caldera', 32],
     ['midnight-city', 48],
     ['mountain', 46],
-    ['polaris', 54]
+    ['polaris', 46]
   ]
 );
 assert.equal(byId('midnight-sprint')?.description, 'Finish Midnight City in under 48 seconds.');

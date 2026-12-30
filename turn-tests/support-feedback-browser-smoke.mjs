@@ -5,8 +5,6 @@ import { chromium, webkit } from 'playwright';
 const TARGET = process.env.TURN_SUPPORT_FEEDBACK_URL || 'http://127.0.0.1:8000/';
 const rules = JSON.parse(await fs.readFile(new URL('../turn/support-challenges.json', import.meta.url), 'utf8'));
 const GAP = rules.offerAfterValidLapsWithoutTrophy;
-const HOW_TO_PLAY_PARTS = ['turn-device-to-steer', 'drive-with-one-thumb', 'build-and-use-overcharge',
-  'choose-track-and-car', 'drive-by-ear-sounds'];
 const entry = await fs.readFile(new URL('../turn/index.html', import.meta.url), 'utf8');
 const importMap = entry.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1];
 const fixture = `<!doctype html><html class="turn-home-ready"><head>
@@ -268,21 +266,26 @@ for (const [name, browserType] of [['Chromium', chromium], ['WebKit', webkit]]) 
       assert.deepEqual(state.replay.pending, []);
       await paired.close();
     }
-    // #1218: every challenge, PATROL and EXCURSION included, waits for the same run of
-    // valid laps without a trophy after the one before it ends. Driven through the real
-    // runtime: HOW TO PLAY's parts, then laps, previews and a procedural challenge.
-    const reading = { key: 'learning:how-to-play', type: 'learning', trackId: '', vehicleId: '',
-      sourceAchievementId: 'learn-to-play', baselineParts: [] };
-    const cadence = await setup(browser, { support: { version: 1, dryValidLaps: GAP, lapsSinceChallengeProgress: 0,
-      active: reading, seenActiveKey: reading.key, completed: [], skipped: [] } });
+    // #1218: each challenge waits for the same run of valid laps without a trophy.
+    const cadence = await setup(browser, { home: true, support: { version: 1, dryValidLaps: GAP, lapsSinceChallengeProgress: 0,
+      active: null, seenActiveKey: '', completed: [], skipped: [] } });
     const normal = { trackId: 'countryside', vehicleId: 'sedan-sports', rewardPreview: null };
-    await cadence.page.evaluate((parts) => {
-      for (const disclosureId of parts) {
-        window.dispatchEvent(new CustomEvent('turn:how-to-play-disclosure-opened', { detail: { disclosureId } }));
-      }
-    }, HOW_TO_PLAY_PARTS);
-    assert.ok((await snapshot(cadence.page)).completed.includes(reading.key), 'Opening every part ends DID YOU READ ALL OF IT?');
-    assert.equal(await offered(cadence.page), null, `${name}: PATROL does not follow DID YOU READ ALL OF IT? straight away`);
+    await offered(cadence.page);
+    await cadence.page.evaluate(() => {
+      const challenge = globalThis.__turnSupportChallenges;
+      challenge.trigger.click();
+      challenge.dialog.querySelector('[data-support-start]').click();
+    });
+    await cadence.page.clock.runFor(32);
+    assert.equal(await cadence.page.evaluate(() => document.activeElement.matches('.turn-achievements-goals')), true);
+    assert.equal((await snapshot(cadence.page)).completed.length, 0, 'Opening GOALS alone does not award the challenge');
+    await cadence.page.evaluate(() => {
+      globalThis.__turnAchievements.dialog.querySelector('[data-achievement-filter="onboarding"]').click();
+      globalThis.__turnAchievements.close();
+    });
+    await showHome(cadence.page, false);
+    assert.ok((await snapshot(cadence.page)).completed.includes('learning:getting-started'), 'Choosing the filter completes discovery');
+    assert.equal(await offered(cadence.page), null, `${name}: PATROL does not follow discovery straight away`);
     assert.equal(await lapsUntilOffered(cadence.page), GAP, `PATROL waits ${GAP} valid laps`);
     assert.equal((await offered(cadence.page)).key, 'patrol:midnight-city');
     await race(cadence.page, { trackId: 'midnight-city', vehicleId: 'police', rewardPreview: { key: 'patrol:midnight-city' } });

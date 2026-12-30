@@ -21,7 +21,7 @@ async function runPreview(challenge) {
     // Returning players have resolved earlier challenges, but have no trophies
     // unlocking these rewards. Existing history must survive the upgrade. They have
     // driven the laps without a trophy that offer the next challenge, as every
-    // challenge waits for them, PATROL and EXCURSION too (#1218).
+    // challenge waits for them, expert previews too (#1218).
     localStorage.setItem('turn-support-challenges-v1', JSON.stringify({
       version: 1, completed: completed.filter((key) => key !== previousChallenge?.key),
       skipped: ['winner:airport'], active: previousChallenge || null, dryValidLaps: gap
@@ -83,12 +83,13 @@ async function runPreview(challenge) {
     await page.evaluate(async (valid) => {
       const map = JSON.parse(document.querySelector('[type="importmap"]').textContent).imports;
       const { raceNow } = await import(map['/turn/race/race-clock.js']);
-      const { LAP_CHECKPOINTS, MOUNTAIN_LONG_CHECKPOINTS } = await import('/turn/race/lap-system.js?build=20260720-r19');
+      const { LAP_CHECKPOINTS, MOUNTAIN_LONG_CHECKPOINTS, POLARIS_CHECKPOINTS } = await import('/turn/race/lap-system.js?build=20260720-r19');
       const { state, samples } = globalThis.__turnRuntime;
       const start = samples[0];
       state.lapActive = true;
       state.lapStartedAt = raceNow() - 90_000;
-      state.lapCheckpointIndex = (state.trackId === 'mountain' ? MOUNTAIN_LONG_CHECKPOINTS : LAP_CHECKPOINTS).length;
+      const gates = { mountain: MOUNTAIN_LONG_CHECKPOINTS, polaris: POLARIS_CHECKPOINTS };
+      state.lapCheckpointIndex = (gates[state.trackId] || LAP_CHECKPOINTS).length;
       state.lapInvalid = false;
       state.position.copy(start.point).addScaledVector(start.tangent, -1);
       state.lapPreviousPosition = { x: state.position.x, z: state.position.z };
@@ -204,6 +205,11 @@ try {
     objective: 'Complete one valid lap of MOUNTAIN using the MONSTER TRUCK.',
     completed: ['learning:how-to-play', 'patrol:midnight-city', 'safety:countryside'],
     previousChallenge: { key: 'safety:countryside', type: 'safety', trackId: 'countryside', vehicleId: 'convertible', sourceAchievementId: 'countryside-safety' }
+  });
+  await runPreview({
+    key: 'winter:polaris', type: 'winter', trackId: 'polaris', vehicleId: 'toy-racer', title: 'WINTER DRIVING TEST',
+    objective: 'Complete one valid lap of POLARIS using the RALLY RACER.',
+    completed: ['learning:getting-started', 'patrol:midnight-city', 'safety:countryside', 'excursion:mountain', 'safety:cliffside']
   });
 } finally {
   await browser.close();

@@ -18,8 +18,18 @@ export const EXCURSION_CHALLENGE = Object.freeze({
   maxCompletedLaps: 2
 });
 
+export const WINTER_CHALLENGE = Object.freeze({
+  key: 'winter:polaris',
+  type: 'winter',
+  title: 'WINTER DRIVING TEST',
+  trackId: 'polaris',
+  vehicleId: 'toy-racer',
+  sourceAchievementId: '',
+  maxCompletedLaps: 2
+});
+
 export function getRewardPreviewChallenge(active) {
-  return [PATROL_CHALLENGE, EXCURSION_CHALLENGE].find(
+  return [PATROL_CHALLENGE, EXCURSION_CHALLENGE, WINTER_CHALLENGE].find(
     (challenge) => challenge.key === active?.key && challenge.type === active?.type
   );
 }

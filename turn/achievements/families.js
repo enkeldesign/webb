@@ -49,28 +49,28 @@ export function syncAchievementFamilies(list, { revealMatches = false } = {}) {
   }
 }
 
-// A completed collection's parts (#984): a quiet line at the foot of the master card,
-// not a second card. "✓ 8 SPRINT  SHOW ⌄": what is there, then whether it shows.
-// The underlined word carries the state; the chevron only supports it.
-export function achievementFamilyDisclosureMarkup({ masterId, title, label, count, expanded, controls }) {
-  return `<button type="button" class="turn-achievement-disclosure" data-achievement-disclosure="${masterId}" data-family-count="${count}" data-family-label="${label}" data-family-title="${title}" aria-expanded="${expanded}" aria-controls="${controls}" aria-label="${disclosureName(title, count, expanded)}">`
-    + `<span class="turn-achievement-disclosure-parts"><span aria-hidden="true">✓</span> ${count} ${label}</span>`
+// A master can stay earned when a new track adds another goal. Only mark the
+// collection complete when both the master and every current child are earned.
+export function achievementFamilyDisclosureMarkup({ masterId, title, label, count, complete, expanded, controls }) {
+  const parts = `${count} ${complete ? 'completed ' : ''}achievements`;
+  return `<button type="button" class="turn-achievement-disclosure" data-achievement-disclosure="${masterId}" data-family-parts="${parts}" data-family-title="${title}" aria-expanded="${expanded}" aria-controls="${controls}" aria-label="${disclosureName(title, parts, expanded)}">`
+    + `<span class="turn-achievement-disclosure-parts">${complete ? '<span aria-hidden="true">✓</span> ' : ''}${count} ${label}</span>`
     + `<span class="turn-achievement-disclosure-state">${expanded ? 'Hide' : 'Show'}</span></button>`;
 }
 
-function disclosureName(title, count, expanded) {
-  return `${title}: ${expanded ? 'Hide' : 'Show'} ${count} completed achievements`;
+function disclosureName(title, parts, expanded) {
+  return `${title}: ${expanded ? 'Hide' : 'Show'} ${parts}`;
 }
 
 export function setAchievementFamilyExpanded(button, expanded) {
   button.setAttribute('aria-expanded', String(expanded));
   const state = button.querySelector('.turn-achievement-disclosure-state');
   if (state) state.textContent = expanded ? 'Hide' : 'Show';
-  button.setAttribute('aria-label', disclosureName(button.dataset.familyTitle, button.dataset.familyCount, expanded));
+  button.setAttribute('aria-label', disclosureName(button.dataset.familyTitle, button.dataset.familyParts, expanded));
 }
 
 export function revealAchievementFamily(card) {
-  const group = card.closest('[data-achievement-family]');
+  const group = card.closest('.turn-achievement-children')?.closest('[data-achievement-family]');
   const button = group?.querySelector('[data-achievement-disclosure]');
   if (!button) return;
   setAchievementFamilyExpanded(button, true);

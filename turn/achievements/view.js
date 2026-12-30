@@ -15,6 +15,7 @@ import {
   achievementGroups,
   completedAchievementFamily,
   achievementFamilyDisclosureMarkup,
+  revealAchievementFamily,
   setAchievementFamilyExpanded,
   syncAchievementFamilies
 } from './families.js';
@@ -341,6 +342,7 @@ function createDialog() {
         <div class="turn-achievements-filters" aria-label="Achievement filters">
           ${filterButtons([['all', 'ALL'], ['onboarding', 'GETTING STARTED'], ['time-trials', 'TIME TRIALS'], ['scoring', 'SCORING'], ['unlocked', 'UNLOCKED']], 'data-achievement-filter')}
         </div>
+        <p class="turn-achievements-discovery" role="status"></p>
         <p class="turn-achievements-empty" role="status"></p>
         <div class="turn-achievements-list"></div>
       </div>
@@ -703,17 +705,15 @@ export function createAchievementView({ store, session, utilityGroup }) {
     const focusedFamily = document.activeElement?.dataset?.achievementDisclosure;
     list.innerHTML = achievementGroups(ACHIEVEMENTS).map(({ master, children, family }) => {
       if (!family) return achievementCard(master, store, session);
-      const collapsible = completedAchievementFamily(family, store.isUnlocked);
       const expanded = expandedFamilies.has(master.id);
       const childGroupId = `turn-achievement-family-${master.id}`;
-      const disclosure = collapsible
-        ? achievementFamilyDisclosureMarkup({
-          masterId: master.id, title: master.title, label: family.label, count: children.length, expanded, controls: childGroupId
-        })
-        : '';
+      const disclosure = achievementFamilyDisclosureMarkup({
+        masterId: master.id, title: master.title, label: family.label, count: children.length,
+        complete: completedAchievementFamily(family, store.isUnlocked), expanded, controls: childGroupId
+      });
       return `<div class="turn-achievement-family" data-achievement-family="${master.id}">
         ${achievementCard(master, store, session, disclosure)}
-        <div class="turn-achievement-children" id="${childGroupId}"${collapsible && !expanded ? ' hidden' : ''}>
+        <div class="turn-achievement-children" id="${childGroupId}"${expanded ? '' : ' hidden'}>
           ${children.map((child) => achievementCard(child, store, session)).join('')}
         </div>
       </div>`;
@@ -750,6 +750,7 @@ export function createAchievementView({ store, session, utilityGroup }) {
   // With a rewardId, it opens on that Trophy Road reward with its details showing.
   function open(trigger, { trackId = '', achievementId = '', rewardId = '' } = {}) {
     returnFocus = trigger;
+    expandedFamilies.clear();
     closeTrophyRoadDetail({ restoreFocus: false });
     const reward = rewardId ? getTrophyRoadReward(rewardId) : null;
     selectedRewardId = reward ? reward.id : initialRewardSelection(store);
@@ -775,6 +776,7 @@ export function createAchievementView({ store, session, utilityGroup }) {
       // After the filters have applied the scope, so the card is laid out.
       requestAnimationFrame(() => {
         if (!dialogIsOpen() || card.hidden) return;
+        if (!trackId) revealAchievementFamily(card);
         card.tabIndex = -1;
         card.scrollIntoView({ block: 'center' });
         card.focus({ preventScroll: true });

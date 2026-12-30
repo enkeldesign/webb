@@ -1080,6 +1080,15 @@ export function createDrivePadDemo(kind, documentRef = globalThis.document) {
   return demo;
 }
 
+// Hold the replay pad on one action for a lesson or a reduced-motion illustration.
+export function setDrivePadPose(demo, action) {
+  const stack = demo.querySelector('.turn-demo-stack');
+  stack.dataset.thumb = action;
+  if (action === 'lock') stack.classList.add('is-drift-ready', 'is-drift-locking');
+  else if (action === 'reverse') stack.classList.add('is-brake-ready', 'is-reversing');
+  else stack.classList.add(`is-${action}-ready`);
+}
+
 // STEER: the device turns, then RECALIBRATE centres it.
 export function createSteerDemo(documentRef = globalThis.document) {
   const demo = demoElement('turn-demo-steer', documentRef);

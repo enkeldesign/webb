@@ -24,17 +24,19 @@
       "caldera": ["race", "sedan-sports", "suv", "race-future", "convertible"]
     }
   },
-  "learning": {
+  "gettingStarted": {
     "enabled": true,
-    "title": "DID YOU READ ALL OF IT?",
-    "rewardPerPart": 5,
-    "description": "Open every part of HOW TO PLAY."
+    "reward": 25
   },
   "patrol": {
     "enabled": true,
     "reward": 25
   },
   "excursion": {
+    "enabled": true,
+    "reward": 25
+  },
+  "winter": {
     "enabled": true,
     "reward": 25
   },
