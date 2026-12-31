@@ -1,4 +1,4 @@
-@import url('../design-semantic.css?build=20261230-r536');
+@import url('../design-semantic.css?build=20261231-r537');
 
 /* A single header for the profile, then the current road and goals. */
 .turn-achievements-dialog .turn-achievements-summary {
@@ -361,10 +361,6 @@
   filter: saturate(.28);
 }
 
-.turn-trophy-road-markers > li[data-trophy-reward-major="true"] .turn-trophy-road-marker {
-  border-width: var(--turn-border-default, 4px);
-}
-
 .turn-trophy-road-marker {
   position: relative;
   display: grid;
@@ -378,7 +374,7 @@
   min-width: 0;
   min-height: 48px;
   padding: 7px 3px 5px;
-  border: 3px solid var(--turn-outline);
+  border: var(--turn-border-default, 4px) solid var(--turn-outline);
   border-radius: 7.5px;
   background: var(--turn-surface-raised);
   color: var(--turn-text);
@@ -419,40 +415,12 @@
   mask: var(--turn-trophy-road-authored-source) center / contain no-repeat;
 }
 
-.turn-trophy-road-authored-icon.is-compact {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/compact.svg');
-}
-
-.turn-trophy-road-authored-icon.is-vintage-racer {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/vintage-racer.svg');
-}
-
 .turn-trophy-road-authored-icon.is-shift {
   --turn-trophy-road-authored-source: url('../assets/trophy-road/shift.svg');
 }
 
 .turn-trophy-road-authored-icon.is-perkulator {
   --turn-trophy-road-authored-source: url('../assets/trophy-road/perkulator.svg');
-}
-
-.turn-trophy-road-authored-icon.is-race-car {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/race-car.svg');
-}
-
-.turn-trophy-road-authored-icon.is-future-racer {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/future-racer.svg');
-}
-
-.turn-trophy-road-authored-icon.is-rally-racer {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/rally-racer.svg');
-}
-
-.turn-trophy-road-authored-icon.is-monster-truck {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/monster-truck.svg');
-}
-
-.turn-trophy-road-authored-icon.is-supercar {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/supercar.svg');
 }
 
 .turn-trophy-road-marker svg,
@@ -929,12 +897,8 @@
 
   .turn-trophy-road-marker {
     padding-inline: 1px;
-    border-width: 1.5px;
-    border-radius: 6.75px;
-  }
-
-  .turn-trophy-road-markers > li[data-trophy-reward-major="true"] .turn-trophy-road-marker {
     border-width: 2.25px;
+    border-radius: 6.75px;
   }
 
   .turn-trophy-road-marker > small {

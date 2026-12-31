@@ -6,6 +6,7 @@ import {
 import { activateTrack } from '/turn/tracks/track-manager.js?source=20260729-r118-m8';
 import { showTrackIntro } from '/turn/ui/track-intro.js?source=20260729-r118-m8';
 import { installRoadbook } from '/turn/roadbook/roadbook.js';
+import { raceSetup, rememberRace, restorableRace } from './race/last-race.js';
 import { createRewardPreviewSession } from './race/reward-preview.js';
 import { DRIFT_ATTACK_TUTORIAL, FLOW_TUTORIAL, TURN_TUTORIAL, createTutorialProgress } from './tutorial/tutorial-progress.js';
 import { createTutorialSession } from './tutorial/tutorial-session.js';
@@ -403,6 +404,7 @@ export async function installM8HomeNavigation() {
   let selectedTrackId = normalizeTrackId(loadTrackSelection());
   let setupPending = false;
   let pendingAccess = null;
+  let ordinaryRace = null;
   let lotWarmupPromise = null;
   let lotWarmupScheduled = false;
 
@@ -439,6 +441,7 @@ export async function installM8HomeNavigation() {
       selectedTrackId = normalizeTrackId(trackId);
     },
     onChooseCar: () => continueToTrack(),
+    onQuickStart: repeatRace,
     // The Track sheet's reset: the same steps as Settings, for the track shown.
     async onResetRivals(trackId) {
       await activateTrack(normalizeTrackId(trackId), runtime);
@@ -515,6 +518,8 @@ export async function installM8HomeNavigation() {
   }
 
   function showHome({ focus = false } = {}) {
+    ordinaryRace = null;
+    runtime.state.repeatedRace = null;
     intro.hidden = true;
     home.hidden = false;
     document.body.classList.add('turn-m8-active', 'turn-home-open');
@@ -625,14 +630,7 @@ export async function installM8HomeNavigation() {
         return false;
       }
 
-      // The track intro is already an intentional transition. Prepare the
-      // selected race car behind it instead of making the player wait twice.
-      await Promise.all([
-        raceSession.selectVehicle(selection),
-        showTrackIntro(trackId)
-      ]);
-      await raceSession.startGame(pendingAccess?.fullscreenPromise);
-      return true;
+      return await startOrdinaryRace(trackId, selection);
     } catch (error) {
       if (!garageOpened) {
         console.warn('TURN: the race setup could not load.', error);
@@ -650,6 +648,64 @@ export async function installM8HomeNavigation() {
         roadbook.setBusy('');
       }
       if (homeStatus.textContent === setupMessage) homeStatus.textContent = '';
+    }
+  }
+
+  // GARAGE, QUICK START and THIS VISIT share the start line and track intro.
+  async function startOrdinaryRace(trackId, selection, repeat = null) {
+    await Promise.all([
+      raceSession.selectVehicle(selection),
+      showTrackIntro(trackId)
+    ]);
+    if (repeat && !restorableRace(repeat)) throw new Error('This race setup is no longer available.');
+    const setup = repeat || raceSetup(trackId, selectedVehicle(runtime));
+    ordinaryRace = setup;
+    runtime.state.repeatedRace = repeat;
+    await raceSession.startGame(pendingAccess?.fullscreenPromise);
+    rememberRace(setup);
+    return true;
+  }
+
+  async function repeatRace(setup, summary = null) {
+    if (setupPending || runtime.state.running || rewardPreview.active || tutorialActive()) return false;
+    const repeat = restorableRace(setup);
+    if (!repeat) {
+      roadbook.sync();
+      homeStatus.textContent = 'This race setup is no longer available.';
+      return false;
+    }
+    const { trackId, selection } = repeat;
+    const track = TRACK_CATALOG.find((entry) => entry.id === trackId);
+    const message = `PREPARING ${track.name.toUpperCase()}…`;
+    setupPending = true;
+    try {
+      // iOS needs the motion/fullscreen request inside the original tap.
+      pendingAccess = await (loadSteeringMode() === STEERING_MODE.MOTION
+        ? raceSession.prepareMotionAccess()
+        : raceSession.prepareManualAccess());
+      if (summary && !summary.open) return false;
+      summary?.close('race-again');
+      homeStatus.textContent = message;
+      roadbook.setBusy(message);
+      await waitForHomePaint();
+      if (!restorableRace(repeat)) throw new Error('This race setup is no longer available.');
+      await activateTrack(trackId, runtime);
+      hideHome();
+      return await startOrdinaryRace(trackId, selection, repeat);
+    } catch (error) {
+      if (home.hidden) showHome({ focus: true });
+      if (motionPermissionWasDismissed(error)) {
+        window.dispatchEvent(new CustomEvent('turn:motion-permission-blocked'));
+      } else {
+        homeStatus.textContent = error instanceof Error ? error.message : 'The race could not start.';
+        if (restorableRace(repeat)) showSetupFailure();
+        else roadbook.sync();
+      }
+      return false;
+    } finally {
+      setupPending = false;
+      roadbook.setBusy('');
+      if (homeStatus.textContent === message) homeStatus.textContent = '';
     }
   }
 
@@ -816,6 +872,8 @@ export async function installM8HomeNavigation() {
     showHome,
     hideHome,
     continueToTrack,
+    repeatRace,
+    get currentRace() { return ordinaryRace; },
     startRewardPreview,
     startTutorial,
     tutorial: Object.freeze({

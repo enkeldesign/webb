@@ -65,6 +65,65 @@ html.turn-standalone .m8-home:has(.roadbook) {
   container-type: inline-size;
 }
 
+/* Use the track card's minimum height, including the short landscape variant.
+   At larger text sizes the names wrap in their own column, clear of the arrow. */
+.roadbook .roadbook-quick-start[hidden] {
+  display: none;
+}
+
+.roadbook .roadbook-quick-start {
+  grid-template-columns: minmax(0, 1fr) min(5rem, 19%);
+  margin: 14px 0;
+  font-weight: 900;
+  /* Keep Safari's automatic text inflation out of this card in both
+     orientations. The player's text size still scales the rem values. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.roadbook-quick-setup {
+  display: grid;
+  align-self: center;
+  padding: 5px 12px 5px 16px;
+  grid-template-columns: min(2rem, 15%) minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  gap: 2px 8px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* The shortcut spans the full row, even when tracks use two columns. */
+.roadbook-quick-setup .turn-pr-card-name {
+  grid-column: 1 / -1;
+  margin-bottom: 2px;
+  font-family: var(--turn-pr-font-brand);
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.roadbook-quick-car-name,
+.roadbook-quick-track-name {
+  font-family: var(--turn-pr-font-mono);
+  font-size: var(--turn-pr-type-spec);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+}
+
+.roadbook-quick-car,
+.roadbook-quick-track {
+  height: 1.25rem;
+}
+
+.roadbook-quick-start .turn-pr-button-arrow {
+  display: grid;
+  place-items: center;
+  background-image: var(--turn-map-grid);
+  background-size: 9px 9px;
+  font-size: 1.75rem;
+}
+
 .roadbook-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -172,6 +231,23 @@ html.turn-standalone .m8-home:has(.roadbook) {
 
   .roadbook .turn-pr-card {
     min-height: 5rem;
+  }
+
+  .roadbook .roadbook-quick-start {
+    margin: 6px 0;
+  }
+
+  .roadbook-quick-setup {
+    padding-block: 3px;
+  }
+
+  .roadbook-quick-setup .turn-pr-card-name {
+    margin-bottom: 0;
+  }
+
+  .roadbook-quick-car,
+  .roadbook-quick-track {
+    height: 1.1875rem;
   }
 
   .roadbook .turn-pr-card-body {

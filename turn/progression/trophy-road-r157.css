@@ -1,4 +1,4 @@
-@import url('./trophy-road.css?build=20261230-r536');
+@import url('./trophy-road.css?build=20261231-r537');
 
 /* Category fills for all steps and the expanded reward sheet. */
 :root {
@@ -48,18 +48,6 @@
   background: var(--turn-white);
   color: var(--turn-ink);
   pointer-events: none;
-}
-
-/* The 2300 reward uses Erik's supplied Supercar silhouette rather than the
-   temporary generic car drawing shipped with the first implementation. */
-.turn-trophy-road-marker[data-trophy-reward="supercar"] .turn-trophy-road-marker-icon {
-  background: currentColor;
-  -webkit-mask: url('../assets/trophy-road/supercar.svg') center / contain no-repeat;
-  mask: url('../assets/trophy-road/supercar.svg') center / contain no-repeat;
-}
-
-.turn-trophy-road-marker[data-trophy-reward="supercar"] .turn-trophy-road-marker-icon > svg {
-  display: none;
 }
 
 .turn-trophy-road-marker:is([data-trophy-reward-type="vehicle"], [data-trophy-reward-type="vehicle-pack"]).is-locked {

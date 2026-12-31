@@ -105,12 +105,13 @@ export const DEVELOPMENT_HISTORY = Object.freeze([
     "milestones": []
   },
   {
-    "period": "24–30 December",
+    "period": "24–31 December",
     "title": "Twelve places to race",
     "paragraphs": [
       "The lights over POLARIS, the Ferris wheel above PARK and the railway through MIDNIGHT CITY give each road a landmark you can recognise from the driver’s seat. With SAVANNA and CALDERA, there are now three tracks at each difficulty.",
       "The same landmarks help you find your way around ROADBOOK. Drive by Ear reads the bends from the racing line, so every new track has pace notes from the first lap.",
-      "With twelve tracks to choose from, the first challenge points you to GETTING STARTED. The tutorial and Wiki borrow the moving controls from HOW TO PLAY. Watch the thumb slide into LOCK while the race waits, then try it yourself."
+      "With twelve tracks to choose from, the first challenge points you to GETTING STARTED. The tutorial and Wiki borrow the moving controls from HOW TO PLAY. Watch the thumb slide into LOCK while the race waits, then try it yourself.",
+      "QUICK START keeps your last race handy while you browse. The small car drawings here and on TROPHY ROAD come from the same models you see in GARAGE."
     ],
     "milestones": []
   }
@@ -340,7 +341,7 @@ export const CHANGELOG = Object.freeze([
       ],
       [
         "THIS VISIT",
-        "See your laps, records and rewards while paused and after leaving a race, with a suggestion for what to try next."
+        "Check laps and records in PAUSE. Leave to see rewards and your next goal."
       ],
       [
         "Steering centred",
@@ -455,6 +456,12 @@ export const CHANGELOG = Object.freeze([
       ["WINTER DRIVING TEST", "Earn 25 trophies for a valid lap of POLARIS in the RALLY RACER."],
       ["FIND YOUR NEXT GOAL", "Discover GETTING STARTED in ACHIEVEMENTS."],
       ["Watch the controls", "Tutorials and the Wiki now show the HOW TO PLAY animations."]
+    ]
+  },
+  {
+    "date": "31 December 2026",
+    "entries": [
+      ["QUICK START", "Repeat your last race, paint and SHIFT included, from ROADBOOK or RACE AGAIN in THIS VISIT."]
     ]
   }
 ]);
