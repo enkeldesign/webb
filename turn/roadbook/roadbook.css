@@ -75,27 +75,40 @@ html.turn-standalone .m8-home:has(.roadbook) {
   grid-template-columns: minmax(0, 1fr) min(5rem, 19%);
   margin: 14px 0;
   font-weight: 900;
+  /* Keep Safari's automatic text inflation out of this card in both
+     orientations. The player's text size still scales the rem values. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .roadbook-quick-setup {
   display: grid;
   align-self: center;
   padding: 5px 12px 5px 16px;
-  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-columns: min(2rem, 15%) minmax(0, 1fr);
   align-items: center;
   min-width: 0;
   gap: 2px 8px;
-  font: 800 var(--turn-pr-type-spec)/1.15 var(--turn-pr-font-mono);
-  letter-spacing: 0.04em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
+/* The shortcut spans the full row, even when tracks use two columns. */
 .roadbook-quick-setup .turn-pr-card-name {
   grid-column: 1 / -1;
   margin-bottom: 2px;
   font-family: var(--turn-pr-font-brand);
+  font-size: 1.125rem;
   overflow-wrap: anywhere;
+}
+
+.roadbook-quick-car-name,
+.roadbook-quick-track-name {
+  font-family: var(--turn-pr-font-mono);
+  font-size: var(--turn-pr-type-spec);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
 }
 
 .roadbook-quick-car,
@@ -222,25 +235,14 @@ html.turn-standalone .m8-home:has(.roadbook) {
 
   .roadbook .roadbook-quick-start {
     margin: 6px 0;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
   }
 
   .roadbook-quick-setup {
     padding-block: 3px;
   }
 
-  /* The full-width shortcut spans both track columns. Keep its title
-     on the phone card scale instead of sizing it from the full row. */
-  .roadbook-quick-start .turn-pr-card-name {
-    font-size: 1.125rem;
+  .roadbook-quick-setup .turn-pr-card-name {
     margin-bottom: 0;
-  }
-
-  .roadbook-quick-car-name,
-  .roadbook-quick-track-name {
-    font-size: var(--turn-pr-type-spec);
-    line-height: 1.15;
   }
 
   .roadbook-quick-car,
