@@ -10,6 +10,8 @@ import { getStoredBestLap } from '/turn/race/rival-storage.js?source=20260729-r1
 import { formatRecordTime, trackGoals } from '/turn/roadbook/roadbook.js';
 import { getAchievement } from '/turn/achievements/catalog.js';
 import { getTrophyRoadReward } from '/turn/progression/trophy-road.js';
+import { getCarDefinition } from '../vehicle/catalog.js';
+import { restorableRace } from './last-race.js';
 
 const INSTALL_KEY = '__turnVisitSummary';
 // Trophy Road reward banners (a reward's reprise at ROADBOOK, or one that lands now)
@@ -47,6 +49,8 @@ export function installVisitSummary({ windowRef = window, documentRef = document
     const best = Number(getStoredBestLap(trackId)?.time);
     visit = {
       trackId,
+      carId: windowRef.__turnRuntime?.state?.vehicleId,
+      setup: windowRef.__turnNextHome?.currentRace,
       laps: 0,
       bestTime: null,
       previousBest: Number.isFinite(best) && best > 0 ? best : null,
@@ -91,18 +95,32 @@ export function installVisitSummary({ windowRef = window, documentRef = document
   dialog.setAttribute('aria-describedby', 'turnVisitSummarySpoken');
   dialog.innerHTML = `
     <article class="m8-dialog-card turn-dialog__surface">
-      <header class="m8-dialog-head turn-dialog__header">
-        <div><span>THIS VISIT</span><h2 id="turnVisitSummaryTitle" tabindex="-1">TRACK</h2></div>
+      <header class="turn-visit-summary-head">
+        <div class="m8-dialog-head turn-dialog__header">
+          <div><span>THIS VISIT</span></div>
+          <button class="turn-pr-close turn-visit-summary-close" type="button" aria-label="Close this visit"><span aria-hidden="true">×</span></button>
+        </div>
+        <h2 id="turnVisitSummaryTitle" tabindex="-1" autofocus>TRACK</h2>
+        <div class="turn-visit-summary-context">
+          <span class="turn-visit-summary-car"></span>
+          <dl><div class="turn-visit-summary-row"><dt>LAPS</dt><dd></dd></div></dl>
+        </div>
       </header>
       <p class="turn-sr-only" id="turnVisitSummarySpoken"></p>
       <div class="turn-visit-summary-body"></div>
       <div class="turn-visit-summary-actions turn-dialog__actions">
-        <button class="turn-visit-summary-close" type="button">CLOSE</button>
+        <button class="turn-pr-button is-primary turn-visit-summary-again" type="button">
+          <span class="turn-pr-button-label">RACE AGAIN</span><span class="turn-pr-button-arrow" aria-hidden="true">→</span>
+        </button>
       </div>
     </article>`;
   documentRef.body.appendChild(dialog);
   const title = dialog.querySelector('#turnVisitSummaryTitle');
   const body = dialog.querySelector('.turn-visit-summary-body');
+  const surface = dialog.querySelector('.turn-dialog__surface');
+  const car = dialog.querySelector('.turn-visit-summary-car');
+  const laps = dialog.querySelector('.turn-visit-summary-context dl');
+  const again = dialog.querySelector('.turn-visit-summary-again');
   const spokenLine = dialog.querySelector('#turnVisitSummarySpoken');
   let returnFocus = null;
 
@@ -114,7 +132,7 @@ export function installVisitSummary({ windowRef = window, documentRef = document
   }
 
   function sheetMarkup(summary) {
-    const rows = [row('LAPS', String(summary.laps))];
+    const rows = [];
     if (summary.bestTime) {
       const gain = improvement(summary);
       const mark = gain > 0 ? `NEW BEST −${seconds(gain)}` : !summary.previousBest ? 'NEW BEST' : '';
@@ -156,22 +174,44 @@ export function installVisitSummary({ windowRef = window, documentRef = document
   function showSheet(summary) {
     const track = TRACK_CATALOG.find((entry) => entry.id === summary.trackId);
     title.textContent = track?.name || 'THIS VISIT';
+    car.textContent = summary.carId ? getCarDefinition(summary.carId).name : '';
+    laps.querySelector('dt').textContent = summary.laps === 1 ? 'LAP' : 'LAPS';
+    laps.querySelector('dd').textContent = String(summary.laps);
+    again.parentElement.hidden = !restorableRace(summary.setup);
     body.innerHTML = sheetMarkup(summary);
     spokenLine.textContent = spoken(summary);
     shown = summary;
     returnFocus = documentRef.activeElement;
+    dialog.returnValue = '';
     if (!dialog.open) dialog.showModal();
-    title.focus();
+    surface.scrollTop = 0;
+    title.focus({ preventScroll: true });
   }
 
   dialog.addEventListener('close', () => {
     shown = null;
-    releaseRewards();
     const target = returnFocus?.isConnected ? returnFocus : documentRef.querySelector('#m8HomeTitle');
     returnFocus = null;
-    target?.focus?.();
+    // Keep queued rewards behind the track intro on a repeat.
+    if (dialog.returnValue === 'race-again') return;
+    releaseRewards();
+    if (!documentRef.querySelector('dialog[open]')) target?.focus?.();
   });
   dialog.querySelector('.turn-visit-summary-close').addEventListener('click', () => dialog.close());
+  again.addEventListener('click', async () => {
+    if (!shown || again.getAttribute('aria-busy') === 'true') return;
+    again.setAttribute('aria-busy', 'true');
+    try {
+      await windowRef.__turnNextHome.repeatRace(shown.setup, dialog);
+      if (dialog.open && !restorableRace(shown?.setup)) {
+        again.parentElement.hidden = true;
+        title.focus();
+      }
+    } finally {
+      if (dialog.returnValue === 'race-again') releaseRewards();
+      again.removeAttribute('aria-busy');
+    }
+  });
 
   windowRef.addEventListener('turn:ui-state-change', (event) => {
     const reason = event.detail?.reason;

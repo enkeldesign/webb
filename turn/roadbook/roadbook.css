@@ -65,6 +65,50 @@ html.turn-standalone .m8-home:has(.roadbook) {
   container-type: inline-size;
 }
 
+/* Use the track card's minimum height, including the short landscape variant.
+   At larger text sizes the names wrap in their own column, clear of the arrow. */
+.roadbook .roadbook-quick-start[hidden] {
+  display: none;
+}
+
+.roadbook .roadbook-quick-start {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 5px 16px;
+  background: var(--turn-surface-page);
+  font-weight: 900;
+}
+
+.roadbook-quick-setup {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  gap: 2px 8px;
+  font: 800 var(--turn-pr-type-spec)/1.15 var(--turn-pr-font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.roadbook-quick-setup .turn-pr-card-name {
+  grid-column: 1 / -1;
+  margin-bottom: 2px;
+  font-family: var(--turn-pr-font-brand);
+  overflow-wrap: anywhere;
+}
+
+.roadbook-quick-car,
+.roadbook-quick-track {
+  height: 1.25rem;
+}
+
+.roadbook-quick-start .turn-pr-button-arrow {
+  font-size: 1.75rem;
+}
+
 .roadbook-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -172,6 +216,16 @@ html.turn-standalone .m8-home:has(.roadbook) {
 
   .roadbook .turn-pr-card {
     min-height: 5rem;
+  }
+
+  .roadbook .roadbook-quick-start {
+    margin: 6px 0;
+    padding-block: 3px;
+  }
+
+  .roadbook-quick-car,
+  .roadbook-quick-track {
+    height: 1.1875rem;
   }
 
   .roadbook .turn-pr-card-body {

@@ -1,4 +1,4 @@
-@import url('../design-semantic.css?build=20261230-r536');
+@import url('../design-semantic.css?build=20261231-r537');
 
 /* A single header for the profile, then the current road and goals. */
 .turn-achievements-dialog .turn-achievements-summary {
@@ -419,40 +419,12 @@
   mask: var(--turn-trophy-road-authored-source) center / contain no-repeat;
 }
 
-.turn-trophy-road-authored-icon.is-compact {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/compact.svg');
-}
-
-.turn-trophy-road-authored-icon.is-vintage-racer {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/vintage-racer.svg');
-}
-
 .turn-trophy-road-authored-icon.is-shift {
   --turn-trophy-road-authored-source: url('../assets/trophy-road/shift.svg');
 }
 
 .turn-trophy-road-authored-icon.is-perkulator {
   --turn-trophy-road-authored-source: url('../assets/trophy-road/perkulator.svg');
-}
-
-.turn-trophy-road-authored-icon.is-race-car {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/race-car.svg');
-}
-
-.turn-trophy-road-authored-icon.is-future-racer {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/future-racer.svg');
-}
-
-.turn-trophy-road-authored-icon.is-rally-racer {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/rally-racer.svg');
-}
-
-.turn-trophy-road-authored-icon.is-monster-truck {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/monster-truck.svg');
-}
-
-.turn-trophy-road-authored-icon.is-supercar {
-  --turn-trophy-road-authored-source: url('../assets/trophy-road/supercar.svg');
 }
 
 .turn-trophy-road-marker svg,

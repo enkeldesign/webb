@@ -4,7 +4,7 @@ import {
   FLOW_ICON,
   SIREN_ICON
 } from '../ui/authored-icons.js?revision=r247-paintjob-icon';
-import { TRACK_ICON_MARKUP } from '../ui/track-icons.js?revision=r1-track-reward-icons';
+import { TRACK_ICON_MARKUP, carIconMarkup } from '../ui/track-icons.js?revision=r1-track-reward-icons';
 import { AUTHORED_PERK_ICON } from '../ui/perk-icon.js';
 import { originalVehiclePerk } from '../vehicle/perks.js';
 
@@ -23,26 +23,6 @@ function trackTierIcon(...trackIds) {
   const icon = (trackId) => `<span style="display:block;flex:1 1 0;min-width:0;height:100%">${TRACK_ICON_MARKUP[trackId]}</span>`;
   return `<span class="turn-track-pair" aria-hidden="true" style="display:flex;align-items:center;gap:6%;width:100%;height:100%">${trackIds.map(icon).join('')}</span>`;
 }
-
-export const TROPHY_ROAD_REWARD_ICONS = Object.freeze({
-  'medium-tracks': trackTierIcon('beachfront', 'airport', 'savanna'),
-  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon', 'caldera'),
-  'expert-tracks': trackTierIcon('midnight-city', 'mountain', 'polaris'),
-  race: authoredRewardIcon('race-car'),
-  future: authoredRewardIcon('future-racer'),
-  paint: AUTHORED_PAINT_ICON,
-  emergency: SIREN_ICON,
-  monster: authoredRewardIcon('monster-truck'),
-  compact: authoredRewardIcon('compact'),
-  vintage: authoredRewardIcon('vintage-racer'),
-  rally: authoredRewardIcon('rally-racer'),
-  supercar: authoredRewardIcon('supercar'),
-  shift: authoredRewardIcon('shift'),
-  drift: AUTHORED_DRIFT_ICON,
-  flow: FLOW_ICON,
-  perkulator: authoredRewardIcon('perkulator'),
-  perk: AUTHORED_PERK_ICON
-});
 
 const TROPHY_ROAD_REWARD_DEFINITIONS = Object.freeze([
   Object.freeze({
@@ -310,6 +290,21 @@ export const TROPHY_ROAD_REWARDS = Object.freeze(REWARD_ORDER.map(([id, threshol
     major: MAJOR_REWARD_IDS.has(id)
   });
 }));
+
+export const TROPHY_ROAD_REWARD_ICONS = Object.freeze({
+  ...Object.fromEntries(TROPHY_ROAD_REWARDS.filter((reward) => reward.type === 'vehicle')
+    .map(({ icon, vehicleIds }) => [icon, carIconMarkup(vehicleIds[0])])),
+  'medium-tracks': trackTierIcon('beachfront', 'airport', 'savanna'),
+  'advanced-tracks': trackTierIcon('harbor', 'dead-canyon', 'caldera'),
+  'expert-tracks': trackTierIcon('midnight-city', 'mountain', 'polaris'),
+  paint: AUTHORED_PAINT_ICON,
+  emergency: SIREN_ICON,
+  shift: authoredRewardIcon('shift'),
+  drift: AUTHORED_DRIFT_ICON,
+  flow: FLOW_ICON,
+  perkulator: authoredRewardIcon('perkulator'),
+  perk: AUTHORED_PERK_ICON
+});
 
 const REWARD_BY_ID = new Map(TROPHY_ROAD_REWARDS.map((reward) => [reward.id, reward]));
 const REWARD_BY_TRACK = new Map(

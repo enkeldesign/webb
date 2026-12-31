@@ -37,6 +37,7 @@ import {
   VEHICLE_SHIFT_STAT_FIELDS,
   VEHICLE_SHIFT_FEATURE_ID,
   loadVehicleShiftProfile,
+  shiftedVehicleStats,
   vehicleShiftAmount
 } from '../vehicle/shift-profile.js?revision=r255-flow-shift-accessibility';
 import {
@@ -337,9 +338,18 @@ function installGameplayUi() {
       ? runtime.state.vehiclePerkUnlocked === true
       : isVehiclePerkUnlocked(vehicleId);
     const shiftAmount = vehicleShiftAmount(vehicleId, perkUnlocked);
-    const profile = car
-      ? loadVehicleShiftProfile(vehicleId, car.stats, undefined, shiftAmount)
-      : null;
+    // A repeat uses the setup at the start line, including an inactive SHIFT.
+    // A later edit in GARAGE stays saved for the next regular start.
+    const repeat = runtime?.state?.repeatedRace;
+    let profile = null;
+    if (car && repeat?.selection.carId === vehicleId) {
+      if (repeat.shift) {
+        const { reducedStats } = repeat.shift;
+        profile = { enabled: true, reducedStats, shiftAmount, shiftedStats: shiftedVehicleStats(car.stats, reducedStats, shiftAmount) };
+      }
+    } else if (car) {
+      profile = loadVehicleShiftProfile(vehicleId, car.stats, undefined, shiftAmount);
+    }
     return { runtime, vehicleId, car, profile, shiftAmount };
   }
 

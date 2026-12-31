@@ -132,9 +132,8 @@
   display: none;
 }
 
-/* THIS VISIT (#1061, race/visit-summary.js): one line in PAUSED, and the summary
-   sheet over ROADBOOK after LEAVE RACE. CLOSE is the way back, in navigation orange,
-   and a colour surface in dark like LEAVE RACE. */
+/* THIS VISIT: one line in PAUSED and a report over ROADBOOK. Only the heading
+   stays in view. RACE AGAIN follows the last result in the same scroll area. */
 .turn-race-pause-dialog .turn-race-pause-visit {
   margin: 12px 0 0;
   overflow-wrap: anywhere;
@@ -152,9 +151,105 @@
   font-variant-numeric: tabular-nums;
 }
 
-.turn-visit-summary-dialog .turn-dialog__surface {
+:root body .turn-visit-summary-dialog .turn-dialog__surface {
+  --visit-space: clamp(14px, 2.5vw, 22px);
+  display: block;
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
+  padding: 0 0 max(var(--visit-space), calc(env(safe-area-inset-bottom) + 12px));
+  scroll-padding-top: 9rem;
+}
+
+.turn-visit-summary-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: var(--visit-space) calc(var(--visit-space) + 56px) 12px var(--visit-space);
+  border-bottom: 2px solid var(--turn-outline);
+  background: var(--turn-surface-page);
+  overflow-wrap: anywhere;
+}
+
+.turn-visit-summary-head .turn-dialog__header {
+  margin: 0;
+}
+
+.turn-visit-summary-head .turn-visit-summary-close {
+  position: absolute;
+  right: var(--visit-space);
+  top: var(--visit-space);
+  width: var(--turn-pr-target);
+  height: var(--turn-pr-target);
+  background: var(--turn-action-navigation);
+  font-size: 26px;
+}
+
+.turn-visit-summary-head h2 {
+  margin: 2px 0 6px;
+  color: var(--turn-text-heading);
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+.turn-visit-summary-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 0;
+  font: 800 var(--turn-pr-type-spec)/1.2 var(--turn-pr-font-mono);
+  text-transform: uppercase;
+}
+
+.turn-visit-summary-context dl {
+  margin: 0;
+}
+
+.turn-visit-summary-car:not(:empty)::after {
+  content: ' · ';
+  white-space: pre;
+}
+
+.turn-visit-summary-context .turn-visit-summary-row {
+  flex-direction: row-reverse;
+  gap: 0.5em;
+}
+
+.turn-visit-summary-context :is(dt, dd) {
+  flex: none;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Very short windows or large text: keep just the label and close control
+   above the scrolling track, car and results. */
+@media (max-height: 18em), (max-width: 24em) and (max-height: 36em) {
+  :root body .turn-visit-summary-dialog .turn-dialog__surface {
+    scroll-padding-top: 72px;
+  }
+
+  .turn-visit-summary-head {
+    display: contents;
+  }
+
+  :root body .turn-visit-summary-head .turn-dialog__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px var(--visit-space);
+    align-items: center;
+    flex-wrap: nowrap;
+    background: var(--turn-surface-page);
+    border-bottom: 2px solid var(--turn-outline);
+  }
+
+  .turn-visit-summary-head .turn-visit-summary-close {
+    position: static;
+  }
+
+  .turn-visit-summary-head :is(h2, .turn-visit-summary-context) {
+    margin-inline: var(--visit-space);
+    margin-top: 10px;
+  }
 }
 
 .turn-visit-summary-dialog h2:focus {
@@ -169,7 +264,7 @@
 .turn-visit-summary-list {
   display: grid;
   gap: 10px;
-  margin: 16px 0 0;
+  margin: 14px var(--visit-space) 0;
 }
 
 .turn-visit-summary-row {
@@ -180,11 +275,11 @@
 }
 
 /* Labels sit beside their values, and above them once 200% text needs the room. */
-.turn-visit-summary-row dt {
+.turn-visit-summary-list dt {
   flex: 0 0 8em;
 }
 
-.turn-visit-summary-row dd {
+.turn-visit-summary-list dd {
   flex: 1 1 12em;
   margin: 0;
   font-weight: 800;
@@ -202,7 +297,7 @@
   display: inline-block;
   padding: 1px 6px;
   border-radius: 6px;
-  background: var(--yellow, #ffd43b);
+  background: var(--yellow);
   color: var(--turn-ink);
   font-size: 0.8em;
   font-style: normal;
@@ -216,26 +311,13 @@
 
 .turn-visit-summary-actions {
   display: grid;
-  margin-top: 16px;
+  margin: 16px var(--visit-space) 0;
 }
 
-.turn-visit-summary-actions .turn-visit-summary-close {
-  box-sizing: border-box;
-  min-height: 52px;
-  margin: 0;
-  padding: 10px 18px;
-  border: var(--turn-border-control, 3px) solid var(--turn-outline);
-  border-radius: var(--turn-radius-control, 12px);
-  background: var(--turn-action-navigation, var(--turn-orange-500, #ff7b54));
-  color: var(--turn-ink);
-  box-shadow: none;
-  font: inherit;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  cursor: pointer;
+.turn-visit-summary-actions[hidden] {
+  display: none;
 }
 
-.turn-visit-summary-actions .turn-visit-summary-close:focus-visible {
-  outline: 3px solid var(--turn-outline);
-  outline-offset: 3px;
+.turn-visit-summary-again .turn-pr-button-label {
+  overflow-wrap: anywhere;
 }

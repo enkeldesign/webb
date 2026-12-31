@@ -6,7 +6,8 @@
 //   like Escape (or the layer's own close control), so each layer keeps its own close
 //   path. Back during a race pauses it (race/race-pause.js): a stray gesture never
 //   ends it, and back from PAUSED resumes, as its Escape does. At the start line
-//   there is nothing to pause, so back does nothing there.
+//   a repeat can go straight back to ROADBOOK before the player starts driving.
+//   Other staged starts keep their protection against accidental back gestures.
 // - Edge swipe. The installed iOS app has no system back gesture, so a swipe from the
 //   left edge of GARAGE does it: the screen follows the finger with ROADBOOK beneath,
 //   and a release far or fast enough goes back.
@@ -64,7 +65,14 @@ export function installAppNavigation({ windowRef = globalThis, documentRef = glo
   function layers() {
     const stack = [];
     if (body.classList.contains('turn-race-active')) {
-      stack.push({ key: 'race', back: () => windowRef.__turnRacePause?.pause('player') === true });
+      stack.push({ key: 'race', back: () => {
+        const state = windowRef.__turnRuntime?.state;
+        if (state?.repeatedRace && state.mode === 'staged') {
+          void windowRef.__turnNextHome.leaveRaceForHome();
+          return true;
+        }
+        return windowRef.__turnRacePause?.pause('player') === true;
+      } });
     }
     const screen = garage();
     if (screen) stack.push({ key: screen, back: () => garageBack(screen) });

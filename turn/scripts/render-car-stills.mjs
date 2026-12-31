@@ -6,6 +6,7 @@
 //   turn/assets/cars/stills/<car>.webp          the car in its factory colours
 //   turn/assets/cars/stills/<car>-outline.webp  the same car as an Ink line drawing,
 //                                               for a locked card
+//   turn/assets/cars/stills/<car>-icon.webp     a tight, heavier mask for small labels
 //   turn/assets/cars/stills/manifest.json       the shared frame and each car's source
 //                                               hashes; GARAGE renders a repainted car
 //                                               into the same frame at runtime
@@ -14,6 +15,7 @@
 // Run it after a car model changes; garage-car-stills-production checks the hashes.
 //
 //   node turn/scripts/render-car-stills.mjs          render every car
+//   node turn/scripts/render-car-stills.mjs --icons  reuse the existing line drawings
 //   node turn/scripts/render-car-stills.mjs --check  verify the manifest only
 
 import { createHash } from 'node:crypto';
@@ -324,6 +326,57 @@ async function renderInPage({ carIds }) {
   return { results, frame };
 }
 
+// Work from the finished outline so GARAGE keeps both its framing and fine pen.
+// Crop per car, then stamp a round pen relative to its width before reducing it.
+async function smallCarMask(source) {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, image.width, image.height);
+  let left = image.width, right = 0, top = image.height, bottom = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    const x = (i / 4) % image.width;
+    const y = Math.floor(i / 4 / image.width);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  const radius = Math.max(2, Math.round((right - left) / 150));
+  const pad = radius + 3;
+  canvas.width = right - left + 1 + 2 * pad;
+  canvas.height = bottom - top + 1 + 2 * pad;
+  for (let y = -radius; y <= radius; y++) {
+    for (let x = -radius; x <= radius; x++) {
+      if (x * x + y * y <= radius * radius) context.drawImage(image, pad - left + x, pad - top + y);
+    }
+  }
+  const icon = document.createElement('canvas');
+  icon.width = 144;
+  icon.height = Math.round(icon.width * canvas.height / canvas.width);
+  const target = icon.getContext('2d');
+  target.imageSmoothingQuality = 'high';
+  target.drawImage(canvas, 0, 0, icon.width, icon.height);
+  // Only alpha is used. Discard stray colour from the compressed source.
+  target.globalCompositeOperation = 'source-in';
+  target.fillRect(0, 0, icon.width, icon.height);
+  return icon.toDataURL('image/webp');
+}
+
+async function renderIcons(page, carIds) {
+  for (const id of carIds) {
+    const bytes = await fs.readFile(path.join(STILLS_DIRECTORY, `${id}-outline.webp`));
+    const mask = await page.evaluate(smallCarMask, `data:image/webp;base64,${bytes.toString('base64')}`);
+    await fs.writeFile(path.join(STILLS_DIRECTORY, `${id}-icon.webp`), Buffer.from(mask.split(',')[1], 'base64'));
+  }
+}
+
 async function renderAll() {
   const { chromium } = await import('playwright');
   const { CAR_CATALOG } = await import(pathToFileURL(path.join(turnRoot, 'vehicle/catalog.js')).href);
@@ -350,8 +403,9 @@ async function renderAll() {
   try {
     const page = await browser.newPage();
     page.on('pageerror', (error) => console.error('render-car-stills:', error.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/__car-stills__.html`);
     const carIds = CAR_CATALOG.map((car) => car.id);
+    if (process.argv.includes('--icons')) return await renderIcons(page, carIds);
+    await page.goto(`http://127.0.0.1:${server.address().port}/__car-stills__.html`);
     const { results, frame } = await page.evaluate(renderInPage, { carIds });
     await fs.mkdir(STILLS_DIRECTORY, { recursive: true });
     for (const carId of carIds) {
@@ -360,6 +414,7 @@ async function renderAll() {
         await fs.writeFile(path.join(STILLS_DIRECTORY, `${carId}${suffix}.webp`), Buffer.from(data, 'base64'));
       }
     }
+    await renderIcons(page, carIds);
     const manifest = {
       width: STILL_WIDTH,
       height: STILL_HEIGHT,
@@ -398,7 +453,7 @@ export async function checkStills() {
     const recorded = manifest.cars?.[carId]?.sources;
     if (!recorded) problems.push(`${carId}: no still`);
     else if (JSON.stringify(recorded) !== JSON.stringify(sources)) problems.push(`${carId}: its model changed since the still was rendered`);
-    for (const suffix of ['', '-outline']) {
+    for (const suffix of ['', '-outline', '-icon']) {
       try {
         await fs.access(path.join(STILLS_DIRECTORY, `${carId}${suffix}.webp`));
       } catch (_) {

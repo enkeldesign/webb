@@ -9,7 +9,8 @@ import { achievementRewardText } from '../achievements/reward-presentation.js';
 
 import { TRACK_PRESENTATION_CATALOG, TRACK_PLACEHOLDERS, getTrackLengthMetres, getTrackPreviewPoints } from '/turn/tracks/catalog.js?source=20260729-r118-m8';
 import { trackArt } from '../ui/track-art.js';
-import { trackIconMarkup } from '/turn/ui/track-icons.js';
+import { carIconMarkup, trackIconMarkup } from '/turn/ui/track-icons.js';
+import { LAST_RACE_KEY, lastRace } from '../race/last-race.js';
 import {
   LOCK_ICON,
   TROPHY_ICON,
@@ -423,6 +424,7 @@ export function installRoadbook({
   getSelectedTrackId,
   onSelectTrack,
   onChooseCar,
+  onQuickStart,
   onResetRivals = null,
   documentRef = document,
   windowRef = window
@@ -437,6 +439,14 @@ export function installRoadbook({
       <div class="roadbook-tracks">
         <header class="turn-pr-page-head">
           <h1 class="turn-pr-display" id="m8HomeTitle" tabindex="-1">ROADBOOK</h1>
+          <button type="button" class="turn-pr-card roadbook-quick-start" hidden>
+            <span class="roadbook-quick-setup">
+              <span class="turn-pr-card-name">QUICK START</span>
+              <span class="roadbook-quick-car"></span><span class="roadbook-quick-car-name"></span>
+              <span class="roadbook-quick-track"></span><span class="roadbook-quick-track-name"></span>
+            </span>
+            <span class="turn-pr-button-arrow" aria-hidden="true">→</span>
+          </button>
           <p class="turn-pr-lead">Choose your track</p>
         </header>
         <ol class="roadbook-list" aria-labelledby="m8HomeTitle">
@@ -482,6 +492,8 @@ export function installRoadbook({
   documentRef.body.appendChild(sheet);
 
   const list = root.querySelector('.roadbook-list');
+  const quickStart = root.querySelector('.roadbook-quick-start');
+  let quickSetup = null;
   const cards = [...list.querySelectorAll('.roadbook-card[data-track-id]')];
   const overview = root.querySelector('.roadbook-overview');
   const overviewTitle = overview.querySelector('.turn-pr-panel-title');
@@ -654,7 +666,24 @@ export function installRoadbook({
     renderDetailInto(overviewBody, track, 'roadbookOverview');
   }
 
+  function syncQuickStart() {
+    quickSetup = lastRace();
+    quickStart.hidden = !quickSetup;
+    if (!quickSetup) return;
+    const { trackId, selection: { carId } } = quickSetup;
+    const track = tracks.find((entry) => entry.id === trackId);
+    const car = getCarDefinition(carId);
+    const label = `Quick Start, ${titleCase(car.name)} on ${titleCase(track.name)}`;
+    if (quickStart.getAttribute('aria-label') === label) return;
+    quickStart.setAttribute('aria-label', label);
+    quickStart.querySelector('.roadbook-quick-car').innerHTML = carIconMarkup(carId);
+    quickStart.querySelector('.roadbook-quick-car-name').textContent = car.name;
+    quickStart.querySelector('.roadbook-quick-track').innerHTML = trackIconMarkup(trackId);
+    quickStart.querySelector('.roadbook-quick-track-name').textContent = track.name;
+  }
+
   function sync() {
+    syncQuickStart();
     syncCards();
     syncDock();
     syncOverview();
@@ -683,11 +712,16 @@ export function installRoadbook({
 
   function setBusy(label) {
     busyLabel = label || '';
+    quickStart.disabled = Boolean(label);
     chooseButton.disabled = Boolean(label);
     if (label) chooseButton.setAttribute('aria-busy', 'true');
     else chooseButton.removeAttribute('aria-busy');
     syncDock();
   }
+
+  quickStart.addEventListener('click', () => {
+    if (!busyLabel && quickSetup) onQuickStart(quickSetup);
+  });
 
   for (const card of cards) {
     card.addEventListener('click', () => {
@@ -739,7 +773,7 @@ export function installRoadbook({
   });
   windowRef.addEventListener('turn:trophy-road-updated', sync);
   windowRef.addEventListener('storage', (event) => {
-    if (event.key === 'turn-achievements-v1') sync();
+    if (!event.key || event.key === 'turn-achievements-v1' || event.key === LAST_RACE_KEY) sync();
   });
   windowRef.addEventListener('turn:rivals-reset', refreshRecords);
   windowRef.addEventListener('turn:achievements-ready', refreshGoals);
