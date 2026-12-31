@@ -72,17 +72,15 @@ html.turn-standalone .m8-home:has(.roadbook) {
 }
 
 .roadbook .roadbook-quick-start {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) min(5rem, 19%);
   margin: 14px 0;
-  padding: 5px 16px;
-  background: var(--turn-surface-page);
   font-weight: 900;
 }
 
 .roadbook-quick-setup {
   display: grid;
+  align-self: center;
+  padding: 5px 12px 5px 16px;
   grid-template-columns: 2rem minmax(0, 1fr);
   align-items: center;
   min-width: 0;
@@ -106,6 +104,10 @@ html.turn-standalone .m8-home:has(.roadbook) {
 }
 
 .roadbook-quick-start .turn-pr-button-arrow {
+  display: grid;
+  place-items: center;
+  background-image: var(--turn-map-grid);
+  background-size: 9px 9px;
   font-size: 1.75rem;
 }
 
@@ -220,6 +222,9 @@ html.turn-standalone .m8-home:has(.roadbook) {
 
   .roadbook .roadbook-quick-start {
     margin: 6px 0;
+  }
+
+  .roadbook-quick-setup {
     padding-block: 3px;
   }
 

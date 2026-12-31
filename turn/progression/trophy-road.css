@@ -361,10 +361,6 @@
   filter: saturate(.28);
 }
 
-.turn-trophy-road-markers > li[data-trophy-reward-major="true"] .turn-trophy-road-marker {
-  border-width: var(--turn-border-default, 4px);
-}
-
 .turn-trophy-road-marker {
   position: relative;
   display: grid;
@@ -378,7 +374,7 @@
   min-width: 0;
   min-height: 48px;
   padding: 7px 3px 5px;
-  border: 3px solid var(--turn-outline);
+  border: var(--turn-border-default, 4px) solid var(--turn-outline);
   border-radius: 7.5px;
   background: var(--turn-surface-raised);
   color: var(--turn-text);
@@ -901,12 +897,8 @@
 
   .turn-trophy-road-marker {
     padding-inline: 1px;
-    border-width: 1.5px;
-    border-radius: 6.75px;
-  }
-
-  .turn-trophy-road-markers > li[data-trophy-reward-major="true"] .turn-trophy-road-marker {
     border-width: 2.25px;
+    border-radius: 6.75px;
   }
 
   .turn-trophy-road-marker > small {
