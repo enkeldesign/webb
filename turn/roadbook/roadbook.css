@@ -222,10 +222,25 @@ html.turn-standalone .m8-home:has(.roadbook) {
 
   .roadbook .roadbook-quick-start {
     margin: 6px 0;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   .roadbook-quick-setup {
     padding-block: 3px;
+  }
+
+  /* The full-width shortcut spans both track columns. Keep its title
+     on the phone card scale instead of sizing it from the full row. */
+  .roadbook-quick-start .turn-pr-card-name {
+    font-size: 1.125rem;
+    margin-bottom: 0;
+  }
+
+  .roadbook-quick-car-name,
+  .roadbook-quick-track-name {
+    font-size: var(--turn-pr-type-spec);
+    line-height: 1.15;
   }
 
   .roadbook-quick-car,
