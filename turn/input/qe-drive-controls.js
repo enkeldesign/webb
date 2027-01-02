@@ -1,7 +1,7 @@
 import {
   createKeyboardDriveOwnership,
   installKeyboardDriveOwnershipLossHandlers
-} from './keyboard-drive-ownership.js?build=20261231-r537';
+} from './keyboard-drive-ownership.js?build=20270102-r538';
 
 const KEYBOARD_POINTER_ID = 2147483002;
 

@@ -1,8 +1,6 @@
 import { mountainLifts } from './night-scenery.js';
-// Production MOUNTAIN long-course wrapper. Build the established production
-// mountain first, then add the tested bridge/lower-valley extension.
 import { installMountainWorld as installBaseMountainWorld } from './mountain-world-base.js';
-import { installMountainLongExtension } from './mountain-long-extension.js';
+import { installMountainLongExtension, installMountainVillageExtension } from './mountain-long-extension.js';
 
 const BASE_WORLD_SAMPLE_COUNT = 1080;
 
@@ -17,9 +15,10 @@ export function installMountainWorld(options = {}) {
   const fullSamples = options.samples;
   const worldSamples = baseWorldSamples(fullSamples);
   const world = installBaseMountainWorld({ ...options, samples: worldSamples });
-  const baseReady = world?.ready;
-  world.ready = Promise.resolve(baseReady)
-    .then(() => installMountainLongExtension(world, fullSamples, options.trackWidth))
+  // Terrain, peaks and forest are already in place. Start the bridge and
+  // tunnel without waiting for the optional suburban texture or house models.
+  const baseReady = world.ready;
+  world.raceReady = installMountainLongExtension(world, fullSamples, options.trackWidth)
     .then(() => {
       mountainLifts(world, fullSamples);
       world.userData.turnMountainSampling = Object.freeze({
@@ -28,5 +27,12 @@ export function installMountainWorld(options = {}) {
       });
       return world;
     });
+  world.ready = Promise.all([world.raceReady, baseReady]).then(() => {
+    installMountainVillageExtension(world, fullSamples, options.trackWidth);
+    return world;
+  });
+  // Activation handles an essential failure. Keep the optional completion
+  // promise observable even when no caller is waiting on the village.
+  world.ready.catch((error) => console.warn('TURN: Mountain scenery did not finish.', error));
   return world;
 }

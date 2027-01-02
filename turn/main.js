@@ -262,6 +262,7 @@ trackLength += samples[0].point.distanceTo(samples.at(-1).point);
 const trackSpatialIndex = createTrackSpatialIndex(samples, { cellSize: 32 });
 installPerformanceMonitor({
   getMode: () => state.mode,
+  getTrackId: () => state.trackId,
   getTrackStats: () => trackSpatialIndex.getStats()
 });
 
@@ -1254,6 +1255,8 @@ function updateSkids() {
 
 
 function updateHud(now = raceNow()) {
+  const recordPhase = globalThis.__turnPerfRecordPhase;
+  const startedAt = recordPhase ? performance.now() : 0;
   updateHudState({
     state,
     speedEl,
@@ -1270,6 +1273,8 @@ function updateHud(now = raceNow()) {
     findNearestTrack,
     setRacePosition: globalThis.__turnSetRacePosition
   });
+  // Score feedback records its own share of the same HUD phase.
+  if (recordPhase) recordPhase('hud', performance.now() - startedAt);
   scoreFeedback.commit(now);
 }
 

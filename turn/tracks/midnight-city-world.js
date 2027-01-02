@@ -1126,7 +1126,10 @@ function installBuildingBodies(world, buildings) {
 }
 
 function installWindowBands(world, buildings) {
-  const geometry = new THREE.BoxGeometry(1, 1, 0.08);
+  // All four facade transforms already face outwards. LOW only needs the lit face.
+  const geometry = graphicsProfile.lowGraphics
+    ? new THREE.PlaneGeometry(1, 1).translate(0, 0, 0.04)
+    : new THREE.BoxGeometry(1, 1, 0.08);
   const byColor = new Map(DISTRICT_WINDOW_COLORS.map((color) => [color, []]));
 
   for (const building of buildings) {

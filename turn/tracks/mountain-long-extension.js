@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { graphicsProfile } from '../graphics-profile.js';
+import { MOUNTAIN_R3 } from './mountain-terrain.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   MOUNTAIN_BRIDGE_CENTERS,
@@ -15,6 +17,7 @@ const FANTASY_FENCE_URL = '/turn/assets/scenery/mountain/fantasy/fence.glb';
 const NATURE_ROCK_URL = '/turn/assets/scenery/mountain/nature/cliff-waterfall-rock.glb';
 const HOUSE_PREFIX = 'Mountain Kenney Suburban house r5';
 const STREETLIGHT_PREFIX = 'Mountain Kenney Holiday lit streetlight r4';
+const BRIDGE_ASSET_TIMEOUT_MS = 2000;
 const BRIDGE_MODULE_LENGTH = 33.4;
 const BRIDGE_ENTRY_RAIL_LENGTH = 20.5;
 const BRIDGE_TARGET_WIDTH = 30.4;
@@ -148,13 +151,20 @@ async function loadBridgeSources() {
     ['fence', FANTASY_FENCE_URL, null],
     ['rock', NATURE_ROCK_URL, GRANITE]
   ];
+  // Bound the cold start even when a model request never settles. Ignore
+  // late arrivals so the bridge cannot change underneath a running race.
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('bridge asset timed out')), BRIDGE_ASSET_TIMEOUT_MS);
+  });
   const settled = await Promise.allSettled(requests.map(async ([key, url, overrideColor]) => {
-    const gltf = await loader.loadAsync(url);
+    const gltf = await Promise.race([loader.loadAsync(url), deadline]);
     const source = prepareMeshSource(gltf.scene, { overrideColor });
     if (!source) throw new Error(`${key} has no usable mesh`);
     return [key, source];
   }));
 
+  clearTimeout(timer);
   const sources = {};
   const errors = [];
   settled.forEach((result, index) => {
@@ -291,10 +301,19 @@ function installBridgeSupports(world, source, samples, terrainHeightAt) {
   return { pillars: supportSamples.length * 2, abutments: 4 };
 }
 
+function bridgeFallback(color) {
+  // Match the source meshes' bottom origin and reuse the exact same placements.
+  return {
+    geometry: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+    material: new THREE.MeshStandardMaterial({ color, roughness: 1 }),
+    size: new THREE.Vector3(1, 1, 1)
+  };
+}
+
 function installKenneyBridge(world, sources, errors, samples, trackWidth, terrainHeightAt) {
-  const deckModules = installBridgeDeck(world, sources.road, samples);
-  const railModules = installBridgeRails(world, sources.fence, samples, trackWidth);
-  const supports = installBridgeSupports(world, sources.rock, samples, terrainHeightAt);
+  const deckModules = installBridgeDeck(world, sources.road ?? bridgeFallback(MOUNTAIN_R3.ASPHALT_DARK), samples);
+  const railModules = installBridgeRails(world, sources.fence ?? bridgeFallback(MOUNTAIN_R3.GUARDRAIL), samples, trackWidth);
+  const supports = installBridgeSupports(world, sources.rock ?? bridgeFallback(GRANITE), samples, terrainHeightAt);
   return {
     deckModules,
     railModules,
@@ -761,22 +780,52 @@ function cpuCarvedMountainGeometry(peak, path, spec) {
   peak.updateWorldMatrix(true, false);
   const positions = geometry.getAttribute('position');
   const sourceIndex = geometry.getIndex();
+  // Only test triangles within reach of the tunnel. Both the nearest point
+  // on a path segment and the blended portal profile stay inside this box.
+  const bounds = new THREE.Box3().setFromPoints(path.map((sample) => sample.point));
+  const radius = Math.max(spec.halfWidth + TUNNEL_PORTAL_APERTURE_MARGIN, spec.carveHalfWidth);
+  bounds.min.x -= radius;
+  bounds.max.x += radius;
+  bounds.min.z -= radius;
+  bounds.max.z += radius;
+  bounds.min.y -= 2;
+  bounds.max.y += Math.max(spec.clearHeight + TUNNEL_PORTAL_APERTURE_HEIGHT_MARGIN, spec.carveClearHeight);
+  // Above the highest snow line and well above the carve, every ring is
+  // uniformly white. LOW can join the last full ring directly to the apex.
+  const summitBase = Math.max(bounds.max.y + spec.peak.height / TUNNEL_PEAK_HEIGHT_SEGMENTS,
+    TUNNEL_PEAK_BASE_Y + spec.peak.height * 0.72);
   const kept = [];
+  let removedTriangles = 0;
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
   const centroid = new THREE.Vector3();
   const edge = new THREE.Vector3();
+  const triangleBounds = new THREE.Box3();
   for (let offset = 0; offset < sourceIndex.count; offset += 3) {
     a.fromBufferAttribute(positions, sourceIndex.getX(offset)).applyMatrix4(peak.matrixWorld);
     b.fromBufferAttribute(positions, sourceIndex.getX(offset + 1)).applyMatrix4(peak.matrixWorld);
     c.fromBufferAttribute(positions, sourceIndex.getX(offset + 2)).applyMatrix4(peak.matrixWorld);
-    centroid.copy(a).add(b).add(c).multiplyScalar(1 / 3);
-    const intersectsTunnel = tunnelContainsWorldPoint(centroid, path, spec)
-      || tunnelContainsWorldPoint(edge.copy(a).add(b).multiplyScalar(0.5), path, spec)
-      || tunnelContainsWorldPoint(edge.copy(b).add(c).multiplyScalar(0.5), path, spec)
-      || tunnelContainsWorldPoint(edge.copy(c).add(a).multiplyScalar(0.5), path, spec);
-    if (intersectsTunnel) continue;
+    triangleBounds.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+    if (graphicsProfile.lowGraphics && triangleBounds.max.y > summitBase) {
+      // ConeGeometry starts with the tip. Collapsing two or three vertices
+      // onto it produces a degenerate triangle, which we can omit entirely.
+      const i = a.y > summitBase ? 0 : sourceIndex.getX(offset);
+      const j = b.y > summitBase ? 0 : sourceIndex.getX(offset + 1);
+      const k = c.y > summitBase ? 0 : sourceIndex.getX(offset + 2);
+      if (i !== j && j !== k && i !== k) kept.push(i, j, k);
+      continue;
+    }
+    if (bounds.intersectsBox(triangleBounds)) {
+      centroid.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+      if (tunnelContainsWorldPoint(centroid, path, spec)
+        || tunnelContainsWorldPoint(edge.copy(a).add(b).multiplyScalar(0.5), path, spec)
+        || tunnelContainsWorldPoint(edge.copy(b).add(c).multiplyScalar(0.5), path, spec)
+        || tunnelContainsWorldPoint(edge.copy(c).add(a).multiplyScalar(0.5), path, spec)) {
+        removedTriangles++;
+        continue;
+      }
+    }
     kept.push(sourceIndex.getX(offset), sourceIndex.getX(offset + 1), sourceIndex.getX(offset + 2));
   }
   geometry.setIndex(kept);
@@ -786,7 +835,7 @@ function cpuCarvedMountainGeometry(peak, path, spec) {
   geometry.computeBoundingSphere();
   return {
     geometry,
-    removedTriangles: (sourceIndex.count - kept.length) / 3,
+    removedTriangles,
     renderedTriangles: kept.length / 3
   };
 }
@@ -1196,7 +1245,7 @@ function installForestReturn(world, samples, trackWidth, terrainHeightAt) {
   if (!placements.length) return { trees: 0, drawCalls: 0 };
 
   const trunks = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.3, 0.42, 4.6, 6),
+    new THREE.CylinderGeometry(0.3, 0.42, 4.6, graphicsProfile.lowGraphics ? 4 : 6),
     new THREE.MeshStandardMaterial({ color: 0x60472f, roughness: 1 }),
     placements.length
   );
@@ -1293,8 +1342,6 @@ export async function installMountainLongExtension(world, samples, trackWidth = 
     tunnels: installMountainTunnels(world, samples, sources.rock, terrainHeightAt)
   }));
   const terrain = installLowerTerrain(world, terrainHeightAt);
-  const village = installLowerVillage(world, samples, trackWidth, terrainHeightAt);
-  const streetlights = installCheapVillageLights(world, samples, trackWidth, terrainHeightAt);
   const forest = installForestReturn(world, samples, trackWidth, terrainHeightAt);
   const viewScreens = installInstancedViewScreens(world, terrainHeightAt);
   const { bridge, tunnels } = await structuresPromise;
@@ -1337,17 +1384,11 @@ export async function installMountainLongExtension(world, samples, trackWidth = 
     tunnelCarveClearHeight: Math.max(...MOUNTAIN_TUNNEL_SPECS.map((spec) => spec.carveClearHeight)),
     lowerTerrainVertices: terrain.vertices,
     lowerTerrainTriangles: terrain.triangles,
-    lowerVillageHouses: village.houses,
-    maximumHouseGroundDelta: village.maximumGroundDelta,
-    cheapStreetlights: streetlights.lights,
     forestTrees: forest.trees,
     viewScreens: viewScreens.screens,
     addedDrawCalls: terrain.drawCalls
       + bridge.drawCalls
       + tunnels.drawCalls
-      + village.drawCalls
-      + streetlights.assetDrawCalls
-      + streetlights.glowDrawCalls
       + forest.drawCalls
       + viewScreens.drawCalls,
     dynamicPointLightsAdded: 0,
@@ -1356,4 +1397,21 @@ export async function installMountainLongExtension(world, samples, trackWidth = 
     performanceStrategy: 'production-world-1080; runtime-2160; removed-east-peak; one-relocated-cpu-carved-camera-safe-peak; batched-surface-aligned-arch-and-lining; instanced-bridge-rocks-lamps-forest-lights-screens; no-new-dynamic-lights-or-shadow-casters'
   });
   return world;
+}
+
+// These instances reuse the houses and lamps installed by the base village.
+export function installMountainVillageExtension(world, samples, trackWidth = 27) {
+  const extension = world.userData.turnMountainLongExtension;
+  if (!extension) return;
+  const terrainHeightAt = world.userData.turnMountainTerrainHeightAt;
+  const village = installLowerVillage(world, samples, trackWidth, terrainHeightAt);
+  const streetlights = installCheapVillageLights(world, samples, trackWidth, terrainHeightAt);
+  world.userData.turnMountainLongExtension = Object.freeze({
+    ...extension,
+    lowerVillageHouses: village.houses,
+    maximumHouseGroundDelta: village.maximumGroundDelta,
+    cheapStreetlights: streetlights.lights,
+    addedDrawCalls: extension.addedDrawCalls + village.drawCalls
+      + streetlights.assetDrawCalls + streetlights.glowDrawCalls
+  });
 }

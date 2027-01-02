@@ -13,6 +13,9 @@ let runtimeReadyResolve = null;
 let activeTrackId = DEFAULT_TRACK_ID;
 let dynamicWorld = null;
 
+// Keep a parent for late scenery callbacks, outside the rendered scene so
+// Three skips matrix traversal for every cached, inactive course.
+const parkedWorlds = new THREE.Group();
 const trackStates = new Map();
 const runtimeReady = new Promise((resolve) => {
   runtimeReadyResolve = resolve;
@@ -38,9 +41,12 @@ export async function activateTrack(trackId, currentRuntime = runtime, { persist
   const nextState = await ensureTrackState(nextTrack, currentRuntime);
   replaceSamples(currentRuntime.samples, nextState.trackRuntime.samples);
   currentRuntime.trackSpatialIndex.replaceSamples(currentRuntime.samples);
-  for (const state of trackStates.values()) {
-    state.world.visible = state.entry.id === nextTrackId;
+  if (currentRuntime.activeWorld !== nextState.world) {
+    currentRuntime.activeWorld.visible = false;
+    parkedWorlds.add(currentRuntime.activeWorld);
+    currentRuntime.scene.add(nextState.world);
   }
+  nextState.world.visible = true;
 
   activeTrackId = nextTrackId;
   currentRuntime.trackId = nextTrackId;
@@ -120,6 +126,16 @@ async function ensureTrackState(entry, currentRuntime) {
   });
   if (!world) throw new Error(`TURN: track ${entry.id} did not install a world.`);
   world.visible = false;
+  parkedWorlds.add(world);
+  // Only wait for playable geometry. Optional scenery can finish in the cache.
+  if (world.raceReady) {
+    try {
+      await world.raceReady;
+    } catch (error) {
+      world.removeFromParent();
+      throw error;
+    }
+  }
 
   const state = { entry, trackRuntime, world };
   trackStates.set(entry.id, state);

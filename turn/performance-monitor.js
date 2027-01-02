@@ -42,7 +42,7 @@ export function summarizePerformancePhases(totals = {}, frameCount = 0) {
   return Object.freeze(summary);
 }
 
-export function installPerformanceMonitor({ getMode, getTrackStats } = {}) {
+export function installPerformanceMonitor({ getMode, getTrackId, getTrackStats } = {}) {
   if (!performanceModeRequested() || typeof document === 'undefined') return null;
   if (activeMonitor) return activeMonitor;
 
@@ -66,14 +66,38 @@ export function installPerformanceMonitor({ getMode, getTrackStats } = {}) {
   ].join(';');
   document.body.appendChild(panel);
 
-  const timelines = new Map();
+  const samples = new Float32Array(SAMPLE_LIMIT);
+  let cursor = 0;
+  let count = 0;
+  let lastAt = null;
   const phaseTotals = Object.fromEntries(PERFORMANCE_PHASES.map((phase) => [phase, 0]));
   let phaseFrames = 0;
   let activeLabel = 'starting';
   let latestRenderers = [];
-  let lastDisplayAt = 0;
-  let lastTrackStats = getTrackStats?.() || null;
-  let snapshot = Object.freeze({ enabled: true, label: activeLabel });
+  let lastDisplayAt = null;
+  let lastTrackStats = null;
+  let snapshot;
+
+  function resetSession() {
+    cursor = 0;
+    count = 0;
+    lastAt = null;
+    resetPhaseWindow(phaseTotals);
+    phaseFrames = 0;
+    lastTrackStats = getTrackStats?.() || null;
+    lastDisplayAt = null;
+    snapshot = Object.freeze({ enabled: true, label: 'collecting', trackId: getTrackId?.(), samples: 0 });
+    globalThis.__turnPerfSnapshot = snapshot;
+    panel.textContent = `TURN PERF · collecting…\n${currentPerformanceProfile().label}`;
+  }
+
+  window.addEventListener('turn:track-changed', resetSession);
+  window.addEventListener('turn:ui-state-change', (event) => {
+    const reason = event.detail?.reason;
+    if (reason === 'race-started' || reason === 'race-reset' || reason === 'race-resumed') resetSession();
+  });
+  document.addEventListener('visibilitychange', resetSession);
+  resetSession();
 
   activeMonitor = Object.freeze({
     enabled: true,
@@ -85,32 +109,29 @@ export function installPerformanceMonitor({ getMode, getTrackStats } = {}) {
       return true;
     },
     record(label, renderers, now = performance.now(), { rendered = true } = {}) {
-      activeLabel = label || getMode?.() || 'unknown';
+      const nextLabel = label || getMode?.() || 'unknown';
+      if (nextLabel !== activeLabel) {
+        activeLabel = nextLabel;
+        resetSession();
+      }
       latestRenderers = normalizeRenderers(renderers);
       for (const renderer of latestRenderers) installRendererTiming(renderer);
       if (rendered) phaseFrames += 1;
 
-      let timeline = timelines.get(activeLabel);
-      if (!timeline) {
-        timeline = { samples: new Float32Array(SAMPLE_LIMIT), cursor: 0, count: 0, lastAt: null };
-        timelines.set(activeLabel, timeline);
-      }
-
-      if (timeline.lastAt != null && rendered) {
-        const frameMs = now - timeline.lastAt;
+      if (lastAt != null && rendered) {
+        const frameMs = now - lastAt;
         if (frameMs > 0 && frameMs < 1000) {
-          timeline.samples[timeline.cursor] = frameMs;
-          timeline.cursor = (timeline.cursor + 1) % SAMPLE_LIMIT;
-          timeline.count = Math.min(SAMPLE_LIMIT, timeline.count + 1);
+          samples[cursor] = frameMs;
+          cursor = (cursor + 1) % SAMPLE_LIMIT;
+          count = Math.min(SAMPLE_LIMIT, count + 1);
         }
       }
-      timeline.lastAt = now;
+      lastAt = rendered ? now : null;
 
+      lastDisplayAt ??= now;
       if (now - lastDisplayAt < DISPLAY_INTERVAL_MS) return;
       lastDisplayAt = now;
-      const frames = timeline.count < SAMPLE_LIMIT
-        ? timeline.samples.subarray(0, timeline.count)
-        : timeline.samples;
+      const frames = count < SAMPLE_LIMIT ? samples.subarray(0, count) : samples;
       const summary = summarizeFrameSamples(frames);
       const render = summarizeRenderers(latestRenderers);
       const track = summarizeTrackChecks(getTrackStats?.(), lastTrackStats);
@@ -122,7 +143,9 @@ export function installPerformanceMonitor({ getMode, getTrackStats } = {}) {
         enabled: true,
         label: activeLabel,
         mode: getMode?.() || null,
-        samples: timeline.count,
+        trackId: getTrackId?.() || null,
+        lowGraphics: globalThis.__turnGraphicsProfile?.lowGraphics === true,
+        samples: count,
         profile: currentPerformanceProfile(),
         scoringHud,
         ...summary,
@@ -144,7 +167,6 @@ export function installPerformanceMonitor({ getMode, getTrackStats } = {}) {
   globalThis.__turnPerfMonitor = activeMonitor;
   globalThis.__turnGetPerfSnapshot = () => activeMonitor?.getSnapshot() || null;
   globalThis.__turnPerfRecordPhase = (phase, durationMs) => activeMonitor?.recordPhase(phase, durationMs) || false;
-  panel.textContent = `TURN PERF · collecting…\n${currentPerformanceProfile().label}`;
   return activeMonitor;
 }
 
@@ -249,14 +271,15 @@ function summarizeTrackChecks(current, previous) {
 
 function formatSnapshot(snapshot) {
   const scoreHud = snapshot.scoringHud || { drift: 'unknown', flow: 'unknown' };
+  const cap = Math.min(snapshot.profile.dprCap, snapshot.lowGraphics ? 1 : Infinity);
   return [
-    `TURN PERF · ${snapshot.label}`,
-    snapshot.profile?.label || 'DPR≤2.00 · projected car shadows',
+    `TURN PERF · ${snapshot.label} · ${snapshot.trackId || '–'}`,
+    `${snapshot.lowGraphics ? 'LOW' : 'DEFAULT'} · ${snapshot.samples} frames · DPR≤${cap}`,
     `score HUD D:${scoreHud.drift} · F:${scoreHud.flow}`,
     `${snapshot.fps.toFixed(1)} fps · p50 ${snapshot.p50Ms.toFixed(1)} · p95 ${snapshot.p95Ms.toFixed(1)} ms`,
     `cpu/frame phy ${snapshot.physicsMs.toFixed(2)} · score ${snapshot.scoringMs.toFixed(2)} · HUD ${snapshot.hudMs.toFixed(2)} · render ${snapshot.renderMs.toFixed(2)} ms`,
     `${snapshot.drawCalls} calls · ${compactNumber(snapshot.triangles)} tris · ${snapshot.renderers} renderer${snapshot.renderers === 1 ? '' : 's'}`,
-    `${snapshot.geometries} geo · ${snapshot.textures} tex · actual DPR ${snapshot.pixelRatio.toFixed(2)}`,
+    `${snapshot.geometries} geo · ${snapshot.textures} tex · actual DPR ${snapshot.pixelRatio.toFixed(3)}`,
     `track ${snapshot.trackChecksPerQuery.toFixed(1)} checks/query · >33ms ${snapshot.slowPercent.toFixed(1)}%`
   ].filter(Boolean).join('\n');
 }

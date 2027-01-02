@@ -16,6 +16,7 @@ import {
   TROPHY_ICON,
   isFeatureUnlocked,
   isTrackUnlocked,
+  readTrophyRoadSnapshot,
   rewardForFeature,
   rewardForTrack,
   showTrophyUnlockNotice
@@ -119,10 +120,14 @@ function routeMarkup(trackId) {
   return routeCache.get(trackId);
 }
 
-function lockFor(trackId) {
+function lockFor(trackId, readSnapshot) {
   const reward = rewardForTrack(trackId);
-  if (!reward || isTrackUnlocked(trackId)) return null;
-  return reward;
+  if (!reward) return null;
+  // A tap always rechecks live entitlement. A list render shares one storage read.
+  const unlocked = readSnapshot
+    ? isTrackUnlocked(trackId, undefined, readSnapshot)
+    : isTrackUnlocked(trackId);
+  return unlocked ? null : reward;
 }
 
 function difficultyChip(track) {
@@ -599,16 +604,17 @@ export function installRoadbook({
   }
 
   function refreshGoals() {
+    if (home.hidden) return;
     const track = selectedTrack();
     if (!overview.hidden && overviewTrackId === track.id) fillGoals(overviewBody, track);
     if (sheet.open) fillGoals(sheetBody, track);
   }
 
-  function syncCards() {
+  function syncCards(readSnapshot) {
     const selectedId = selectedTrack().id;
     for (const card of cards) {
       const track = tracks.find((entry) => entry.id === card.dataset.trackId);
-      const lock = lockFor(track.id);
+      const lock = lockFor(track.id, readSnapshot);
       const selected = track.id === selectedId;
       card.classList.toggle('is-selected', selected);
       card.classList.toggle('is-locked', Boolean(lock));
@@ -626,9 +632,9 @@ export function installRoadbook({
     }
   }
 
-  function syncDock() {
+  function syncDock(readSnapshot) {
     const track = selectedTrack();
-    const lock = lockFor(track.id);
+    const lock = lockFor(track.id, readSnapshot);
     dockIcon.innerHTML = trackIconMarkup(track.id);
     dockName.textContent = track.name;
     dockDetail.textContent = lock ? `${track.difficulty} · LOCKED` : track.difficulty;
@@ -683,13 +689,18 @@ export function installRoadbook({
   }
 
   function sync() {
+    // showHome refreshes the list and details after unhiding the Roadbook.
+    if (home.hidden) return;
+    let snapshot;
+    const readSnapshot = (storage) => snapshot ??= readTrophyRoadSnapshot(storage);
     syncQuickStart();
-    syncCards();
-    syncDock();
+    syncCards(readSnapshot);
+    syncDock(readSnapshot);
     syncOverview();
   }
 
   function refreshRecords() {
+    if (home.hidden) return;
     syncOverview({ force: true });
     if (sheet.open) renderSheet();
   }
@@ -763,6 +774,7 @@ export function installRoadbook({
   });
 
   overviewMedia?.addEventListener?.('change', () => {
+    if (home.hidden) return;
     // Focus inside the overview must survive the overview disappearing.
     const focusInOverview = overview.contains(documentRef.activeElement);
     // Show the overview and hide its button first, so a closing sheet never returns

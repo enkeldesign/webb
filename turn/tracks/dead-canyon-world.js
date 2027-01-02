@@ -1,5 +1,6 @@
 import { canyonStrata } from './valley-scenery.js';
 import * as THREE from 'three';
+import { graphicsProfile } from '../graphics-profile.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
 const ROAD = 0x343238;
@@ -46,7 +47,7 @@ export function installDeadCanyonWorld({ scene, samples, trackWidth = 27, runtim
   makeTerrainSkirts(world, samples, trackWidth);
   makeRoad(world, samples, trackWidth);
   makeShoulders(world, samples, trackWidth);
-  keepTerrainBelowRoad(world, trackWidth);
+  keepTerrainBelowRoad(world);
   makeRoadEdgeLines(world, samples, trackWidth);
   makeCenterDashes(world, samples);
   makeStartLine(world, samples, trackWidth);
@@ -247,13 +248,17 @@ function makeShoulders(world, samples, trackWidth) {
   }
 }
 
-// At a descending hairpin, an earlier strip of shoulder/terrain can fold over
-// the later road. Lower only triangles that actually cross above the asphalt.
-// This runs once when the world is built; it adds no draw calls or race work.
-function keepTerrainBelowRoad(world, trackWidth) {
+// The two arms of the descending hairpin meet around 60% of the lap.
+// The strips have different widths but use the same uniform route sampling.
+// Include both approaches (the full-course overlap spans 58.9% to 61.6%).
+function hairpinOffsets(geometry) {
+  const triangles = geometry.index.count / 3;
+  return [Math.floor(triangles * 0.57) * 3, Math.ceil(triangles * 0.63) * 3];
+}
+
+function keepTerrainBelowRoad(world) {
   const road = world.getObjectByName('Dead Canyon asphalt').geometry;
-  const cellSize = trackWidth * 2;
-  const cells = new Map();
+  const asphalt = [];
   const readTriangle = (geometry, offset) => Array.from({ length: 3 }, (_, corner) => (
     new THREE.Vector3().fromBufferAttribute(geometry.attributes.position, geometry.index.getX(offset + corner))
   ));
@@ -261,30 +266,21 @@ function keepTerrainBelowRoad(world, trackWidth) {
     x0: Math.min(...points.map((p) => p.x)), x1: Math.max(...points.map((p) => p.x)),
     z0: Math.min(...points.map((p) => p.z)), z1: Math.max(...points.map((p) => p.z))
   });
-  const keys = function* (box) {
-    for (let x = Math.floor(box.x0 / cellSize); x <= Math.floor(box.x1 / cellSize); x++) {
-      for (let z = Math.floor(box.z0 / cellSize); z <= Math.floor(box.z1 / cellSize); z++) yield `${x},${z}`;
-    }
-  };
-  for (let offset = 0; offset < road.index.count; offset += 3) {
+  const [roadStart, roadEnd] = hairpinOffsets(road);
+  for (let offset = roadStart; offset < roadEnd; offset += 3) {
     const points = readTriangle(road, offset);
     const plane = new THREE.Plane().setFromCoplanarPoints(...points);
     if (Math.abs(plane.normal.y) < 1e-6) continue;
-    const triangle = { points, plane, bounds: bounds(points), minY: Math.min(...points.map((p) => p.y)) };
-    for (const key of keys(triangle.bounds)) {
-      if (!cells.has(key)) cells.set(key, []);
-      cells.get(key).push(triangle);
-    }
+    asphalt.push({ points, plane, bounds: bounds(points), minY: Math.min(...points.map((p) => p.y)) });
   }
   for (const mesh of world.children.filter((node) => /^(Dead Canyon route terrain|Dead Canyon shoulder)$/.test(node.name))) {
     const geometry = mesh.geometry;
     const positions = geometry.attributes.position;
-    for (let offset = 0; offset < geometry.index.count; offset += 3) {
+    const [start, end] = hairpinOffsets(geometry);
+    for (let offset = start; offset < end; offset += 3) {
       const points = readTriangle(geometry, offset);
       const box = bounds(points);
-      const candidates = new Set();
-      for (const key of keys(box)) for (const triangle of cells.get(key) || []) candidates.add(triangle);
-      for (const triangle of candidates) {
+      for (const triangle of asphalt) {
         const other = triangle.bounds;
         if (box.x1 < other.x0 || box.x0 > other.x1 || box.z1 < other.z0 || box.z0 > other.z1) continue;
         if (points.every((point) => point.y <= triangle.minY - 0.02)) continue;
@@ -799,7 +795,7 @@ function makeTracksideRocks(world, samples, trackWidth) {
     });
   }
   const rocks = new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(1, 0),
+    graphicsProfile.lowGraphics ? new THREE.IcosahedronGeometry(1, 0) : new THREE.DodecahedronGeometry(1, 0),
     material(ROCK_DARK, 1, true),
     entries.length
   );
