@@ -805,15 +805,16 @@ let lastMotionOrientation = null;
 function handleMotion(event) {
   const pose = motionPoseFromGravity(event);
   if (!pose) return;
-  state.motionSeen = true;
   state.targetRoll = pose.roll;
   state.targetPitch = pose.pitch;
   const orientation = getScreenOrientationAngle();
-  if (lastMotionOrientation !== null && orientation !== lastMotionOrientation) {
+  // The first sample after ROADBOOK sets the baseline. Start centring owns its cue.
+  if (state.motionSeen && orientation !== lastMotionOrientation) {
     centreTiltSteering(state, { horizon: true });
     // Mid-lap a rotation pauses the race, and its resume recalibrates out loud.
     if (state.running && state.sensorMode && !state.lapActive) announceSteeringCentred({ showMessage });
   }
+  state.motionSeen = true;
   lastMotionOrientation = orientation;
 }
 

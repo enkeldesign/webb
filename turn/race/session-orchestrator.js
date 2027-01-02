@@ -99,7 +99,10 @@ export function createRaceSessionOrchestrator({
 
   function syncMotion(active) {
     if (active) windowRef.addEventListener('devicemotion', receiveMotion, { passive: true });
-    else windowRef.removeEventListener?.('devicemotion', receiveMotion);
+    else {
+      windowRef.removeEventListener?.('devicemotion', receiveMotion);
+      state.motionSeen = false;
+    }
   }
 
   // iPad Safari honours page fullscreen but shows it empty, and the player has to leave

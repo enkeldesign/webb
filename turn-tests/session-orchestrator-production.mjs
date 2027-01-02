@@ -143,6 +143,7 @@ function createHarness({ selection = { carId: 'sedan', color: '#fff', secondaryC
       environment.dispatchEvent?.(new CustomEvent('turn:ui-state-change', { detail: { reason } }));
     },
     handleMotion(event) {
+      state.motionSeen = true;
       order.push(`motion:${event.sample}`);
     },
     resize() {
@@ -490,6 +491,8 @@ assert.deepEqual(leaveRace.published, ['home-open']);
     await session.startGame(access.fullscreenPromise, { announceStart: visit % 4 !== 0 });
     assert.equal(bridge.isSubscribed(), tilt);
     assert.equal(Boolean(h.motionListener), tilt);
+    env.dispatchEvent(new globalThis.Event('devicemotion'));
+    assert.equal(state.motionSeen, tilt);
     state.mode = 'racing';
     env.document.hidden = true;
     documentEvents.dispatchEvent(new globalThis.Event('visibilitychange'));
@@ -505,6 +508,7 @@ assert.deepEqual(leaveRace.published, ['home-open']);
     assert.equal(session.getPhase(), 'home');
     assert.equal(bridge.isSubscribed(), false);
     assert.equal(h.motionListener, null);
+    assert.equal(state.motionSeen, false, 'A turn at Home cannot trigger a second centring cue on return');
     assert.equal(pause.paused || raceClockFrozen(), false);
     assert.ok(h.timers.every((timer) => timer.cancelled), 'Home owns no pending race callbacks');
     h.timers.length = 0;
