@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import { installRacingMusicHealth } from '../../turn/audio/racing-music-health.js';
 
 const [
   index,
@@ -149,14 +151,11 @@ assert.match(audio, /function trackTransientSource\(/);
 assert.match(audio, /disconnectNodes\(\.\.\.nodes\)/);
 assert.match(audio, /source\.buffer = transientNoiseBuffer\(smoothing\)/);
 
-// Keep the exact user-tuned v3 song source untouched. Robustness lives beside it
-// and repairs a scheduler/context interruption by forcing a clean stop/restart.
+// The monitor asks the active engine to recover without changing user preferences.
 assert.match(homeLayout, /racing-music-v2\.js\?build=\$\{buildKey\}-racing-music-warm-v2/);
 assert.match(homeLayout, /racing-music-health\.js\?build=\$\{buildKey\}&revision=r164-long-session-robustness/);
 assert.match(musicHealth, /HEALTH_CHECK_INTERVAL_MS = 1000/);
-assert.match(musicHealth, /music\.stop\(\)/);
-assert.match(musicHealth, /music\.setVolume\(restoreVolume, \{ restart: true \}\)/);
-assert.match(musicHealth, /document\.visibilityState !== 'hidden'/);
+assert.doesNotMatch(musicHealth, /music\.(?:stop|setVolume)\(/, 'Recovery must leave saved volume alone');
 assert.doesNotMatch(musicHealth, /AudioContext|createOscillator|createBufferSource/,
   'The music health layer must not fork or rewrite the tuned music synthesis graph');
 
@@ -174,4 +173,92 @@ assert.match(controls, /globalThis\.__turnAudio\?\.cue\('boost-full'\)/);
 assert.match(controls, /if \(position < lastPosition\)/);
 assert.match(controls, /globalThis\.__turnAudio\?\.cue\('overtake'/);
 
-console.log(`TURN ${release.id} long-session audio, drift, boost and rival sound production passed.`);
+
+// Exercise the shipped v5 playback lifecycle with a silent context. Only the
+// clock advances. No synth, samples, browser autoplay or real timers are needed.
+{
+  const engine = await fs.readFile(new URL('../../turn/audio/racing-music-v5.js', import.meta.url), 'utf8');
+  const page = new EventTarget();
+  const document = Object.assign(new EventTarget(), { visibilityState: 'visible', getElementById: () => true });
+  const timers = new Map();
+  const writes = [];
+  let elapsed = 0;
+  let id = 0;
+  let controls;
+  let blocked = true;
+  const context = {
+    state: 'suspended', currentTime: 0,
+    async resume() { if (blocked) throw new Error('Awaiting gesture'); this.state = 'running'; },
+    async suspend() { this.state = 'suspended'; }
+  };
+  const environment = {
+    document, Event, contextStub: context,
+    addEventListener: page.addEventListener.bind(page),
+    localStorage: { setItem: (key, value) => writes.push([key, value]) },
+    performance: { now: () => elapsed },
+    setTimeout(fn, delay) { timers.set(++id, { fn, delay }); return id; },
+    clearTimeout(key) { timers.delete(key); },
+    MENU_SONG: { bpm: 100 }, SONGBOOK: [], LEAD_VOICES: {}, BASS_VOICES: {}, ARP_VOICES: {}, DRUM_KITS: {},
+    installMusicControls: (api) => { controls = api; return { sync() {} }; }
+  };
+  const music = vm.runInNewContext(engine.replace(/^import .*;$/gm, '').replaceAll('export function ', 'function ') + `
+    ensureGraph = () => { context = contextStub; return true; };
+    scheduler = () => {};
+    installRacingMusic({ home: null });
+  `, environment);
+  const health = installRacingMusicHealth(music, environment);
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  async function tick() {
+    assert.equal(timers.size, 1);
+    const [key, { fn, delay }] = timers.entries().next().value;
+    timers.delete(key);
+    elapsed += delay;
+    await fn();
+  }
+
+  await settle();
+  assert.equal(timers.size, 0, 'No polling before the first successful start');
+  blocked = false;
+  document.dispatchEvent(new Event('pointerdown'));
+  await settle();
+  assert.equal(music.playing, true, 'Menu playback starts normally');
+  for (let visit = 0; visit < 50; visit += 1) {
+    document.visibilityState = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(timers.size, 0);
+    page.dispatchEvent(new Event('pagehide'));
+    document.visibilityState = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(timers.size, 0, 'Pagehide still owns the stop');
+    page.dispatchEvent(new Event('pageshow'));
+    await settle();
+    assert.equal(timers.size, 1, 'Only one check survives a return');
+  }
+  music.hold(true);
+  assert.equal(timers.size, 0, 'An intentional hold is never repaired');
+  music.hold(false);
+  await settle();
+  controls.setSystemSoundEnabled(false);
+  assert.equal(timers.size, 0);
+  controls.setSystemSoundEnabled(true);
+  await settle();
+  context.state = 'interrupted';
+  await tick();
+  assert.equal(health.recoveryCount, 0, 'A brief interruption gets a grace period');
+  await tick();
+  assert.equal(health.recoveryCount, 1);
+  assert.equal(music.playing, true);
+  assert.deepEqual(writes, [], 'Recovery never writes a temporary mute to storage');
+  context.state = 'interrupted';
+  await tick();
+  const recovery = tick();
+  music.setVolume(0);
+  await recovery;
+  assert.equal(music.volume, 0, 'A user mute wins during recovery');
+  assert.equal(timers.size, 0, 'Disabled music remains idle');
+  music.setVolume(50);
+  await settle();
+  await tick();
+  assert.equal(timers.size, 1);
+}
+console.log(`TURN ${release.id} long-session audio, music recovery, drift, boost and rival sound production passed.`);

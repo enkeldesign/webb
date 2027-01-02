@@ -158,17 +158,31 @@ function applyMasterVolume() {
   catch (_) { masterGain.gain.value=gain; }
 }
 async function startPlayback({ restart = false } = {}) {
-  if (!soundEnabled || musicVolume <= 0 || held || document.visibilityState === 'hidden') return false;
+  if (!shouldPlay()) return false;
   if (!ensureGraph()) return false;
   if (restart) resetSongPosition();
-  try { if (context.state !== 'running') await context.resume(); } catch (_) { return false; }
-  if (context.state !== 'running') return false;
+  try {
+    if (context.state !== 'running') await context.resume();
+  } catch (_) {
+    // A previously successful start can still need recovery after returning.
+    document.dispatchEvent(new globalThis.Event('turn:music-playback-change'));
+    return false;
+  }
+  if (context.state !== 'running' || !shouldPlay()) return false;
   applyMasterVolume();
-  if (!playing) { playing=true; nextStepTime=context.currentTime+.05; scheduler(); }
+  if (!playing) {
+    playing = true;
+    nextStepTime = context.currentTime + 0.05;
+    scheduler();
+  }
+  document.dispatchEvent(new globalThis.Event('turn:music-playback-change'));
   return true;
 }
 async function stopPlayback({ reset = false } = {}) {
-  playing=false; clearScheduler(); tones?.stop(); drums?.stop(); if(reset)resetSongPosition(); if(!context)return; applyMasterVolume();
+  playing=false; clearScheduler(); tones?.stop(); drums?.stop(); if(reset)resetSongPosition();
+  document.dispatchEvent(new globalThis.Event('turn:music-playback-change'));
+  if (!context) return;
+  applyMasterVolume();
   try { if(context.state==='running') await context.suspend(); } catch (_) {}
 }
 // The duck that covers every route cue scheduled so far: a cue that overlaps or follows
@@ -194,7 +208,18 @@ function duck(inSeconds = 0, seconds = 0) {
 }
 // A temporary, unsaved hold (e.g. the admin listening test): the player's volume stays as set.
 let held = false;
-function shouldPlay() { return soundEnabled && musicVolume > 0 && !held && document.visibilityState !== 'hidden'; }
+let pageHidden = false;
+function shouldPlay() {
+  return soundEnabled && musicVolume > 0 && !held && !pageHidden && document.visibilityState !== 'hidden';
+}
+
+// A recovery must never persist volume zero or restore an old preference.
+// startPlayback checks the current settings again after the suspend settles.
+async function recoverPlayback() {
+  if (!shouldPlay()) return false;
+  await stopPlayback({ reset: true });
+  return startPlayback();
+}
 function hold(on) { held = Boolean(on); if (held) void stopPlayback({ reset: false }); else if (shouldPlay()) void startPlayback({ restart: false }); return held; }
 function setVolume(nextVolume,{restart=false}={}) {
   const previous=musicVolume; musicVolume=clamp(Number(nextVolume),0,100,DEFAULT_VOLUME);
@@ -213,7 +238,7 @@ function installMusicStylesheet() {
   const link = document.createElement('link');
   link.id = 'turn-racing-music-stylesheet';
   link.rel = 'stylesheet';
-  link.href = '/turn/audio/music/music-controls.css?build=20270102-r538';
+  link.href = '/turn/audio/music/music-controls.css?build=20270102-r539';
   document.head.appendChild(link);
 }
 
@@ -231,13 +256,26 @@ export function installRacingMusic({ home = document.querySelector('.m8-home') }
     toggleMusic,
     setSystemSoundEnabled
   });
-  document.addEventListener('pointerdown',handleUserActivation,{capture:true,passive:true});document.addEventListener('keydown',handleUserActivation,{capture:true});document.addEventListener('visibilitychange',handleVisibilityChange,{passive:true});globalThis.addEventListener('turn:track-changed',handleTrackChanged);globalThis.addEventListener('turn:ui-state-change',handleUiStateChange);globalThis.addEventListener('pagehide',()=>void stopPlayback({reset:false}),{passive:true});
+  document.addEventListener('pointerdown',handleUserActivation,{capture:true,passive:true});document.addEventListener('keydown',handleUserActivation,{capture:true});document.addEventListener('visibilitychange',handleVisibilityChange,{passive:true});globalThis.addEventListener('turn:track-changed',handleTrackChanged);globalThis.addEventListener('turn:ui-state-change',handleUiStateChange);
+  globalThis.addEventListener('pagehide', () => {
+    pageHidden = true;
+    void stopPlayback();
+  }, { passive: true });
+  globalThis.addEventListener('pageshow', () => {
+    if (!pageHidden) return;
+    pageHidden = false;
+    handleVisibilityChange();
+  }, { passive: true });
   if(globalThis.__turnRuntime?.state?.running===true)switchSong(songForTrack(selectedTrackId),{restart:true});if(shouldPlay())void startPlayback({restart:false});
   const api=Object.freeze({
     timbre:'score-v5-multi-instrument',
     instruments:Object.freeze({lead:Object.freeze(Object.keys(LEAD_VOICES)),bass:Object.freeze(Object.keys(BASS_VOICES)),arp:Object.freeze(Object.keys(ARP_VOICES)),drums:Object.freeze(Object.keys(DRUM_KITS))}),
     songs:Object.freeze(SONGBOOK.map((song)=>Object.freeze({id:song.id,name:song.name,bpm:song.bpm,key:song.key,style:song.style,swing:song.swing,form:song.form}))),
     get bpm(){return activeSong.bpm;},get songId(){return activeSong.id;},get songName(){return activeSong.name;},get arrangement(){return activeSong.form;},get volume(){return musicVolume;},get enabled(){return musicVolume>0;},get playing(){return playing;},get state(){return context?.state||'not-created';},
+    get playbackExpected() {
+      return shouldPlay() && globalThis.__turnAudioPreferences?.getSettings?.().audioEnabled !== false;
+    },
+    recoverPlayback,
     setVolume,toggle:toggleMusic,start:()=>startPlayback({restart:false}),stop:()=>setVolume(0),hold,duck,syncControls:()=>controls?.sync()
   });
   globalThis.__turnRacingMusic=api;return api;

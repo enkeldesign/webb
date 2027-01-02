@@ -661,7 +661,7 @@ export async function installM8HomeNavigation() {
     const setup = repeat || raceSetup(trackId, selectedVehicle(runtime));
     ordinaryRace = setup;
     runtime.state.repeatedRace = repeat;
-    await raceSession.startGame(pendingAccess?.fullscreenPromise);
+    if (!await raceSession.startGame(pendingAccess?.fullscreenPromise)) return false;
     rememberRace(setup);
     return true;
   }

@@ -75,8 +75,35 @@ export function createRaceSessionOrchestrator({
     ? windowRef.clearTimeout.bind(windowRef)
     : globalThis.clearTimeout.bind(globalThis);
   let cancelTiltCentring = () => {};
+  const startTimers = new Set();
+  let startGeneration = 0;
 
   let phase = 'idle';
+
+  // Fullscreen can settle after LEAVE RACE, even after another race has started.
+  function cancelStartWork() {
+    startGeneration += 1;
+    cancelTiltCentring();
+    cancelTiltCentring = () => {};
+    for (const timer of startTimers) clearTimer(timer);
+    startTimers.clear();
+  }
+
+  function afterStart(callback, delay) {
+    const timer = setTimer(() => {
+      startTimers.delete(timer);
+      callback();
+    }, delay);
+    startTimers.add(timer);
+  }
+
+  function syncMotion(active) {
+    if (active) windowRef.addEventListener('devicemotion', receiveMotion, { passive: true });
+    else {
+      windowRef.removeEventListener?.('devicemotion', receiveMotion);
+      state.motionSeen = false;
+    }
+  }
 
   // iPad Safari honours page fullscreen but shows it empty, and the player has to leave
   // it before racing, missing the steering centring (Erik, iPad 9). iPhone Safari has no
@@ -150,24 +177,31 @@ export function createRaceSessionOrchestrator({
       phase = 'idle';
       throw new Error('Motion sensors are not available in this browser.');
     }
-    windowRef.addEventListener('devicemotion', receiveMotion, { passive: true });
+    // Permission belongs to the tap. Subscribe when the race actually starts,
+    // or immediately for a live steering change.
     state.sensorMode = true;
+    if (state.running) syncMotion(true);
     return Object.freeze({ mode: 'motion', fullscreenPromise });
   }
 
   function prepareManualAccess() {
     phase = 'authorizing';
     const fullscreenPromise = requestGameFullscreen();
+    syncMotion(false);
     resetManualMotionState();
     return Object.freeze({ mode: 'manual', fullscreenPromise });
   }
 
   async function startGame(fullscreenPromise = Promise.resolve(false), { announceStart = true } = {}) {
+    cancelStartWork();
+    const generation = startGeneration;
     phase = 'starting';
     if (documentRef?.body?.appendChild) {
       showRaceOrientationRecommendation(documentRef.body, { staged: true });
     }
     state.running = true;
+    // Drive by Ear reuses the permission across training parts.
+    syncMotion(state.sensorMode);
     state.lastFrame = clock();
     prepareRace(state);
     environment.__turnRefillBoost?.();
@@ -176,23 +210,23 @@ export function createRaceSessionOrchestrator({
     controls.hidden = false;
     manualSteer.hidden = state.sensorMode;
     publish('race-started');
+    if (generation !== startGeneration) return false;
 
     // Tilt: the race pill asks for a comfortable driving position, then says
     // STEERING CENTRED (#1032). There is no GO!: the player chooses when to start.
     // Drive By Ear 101 starts its parts quietly and centres as before.
-    cancelTiltCentring();
-    cancelTiltCentring = () => {};
     if (state.sensorMode && announceStart) {
       cancelTiltCentring = startTiltCentring({ state, showMessage: announce, setTimer, clearTimer, environment });
     } else if (state.sensorMode) {
-      setTimer(() => centreTiltSteering(state, { horizon: true }), START_PROVISIONAL_MS);
+      afterStart(() => centreTiltSteering(state, { horizon: true }), START_PROVISIONAL_MS);
     }
 
     await fullscreenPromise;
+    if (generation !== startGeneration) return false;
 
     resizeViewport();
-    setTimer(resizeViewport, 300);
-    setTimer(resizeViewport, 900);
+    afterStart(resizeViewport, 300);
+    afterStart(resizeViewport, 900);
     phase = 'racing';
     return true;
   }
@@ -272,8 +306,8 @@ export function createRaceSessionOrchestrator({
   }
 
   function leaveRace() {
-    cancelTiltCentring();
-    cancelTiltCentring = () => {};
+    cancelStartWork();
+    syncMotion(false);
     stopSpectating();
     phase = 'home';
     state.running = false;
