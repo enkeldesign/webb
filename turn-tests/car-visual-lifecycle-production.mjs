@@ -691,6 +691,41 @@ homeRequest.resolve(homeVisual);
 await assert.rejects(homeTask, /render failed/);
 assertReleased(visualResources.get(homeVisual));
 homeEnv.assertStopped();
+
+// Keep a render in flight while more distinct paints than the cache can hold
+// queue behind it. The renderer is stubbed here, its teardown is checked above.
+const firstRender = deferred();
+const thumbnails = await moduleUnderTest('turn/ui/track-best-car.js', {
+  ...catalog, THREE, render: ({ color, ghost }) => {
+    if (color === '#000000') return firstRender.promise;
+    if (color === '#ffffff') throw new Error('thumbnail failed');
+    return ghost ? `ghost-${color}` : color;
+  }
+}, ['renderBestCarThumbnail', 'thumbnailCache', 'pendingThumbnails'], 'renderThumbnail = render;');
+const thumbnail = (i, ghost = false) => thumbnails.renderBestCarThumbnail({
+  carId: 'classic', carColor: `#${i.toString(16).padStart(6, '0')}`
+}, { ghost });
+const paints = Array.from({ length: 100 }, (_, i) => thumbnail(i));
+await settle();
+assert.equal(thumbnail(0), paints[0], 'The first request is still shared during a backlog');
+assert.equal(thumbnail(99), paints[99], 'Queued requests are shared too');
+assert.equal(thumbnails.thumbnailCache.size, 0, 'No later render overtakes the first');
+firstRender.resolve('first');
+await Promise.all(paints);
+assert.equal(thumbnails.pendingThumbnails.size, 0);
+assert.equal(thumbnails.thumbnailCache.size, 32);
+assert.equal(thumbnail(68), paints[68], 'A cache hit refreshes the oldest retained paint');
+assert.equal(await thumbnail(68, true), 'ghost-#000044', 'The rival has its own image');
+assert.equal(thumbnail(68), paints[68]);
+assert.notEqual(thumbnail(69), paints[69], 'The least recently used paint was evicted');
+const failedPaint = thumbnail(0xffffff);
+await assert.rejects(failedPaint, /thumbnail failed/);
+const retry = thumbnail(0xffffff);
+assert.notEqual(retry, failedPaint);
+await assert.rejects(retry, /thumbnail failed/);
+assert.equal(thumbnails.pendingThumbnails.size, 0);
+assert.equal(await thumbnail(1), '#000001', 'A failure does not stall the queue');
+
 assert.equal(liveOwnedCount(), 0, 'All test-created visual resources have been released');
 assertReleased(borrowed, 0, 'No viewer disposes borrowed geometry, materials or textures');
 

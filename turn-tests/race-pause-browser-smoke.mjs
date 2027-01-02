@@ -28,6 +28,8 @@ const server = http.createServer(async (request, response) => {
     const filename = path.resolve(root, `.${pathname}`);
     if (!filename.startsWith(root)) throw new Error('Outside fixture root');
     const body = await fs.readFile(filename);
+    // Keep repeated starts and synthetic laps out of live telemetry.
+    if (filename.endsWith('.html')) response.setHeader('Content-Security-Policy', "connect-src 'self' blob: data:");
     response.writeHead(200, { 'content-type': types[path.extname(filename).toLowerCase()] || 'application/octet-stream' });
     response.end(body);
   } catch (_) {
@@ -349,6 +351,41 @@ try {
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => document.querySelector('.turn-visit-summary-dialog').open), false,
     'A visit without a completed lap shows no summary');
+
+  // Repeat on the same page. Each visit gets one synthetic lap result so we
+  // exercise both actual entry buttons, summary handoff and focus restoration.
+  const savedSetup = await page.evaluate(() => JSON.parse(localStorage.getItem('turn-last-race-v1')));
+  assert.ok(savedSetup);
+  const repeats = process.argv.includes('--endurance') ? 50 : 4;
+  for (let i = 0; i < repeats; i += 1) {
+    const fromSummary = i % 2 === 1;
+    await page.locator(fromSummary ? '.turn-visit-summary-again' : '.roadbook-quick-start').click();
+    await page.waitForFunction(() => globalThis.__turnRuntime.state.running
+      && !document.querySelector('.roadbook-quick-start').disabled
+      && !document.querySelector('.turn-visit-summary-again').hasAttribute('aria-busy'));
+    const fresh = await page.evaluate(() => {
+      const { state } = globalThis.__turnRuntime;
+      const visit = globalThis.__turnVisitSummary.current();
+      return {
+        setup: visit.setup, laps: visit.laps, track: state.trackId, car: state.vehicleId,
+        paused: globalThis.__turnRacePause.paused, dialogs: document.querySelectorAll('dialog[open]').length
+      };
+    });
+    assert.deepEqual(fresh, {
+      setup: savedSetup, laps: 0, track: savedSetup.trackId, car: savedSetup.selection.carId, paused: false, dialogs: 0
+    }, `Repeat ${i + 1} starts a fresh visit with the original setup`);
+    await page.evaluate(async () => {
+      globalThis.dispatchEvent(new CustomEvent('turn:lap-result', { detail: { time: 70, valid: true, saved: true } }));
+      await globalThis.__turnRuntime.openHome();
+    });
+    await page.waitForSelector('.turn-visit-summary-dialog[open]');
+    assert.equal(await page.locator('.turn-visit-summary-context dd').textContent(), '1');
+    assert.equal(await page.evaluate(() => globalThis.__turnAchievements.sampling()), false);
+    if (fromSummary) {
+      await page.locator('.turn-visit-summary-close').click();
+      await page.waitForFunction(() => document.activeElement?.id === 'm8HomeTitle');
+    }
+  }
   await context.close();
 
   // ---------- Lesson + ordinary pause layering (#1190) ----------

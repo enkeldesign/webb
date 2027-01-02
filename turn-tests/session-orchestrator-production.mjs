@@ -3,6 +3,11 @@ import fs from 'node:fs/promises';
 
 import { createRaceSessionOrchestrator } from '../turn/race/session-orchestrator.js';
 import { announceSteeringCentred, centreTiltSteering } from '../turn/input/tilt-centring.js';
+import { installRacePause } from '../turn/race/race-pause.js';
+import { raceClockFrozen } from '../turn/race/race-clock.js';
+import { createWebPlatform } from '../turn/platform/web-platform.js';
+import { installMotionLifecycleBridge } from '../turn/motion-lifecycle-bridge.js';
+import { CAR_CATALOG } from '../turn/vehicle/catalog.js';
 
 function element(hidden = false) {
   return { hidden, textContent: '' };
@@ -61,6 +66,12 @@ function createHarness({ selection = { carId: 'sedan', color: '#fff', secondaryC
     setTimeout(callback, delay) {
       timers.push({ callback, delay });
       return timers.length;
+    },
+    clearTimeout(id) {
+      timers[id - 1].cancelled = true;
+    },
+    removeEventListener(type, listener) {
+      if (type === 'devicemotion' && motionListener?.listener === listener) motionListener = null;
     },
     addEventListener(type, listener, options) {
       if (type === 'devicemotion') motionListener = { listener, options };
@@ -129,6 +140,7 @@ function createHarness({ selection = { carId: 'sedan', color: '#fff', secondaryC
     publishUiState(reason) {
       published.push(reason);
       order.push(`publish:${reason}`);
+      environment.dispatchEvent?.(new CustomEvent('turn:ui-state-change', { detail: { reason } }));
     },
     handleMotion(event) {
       order.push(`motion:${event.sample}`);
@@ -450,6 +462,81 @@ assert.equal(leaveRace.elements.intro.hidden, true);
 assert.equal(leaveRace.elements.hud.hidden, true);
 assert.equal(leaveRace.elements.controls.hidden, true);
 assert.deepEqual(leaveRace.published, ['home-open']);
+
+// Keep one session owner and the real motion bridge and pause clock alive across
+// short visits. No sleeps, so even the 900 ms resize is pending on every exit.
+{
+  const h = createHarness();
+  const { orchestrator: session, environment: env, state } = h;
+  const events = new globalThis.EventTarget();
+  const documentEvents = new globalThis.EventTarget();
+  env.document.addEventListener = documentEvents.addEventListener.bind(documentEvents);
+  env.dispatchEvent = events.dispatchEvent.bind(events);
+  env.__turnRuntime = { state };
+  for (const method of ['addEventListener', 'removeEventListener']) {
+    const original = env[method];
+    env[method] = (type, listener, options) => {
+      original(type, listener, options);
+      events[method](type, listener, options);
+    };
+  }
+  const bridge = installMotionLifecycleBridge({ platform: createWebPlatform(env), environment: env });
+  const pause = installRacePause({ windowRef: env, documentRef: env.document });
+  for (let visit = 0; visit < 50; visit += 1) {
+    const tilt = visit % 2 === 0;
+    const access = tilt ? await session.prepareMotionAccess() : session.prepareManualAccess();
+    assert.equal(bridge.isSubscribed(), false, 'A cancelled setup would leave no sensor listener');
+    await session.selectVehicle({ carId: CAR_CATALOG[visit % CAR_CATALOG.length].id });
+    await session.startGame(access.fullscreenPromise, { announceStart: visit % 4 !== 0 });
+    assert.equal(bridge.isSubscribed(), tilt);
+    assert.equal(Boolean(h.motionListener), tilt);
+    state.mode = 'racing';
+    env.document.hidden = true;
+    documentEvents.dispatchEvent(new globalThis.Event('visibilitychange'));
+    env.dispatchEvent(new globalThis.Event('pagehide'));
+    env.document.hidden = false;
+    documentEvents.dispatchEvent(new globalThis.Event('visibilitychange'));
+    assert.equal(pause.reason, 'background');
+    assert.ok(raceClockFrozen());
+    assert.ok(pause.resume());
+    assert.ok(!raceClockFrozen());
+    assert.ok(pause.pause());
+    session.leaveRace();
+    assert.equal(session.getPhase(), 'home');
+    assert.equal(bridge.isSubscribed(), false);
+    assert.equal(h.motionListener, null);
+    assert.equal(pause.paused || raceClockFrozen(), false);
+    assert.ok(h.timers.every((timer) => timer.cancelled), 'Home owns no pending race callbacks');
+    h.timers.length = 0;
+  }
+  assert.equal(h.boostRefills, 50);
+  assert.equal(h.published.filter((reason) => reason === 'race-started').length, 50);
+  assert.equal(h.published.filter((reason) => reason === 'home-open').length, 50);
+
+  // Training starts the next part with the same permission.
+  await session.prepareMotionAccess();
+  await session.startGame();
+  session.leaveRace();
+  await session.startGame(undefined, { announceStart: false });
+  assert.equal(bridge.isSubscribed(), true);
+  session.prepareManualAccess();
+  assert.equal(bridge.isSubscribed(), false);
+  session.leaveRace();
+  bridge.uninstall();
+}
+
+for (const restart of [false, true]) {
+  const h = createHarness();
+  let settle;
+  const pending = h.orchestrator.startGame(new Promise((resolve) => { settle = resolve; }));
+  h.orchestrator.leaveRace();
+  if (restart) await h.orchestrator.startGame();
+  settle(true);
+  assert.equal(await pending, false, 'A late fullscreen result belongs to the exited race');
+  assert.equal(h.orchestrator.getPhase(), restart ? 'racing' : 'home');
+  assert.equal(h.order.filter((step) => step === 'resize').length, restart ? 1 : 0);
+  assert.equal(h.timers.length, restart ? 2 : 0);
+}
 
 const unavailable = createHarness({ selection: null });
 delete unavailable.environment.DeviceMotionEvent;

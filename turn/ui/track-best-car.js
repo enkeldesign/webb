@@ -14,7 +14,11 @@ const THUMBNAIL_ALPHA_THRESHOLD = 8;
 const THUMBNAIL_CROP_PADDING = 5;
 const HOME_THUMBNAIL_IDLE_TIMEOUT_MS = 700;
 const RECORD_CAR_INITIAL_YAW = THREE.MathUtils.degToRad(200);
+// Room for the three record rows and rivals on several recent track sheets.
+// Only completed images compete for space. Queued work is always shared.
+const THUMBNAIL_CACHE_LIMIT = 32;
 const thumbnailCache = new Map();
+const pendingThumbnails = new Map();
 let renderQueue = Promise.resolve();
 
 function isYourTurnRecipient() {
@@ -56,19 +60,26 @@ export function renderBestCarThumbnail(bestLap, { ghost = false } = {}) {
   );
   const cacheKey = `${car.id}:${color}:${secondaryColor}${ghost ? ':ghost' : ''}`;
 
-  if (!thumbnailCache.has(cacheKey)) {
-    const task = renderQueue.then(() => renderThumbnail({
-      carId: car.id,
-      color,
-      secondaryColor,
-      ghost
-    }));
-    renderQueue = task.catch(() => {});
-    thumbnailCache.set(cacheKey, task);
-    task.catch(() => thumbnailCache.delete(cacheKey));
+  const cached = thumbnailCache.get(cacheKey);
+  if (cached) {
+    thumbnailCache.delete(cacheKey);
+    thumbnailCache.set(cacheKey, cached);
+    return cached;
   }
+  if (pendingThumbnails.has(cacheKey)) return pendingThumbnails.get(cacheKey);
 
-  return thumbnailCache.get(cacheKey);
+  const task = renderQueue.then(() => renderThumbnail({ carId: car.id, color, secondaryColor, ghost }));
+  pendingThumbnails.set(cacheKey, task);
+  renderQueue = task.then(() => {
+    pendingThumbnails.delete(cacheKey);
+    thumbnailCache.set(cacheKey, task);
+    if (thumbnailCache.size > THUMBNAIL_CACHE_LIMIT) {
+      thumbnailCache.delete(thumbnailCache.keys().next().value);
+    }
+  }, () => {
+    pendingThumbnails.delete(cacheKey);
+  });
+  return task;
 }
 
 async function renderThumbnail({ carId, color, secondaryColor, ghost }) {
