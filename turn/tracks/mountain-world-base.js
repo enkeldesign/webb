@@ -5,6 +5,7 @@ import { installMountainR3Polish } from './mountain-polish.js';
 import { installMountainR4VisualPolish } from './mountain-visual-polish.js';
 import { installMountainR4DriverFacingWaterfall, installMountainR4WaterfallNotch } from './mountain-waterfall.js';
 import { installMountainR5SuburbanVillage } from './mountain-village.js';
+import { installSharedNightSky } from './shared-night-sky.js';
 import { installMountainR6Night } from './mountain-night.js';
 import { installNightPlayerSpotlight } from './night-player-spotlight-r560.js?revision=r175-reconcile';
 
@@ -196,6 +197,9 @@ export function installMountainWorld({ scene, samples, trackWidth = 27, runtime 
   const terrainContext = installMountainTerrain(world, samples, trackWidth);
   installMountainR3Polish(world, samples, trackWidth);
   installDownhillSlalomWarningSign(world, samples, trackWidth, terrainContext.terrainHeightAt);
+  // The procedural sky and terrain lighting do not need the village assets.
+  installSharedNightSky(world, { trackId: 'mountain' });
+  addStaticMoonlitHillFill(world);
   const sceneryReady = installMountainScenery(
     world,
     samples,
@@ -218,10 +222,7 @@ export function installMountainWorld({ scene, samples, trackWidth = 27, runtime 
       faceMountainVillageBenchesTowardTrack(world);
       return installMountainR6Night(world, samples, trackWidth, terrainContext);
     })
-    .then(() => {
-      addStaticMoonlitHillFill(world);
-      return world;
-    });
+    .then(() => world);
   world.userData.turnMountainTerrainHeightAt = terrainContext.terrainHeightAt;
   world.userData.turnMountainArtDirection = Object.freeze({
     version: 'r3',

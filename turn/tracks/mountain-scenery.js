@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { graphicsProfile } from '../graphics-profile.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   MOUNTAIN_R3,
@@ -153,10 +154,11 @@ function makeSnowForest(world, samples, trackWidth, terrainHeightAt) {
   }
 
   const capacity = Math.max(1, placements.length);
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.42, 4.6, 6), material(0x60472f, 1), capacity);
-  const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(3.0, 9.4, 7), material(SPRUCE_DARK, 1), capacity);
-  const lowers = new THREE.InstancedMesh(new THREE.ConeGeometry(3.7, 7.2, 7), material(SPRUCE_LIGHT, 1), capacity);
-  const snowCaps = new THREE.InstancedMesh(new THREE.ConeGeometry(2.45, 5.4, 7), material(SNOW, 1), capacity);
+  const sides = graphicsProfile.lowGraphics ? 5 : 7;
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.42, 4.6, graphicsProfile.lowGraphics ? 4 : 6), material(0x60472f, 1), capacity);
+  const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(3.0, 9.4, sides), material(SPRUCE_DARK, 1), capacity);
+  const lowers = new THREE.InstancedMesh(new THREE.ConeGeometry(3.7, 7.2, sides), material(SPRUCE_LIGHT, 1), capacity);
+  const snowCaps = new THREE.InstancedMesh(new THREE.ConeGeometry(2.45, 5.4, sides), material(SNOW, 1), capacity);
   const marker = new THREE.Object3D();
 
   placements.forEach((entry, cursor) => {

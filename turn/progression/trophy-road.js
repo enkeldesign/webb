@@ -755,12 +755,13 @@ export function isTrophyRoadRewardUnlocked(rewardId, storage = globalThis.localS
   return readTrophyRoadSnapshot(storage).unlockedRewardIds.includes(rewardId);
 }
 
-export function isTrackUnlocked(trackId, storage = globalThis.localStorage) {
+export function isTrackUnlocked(trackId, storage = globalThis.localStorage, readSnapshot = readTrophyRoadSnapshot) {
   const reward = rewardForTrack(trackId);
-  if (!reward || globalThis.__turnSessionAdmin?.exposes('track') || isTrophyRoadRewardUnlocked(reward.id, storage)) return true;
+  if (!reward || globalThis.__turnSessionAdmin?.exposes('track')) return true;
   const liveStore = globalThis.__turnAchievements?.store;
-  if (liveStore?.hasLegacyTrack?.(trackId)) return true;
-  return readTrophyRoadSnapshot(storage).legacyTrackIds.includes(trackId);
+  if (liveStore?.isRewardUnlocked?.(reward.id) || liveStore?.hasLegacyTrack?.(trackId)) return true;
+  const snapshot = readSnapshot(storage);
+  return snapshot.unlockedRewardIds.includes(reward.id) || snapshot.legacyTrackIds.includes(trackId);
 }
 
 export function isVehicleUnlocked(vehicleId, storage = globalThis.localStorage) {
